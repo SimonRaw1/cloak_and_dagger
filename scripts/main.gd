@@ -274,7 +274,8 @@ func _show_next_level_up() -> void:
 	hud.show_level_up(_build_choices())
 
 
-## Up to 3 random skills/items, plus restoking the torch, which is always offered.
+## Up to 3 random spells (new ones while a spell slot is free, otherwise upgrades),
+## plus restoking the torch, which is always offered on the far right.
 func _build_choices() -> Array:
 	var pool := []
 	for id in GameData.SKILLS:
@@ -282,11 +283,6 @@ func _build_choices() -> Array:
 		var lv := int(player.skills.get(id, 0))
 		if (lv == 0 and player.skills.size() < GameData.MAX_SKILL_SLOTS) or (lv > 0 and lv < def["max"]):
 			pool.append(_choice("skill", id, def, lv))
-	for id in GameData.ITEMS:
-		var def: Dictionary = GameData.ITEMS[id]
-		var lv := int(player.items.get(id, 0))
-		if (lv == 0 and player.items.size() < GameData.MAX_ITEM_SLOTS) or (lv > 0 and lv < def["max"]):
-			pool.append(_choice("item", id, def, lv))
 	pool.shuffle()
 	var out := pool.slice(0, 3)
 	if out.is_empty():
@@ -300,7 +296,7 @@ func _build_choices() -> Array:
 
 
 func _choice(type: String, id: String, def: Dictionary, lv: int) -> Dictionary:
-	var tag := ("NEW SKILL" if type == "skill" else "NEW ITEM") if lv == 0 else "LEVEL %d" % (lv + 1)
+	var tag := ("NEW SPELL" if type == "skill" else "NEW ITEM") if lv == 0 else "LEVEL %d" % (lv + 1)
 	return {"type": type, "id": id, "tag": tag, "title": def["name"], "text": def["desc"][lv]}
 
 
@@ -317,6 +313,14 @@ func choose(c: Dictionary) -> void:
 	player.recalc()
 	hud.refresh_slots()
 	_show_next_level_up()
+
+
+## Swap the level-up spells for a fresh random set. Uses one reroll.
+func reroll() -> void:
+	if player.rerolls <= 0:
+		return
+	player.rerolls -= 1
+	hud.show_level_up(_build_choices())
 
 
 func game_over() -> void:
@@ -423,6 +427,7 @@ func _setup_input() -> void:
 	_action("place_fire", [KEY_E, KEY_SPACE], [], JOY_BUTTON_A)
 	_action("pause", [KEY_ESCAPE, KEY_P], [], JOY_BUTTON_START)
 	_action("restart", [KEY_R])
+	_action("reroll", [KEY_R], [], JOY_BUTTON_Y)
 	for i in 4:
 		_action("choice_%d" % (i + 1), [KEY_1 + i])
 

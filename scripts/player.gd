@@ -51,6 +51,7 @@ var xp := 0
 var level := 1
 var xp_to_next := 5
 var kills := 0
+var rerolls := 3  # level-up rerolls left this run
 var skills := {}  # id -> level
 var items := {}   # id -> level
 

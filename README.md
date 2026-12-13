@@ -24,6 +24,7 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 | Place a fire | E / Space | A |
 | Pause / help | Esc / P | Start |
 | Pick a level-up card | 1-4 or click | D-pad + A |
+| Reroll level-up spells | R | Y |
 | Restart after dying | R | |
 
 ## How the game works
@@ -36,11 +37,11 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
   - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes.
 - **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss appears every 5 minutes.
-- **Level-up**: you get up to 3 random skills or items, **plus Restoke Torch, which is always offered**. Taking the torch refill means giving up an upgrade.
-- **Slots**: 4 skill slots and 6 item slots.
+- **Level-up**: you get 3 spell cards: new spells while you still have a free spell slot, and only upgrades once all 4 slots are full. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 spells for a new random set. You get 3 rerolls per run (press R or click).
+- **Slots**: 4 spell slots and 6 item slots.
 
-### Skills (attack on their own, up to level 5)
-| Skill | What it does |
+### Spells (attack on their own, up to level 5)
+| Spell | What it does |
 |---|---|
 | Thrown Daggers | Throws daggers at the nearest monster. You start with this. |
 | Shadow Blades | Blades circle around you. |
@@ -48,6 +49,8 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 | Firebomb | Throws a flask that explodes and leaves a **burning patch that gives light**, so it also protects you from the dark. |
 
 ### Items (passive, up to level 3)
+
+Level-ups no longer offer items, so for now there's no way to get them in game. They're kept here, ready for another source such as chests or boss drops.
 | Item | Effect |
 |---|---|
 | Whale Oil Flask | Your torch burns more slowly. |

@@ -24,6 +24,7 @@ var items_row: HBoxContainer
 var dark_overlay: ColorRect
 var levelup_panel: Control
 var cards_row: HBoxContainer
+var reroll_button: Button
 var choices: Array = []
 var pause_panel: Control
 var over_panel: Control
@@ -101,7 +102,7 @@ func _ready() -> void:
 	slots.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	slots.position = Vector2(16, -128)
 	root.add_child(slots)
-	slots.add_child(_label(13, "SKILLS"))
+	slots.add_child(_label(13, "SPELLS"))
 	skills_row = HBoxContainer.new()
 	slots.add_child(skills_row)
 	slots.add_child(_label(13, "ITEMS"))
@@ -151,6 +152,8 @@ func _process(delta: float) -> void:
 			if Input.is_action_just_pressed("choice_%d" % (i + 1)):
 				_pick(i)
 				break
+		if levelup_panel.visible and Input.is_action_just_pressed("reroll"):
+			_reroll()
 	elif over_panel.visible:
 		if Input.is_action_just_pressed("restart"):
 			_restart()
@@ -223,7 +226,13 @@ func _build_levelup(root: Control) -> void:
 	cards_row = HBoxContainer.new()
 	cards_row.add_theme_constant_override("separation", 16)
 	v.add_child(cards_row)
-	var hint := _label(15, "Click a card or press 1-4")
+	reroll_button = Button.new()
+	reroll_button.custom_minimum_size = Vector2(260, 46)
+	reroll_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	reroll_button.add_theme_font_size_override("font_size", 18)
+	reroll_button.pressed.connect(_reroll)
+	v.add_child(reroll_button)
+	var hint := _label(15, "Click a card or press its number.  R to reroll the spells.")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hint)
 
@@ -231,12 +240,35 @@ func _build_levelup(root: Control) -> void:
 func show_level_up(opts: Array) -> void:
 	choices = opts
 	for c in cards_row.get_children():
+		cards_row.remove_child(c)
 		c.queue_free()
+	var first: Button = null
 	for i in opts.size():
-		cards_row.add_child(_card(opts[i], i))
+		if opts[i]["type"] == "restoke" and i > 0:
+			var gap := Control.new()  # set Restoke apart from the spells
+			gap.custom_minimum_size = Vector2(28, 0)
+			cards_row.add_child(gap)
+		var card := _card(opts[i], i)
+		cards_row.add_child(card)
+		if first == null:
+			first = card
+	var left: int = main.player.rerolls
+	reroll_button.text = "Reroll spells  (%d left)" % left
+	reroll_button.disabled = left <= 0
 	levelup_panel.visible = true
-	if cards_row.get_child_count() > 0:
-		(cards_row.get_child(0) as Button).grab_focus.call_deferred()
+	if first:
+		_focus_card.call_deferred(first)
+
+
+func _focus_card(card: Button) -> void:
+	# The card may already have been replaced by a reroll
+	if is_instance_valid(card) and card.is_inside_tree():
+		card.grab_focus()
+
+
+func _reroll() -> void:
+	if levelup_panel.visible:
+		main.reroll()
 
 
 func _card(c: Dictionary, index: int) -> Button:

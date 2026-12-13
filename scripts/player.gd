@@ -39,7 +39,7 @@ var flicker_t := 0.0
 var torch_light: PointLight2D
 
 # Fires
-var fire_kits := 1
+var fire_kits := 0  # only found as monster drops
 var fire_duration_mult := 1.0
 
 # Darkness
@@ -136,9 +136,9 @@ func _process(delta: float) -> void:
 func _update_torch(delta: float) -> void:
 	torch_fuel = maxf(0.0, torch_fuel - torch_burn_rate * delta)
 
-	# Getting close to a world campfire restokes the torch to full at once.
+	# Getting close to any lit fire (world or placed) restokes the torch to full at once.
 	for f in main.fires:
-		if f.restokes and f.is_lit() and position.distance_to(f.position) < f.get_light_radius() * 0.6:
+		if f.is_lit() and position.distance_to(f.position) < f.get_light_radius() * 0.6:
 			torch_fuel = torch_max_fuel
 
 	flicker_t += delta

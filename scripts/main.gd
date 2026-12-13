@@ -104,13 +104,13 @@ func try_place_fire() -> void:
 			return
 	player.fire_kits -= 1
 	_add_fire(player.position + Vector2(player.facing * 30.0, 6.0), false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult)
-	hud.toast("You build a small fire. It keeps the darkness away for a while.")
+	hud.toast("You build a small fire. Its light keeps the darkness away for a while.")
 
 
 func _add_fire(pos: Vector2, world_fire: bool, fuel: float) -> Campfire:
 	var f := Campfire.new()
 	f.main = self
-	f.restokes = world_fire
+	f.placed = not world_fire
 	f.max_fuel = fuel
 	f.fuel = fuel
 	f.base_radius = 290.0 if world_fire else 220.0
@@ -233,14 +233,11 @@ func on_enemy_killed(e: Enemy) -> void:
 	enemies.erase(e)
 	player.kills += 1
 	_drop("gem", e.xp_value, e.position)
-	var r := rng.randf()
-	if e.kind == "horror":
-		_drop("kit", 1, e.position + Vector2(20, 0))
-		_drop("meat", 1, e.position + Vector2(-20, 0))
-	elif r < 0.012:
-		_drop("kit", 1, e.position + Vector2(8, 0))
-	elif r < 0.024:
-		_drop("meat", 1, e.position + Vector2(8, 0))
+	# Fire kits only come from here: every kill has a 1% chance to drop one
+	if rng.randf() < GameData.FIRE_KIT_DROP_CHANCE:
+		_drop("kit", 1, e.position + Vector2(10, 0))
+	if e.kind == "horror" or rng.randf() < 0.012:
+		_drop("meat", 1, e.position + Vector2(-10, 0))
 
 
 func _drop(kind: String, value: int, pos: Vector2) -> void:
@@ -313,8 +310,6 @@ func choose(c: Dictionary) -> void:
 			player.skills[c["id"]] = int(player.skills.get(c["id"], 0)) + 1
 		"item":
 			player.items[c["id"]] = int(player.items.get(c["id"], 0)) + 1
-			if c["id"] == "pouch":
-				player.fire_kits += 1
 		"restoke":
 			player.torch_fuel = player.torch_max_fuel
 		"heal":

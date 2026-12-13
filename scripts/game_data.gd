@@ -22,6 +22,7 @@ const WORLD_FIRE_COUNT := 13
 const WORLD_FIRE_FUEL_MIN := 300.0  # seconds
 const WORLD_FIRE_FUEL_MAX := 600.0
 const PLACED_FIRE_FUEL := 75.0      # seconds, before Ember Pouch bonuses
+const FIRE_KIT_DROP_CHANCE := 0.01  # chance per monster killed (the only way to get fire kits)
 
 # Skills: active abilities that fire automatically. "desc" lists what each level gives.
 const SKILLS := {
@@ -83,7 +84,7 @@ const ITEMS := {
 	},
 	"pouch": {
 		"name": "Ember Pouch", "abbr": "PCH", "max": 3, "color": Color(0.8, 0.45, 0.3),
-		"desc": ["+1 fire kit. Fires you place last 40% longer.", "+1 fire kit, placed fires +40% longer.", "+1 fire kit, placed fires +40% longer."],
+		"desc": ["Fires you place last 40% longer.", "Placed fires last another 40% longer.", "Placed fires last another 40% longer."],
 	},
 	"boots": {
 		"name": "Quiet Boots", "abbr": "BTS", "max": 3, "color": Color(0.55, 0.45, 0.35),

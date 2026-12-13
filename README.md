@@ -31,10 +31,10 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 - **Your torch** lights a circle around you. It burns down over about 100 seconds, and the circle shrinks as it does.
 - **Darkness hurts.** When your torch is out and you aren't near any light, you lose health, and you lose it faster the longer you stay in the dark.
 - **World campfires** (the ones with a ring of stones) are scattered across the map:
-  - Getting close to one **instantly restokes your torch to 100%**.
+  - Getting close to any fire **instantly restokes your torch to 100%**.
   - Its light keeps the darkness from hurting you, but it **doesn't stop monsters**. You can't hide at a fire; you still have to fight.
   - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes.
-- **Fire kits**: press E to build a small fire of your own. It's only a light source: it does **not** restoke your torch, and it burns out sooner. You start with 1 kit. Monsters sometimes drop more, and the Ember Pouch item gives more.
+- **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss appears every 5 minutes.
 - **Level-up**: you get up to 3 random skills or items, **plus Restoke Torch, which is always offered**. Taking the torch refill means giving up an upgrade.
 - **Slots**: 4 skill slots and 6 item slots.
@@ -53,7 +53,7 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 | Whale Oil Flask | Your torch burns more slowly. |
 | Polished Reflector | Your torch lights a bigger area. |
 | Brimstone Wick | Your torch light burns monsters close to you. |
-| Ember Pouch | More fire kits, and fires you place last longer. |
+| Ember Pouch | Fires you place last longer. |
 | Quiet Boots | Move faster. |
 | Hearty Stew | More max health, and you heal while standing in light. |
 | Lodestone Charm | Pick things up from further away. |

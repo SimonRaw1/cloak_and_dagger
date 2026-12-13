@@ -2,11 +2,12 @@ class_name Campfire
 extends Node2D
 ## A fire: lights the dark, like a torch that stays in one place.
 ## Monsters are not stopped by it; it only protects you from the darkness.
-## World campfires (stone ring) also restoke your torch to full when you get close.
-## Fires you place (stick bundles) only give light, and burn out sooner.
+## Getting close to any lit fire restokes your torch to full.
+## World campfires have a ring of stones; fires you place are stick bundles
+## that are a little smaller and burn out sooner.
 
 var main: Node
-var restokes := true
+var placed := false  # true for fires the player builds from a fire kit
 var max_fuel := 500.0
 var fuel := 500.0
 var base_radius := 280.0
@@ -55,7 +56,7 @@ func _burn_out() -> void:
 	fuel = 0.0
 	light.visible = false
 	main.fires.erase(self)
-	if not restokes:
+	if placed:
 		var tw := create_tween()
 		tw.tween_interval(8.0)
 		tw.tween_property(self, "modulate:a", 0.0, 2.0)
@@ -65,14 +66,14 @@ func _burn_out() -> void:
 func _draw() -> void:
 	var s := last_seed * 13 + int(position.x)
 	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 30, 10, 14, 0, 0.0), Color(0, 0, 0, 0.35))
-	if restokes:
+	if not placed:
 		for i in 8:  # ring of stones
 			var a := TAU * i / 8.0
 			var c := Vector2(cos(a) * 24.0, sin(a) * 9.0)
 			Scribble.shape(self, Scribble.ellipse(c, 6, 4, 7, i * 3 + int(position.y), 0.2), Color(0.42, 0.41, 0.4), s + i, 1.8, 0.6)
 	# Logs / sticks
 	var wood := Color(0.36, 0.24, 0.14)
-	if restokes:
+	if not placed:
 		Scribble.shape(self, PackedVector2Array([Vector2(-16, -2), Vector2(14, -9), Vector2(16, -4), Vector2(-14, 3)]), wood, s + 20, 2.0)
 		Scribble.shape(self, PackedVector2Array([Vector2(-14, -9), Vector2(16, -2), Vector2(14, 3), Vector2(-16, -4)]), wood, s + 21, 2.0)
 	else:
@@ -85,7 +86,7 @@ func _draw() -> void:
 		return
 	# Flames
 	var size := 0.55 + 0.45 * sqrt(ratio())
-	if not restokes:
+	if placed:
 		size *= 0.75
 	for layer in 3:
 		var col: Color = [Color(0.9, 0.3, 0.08), Color(1.0, 0.6, 0.15), Color(1.0, 0.92, 0.55)][layer]

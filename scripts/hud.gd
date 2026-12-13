@@ -25,6 +25,8 @@ var dark_overlay: ColorRect
 var levelup_panel: Control
 var cards_row: HBoxContainer
 var reroll_button: Button
+var choice_title: Label
+var minimap: Minimap
 var choices: Array = []
 var pause_panel: Control
 var over_panel: Control
@@ -108,6 +110,13 @@ func _ready() -> void:
 	slots.add_child(_label(13, "ITEMS"))
 	items_row = HBoxContainer.new()
 	slots.add_child(items_row)
+
+	minimap = Minimap.new()
+	minimap.main = main
+	minimap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	minimap.position = Vector2(-Minimap.SIZE - 16, -Minimap.SIZE - 16)
+	minimap.size = Vector2(Minimap.SIZE, Minimap.SIZE)
+	root.add_child(minimap)
 
 	_build_levelup(root)
 	_build_pause(root)
@@ -220,9 +229,9 @@ func _build_levelup(root: Control) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 18)
 	center.add_child(v)
-	var title := _label(34, "LEVEL UP - choose one")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
+	choice_title = _label(34, "LEVEL UP - choose one")
+	choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(choice_title)
 	cards_row = HBoxContainer.new()
 	cards_row.add_theme_constant_override("separation", 16)
 	v.add_child(cards_row)
@@ -232,13 +241,14 @@ func _build_levelup(root: Control) -> void:
 	reroll_button.add_theme_font_size_override("font_size", 18)
 	reroll_button.pressed.connect(_reroll)
 	v.add_child(reroll_button)
-	var hint := _label(15, "Click a card or press its number.  R to reroll the spells.")
+	var hint := _label(15, "Click a card or press its number.  R to reroll.")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hint)
 
 
-func show_level_up(opts: Array) -> void:
+func show_level_up(opts: Array, title: String) -> void:
 	choices = opts
+	choice_title.text = title
 	for c in cards_row.get_children():
 		cards_row.remove_child(c)
 		c.queue_free()
@@ -253,7 +263,7 @@ func show_level_up(opts: Array) -> void:
 		if first == null:
 			first = card
 	var left: int = main.player.rerolls
-	reroll_button.text = "Reroll spells  (%d left)" % left
+	reroll_button.text = "Reroll  (%d left)" % left
 	reroll_button.disabled = left <= 0
 	levelup_panel.visible = true
 	if first:

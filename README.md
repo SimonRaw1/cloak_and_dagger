@@ -37,7 +37,9 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
   - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes.
 - **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss appears every 5 minutes.
-- **Level-up**: you get 3 spell cards: new spells while you still have a free spell slot, and only upgrades once all 4 slots are full. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 spells for a new random set. You get 3 rerolls per run (press R or click).
+- **Level-up**: you get 3 spell cards: new spells while you still have a free spell slot, and only upgrades once all 4 slots are full. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 choices for a new random set. You get 3 rerolls per run, shared between spell and item choices (press R or click).
+- **Items** come from **chests**. Six are hidden in the darkness at the start, spread as far apart from each other as possible, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 items: new ones while you have a free item slot, and only upgrades once all 6 slots are full.
+- **Minimap** (bottom right): shows the land you can walk on and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
 - **Slots**: 4 spell slots and 6 item slots.
 
 ### Spells (attack on their own, up to level 5)
@@ -50,7 +52,6 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 
 ### Items (passive, up to level 3)
 
-Level-ups no longer offer items, so for now there's no way to get them in game. They're kept here, ready for another source such as chests or boss drops.
 | Item | Effect |
 |---|---|
 | Whale Oil Flask | Your torch burns more slowly. |
@@ -90,6 +91,7 @@ Tips:
 | What items actually do | `scripts/player.gd`, in `recalc()` |
 | Monster stats | `scripts/enemy.gd`, in `TYPES` |
 | Spawn rate, waves, bosses, drops | `scripts/main.gd`, in `_spawn()` and `on_enemy_killed()` |
+| Number of chests at the start | `WORLD_ITEM_COUNT` in `scripts/game_data.gd` |
 | Screen layout and cards | `scripts/hud.gd` |
 
 ## Project layout
@@ -104,11 +106,12 @@ scripts/
   skill_runner.gd      The four auto-firing skills
   enemy.gd             Monster behaviour and drawings
   campfire.gd          World campfires and placed fires
-  pickup.gd            XP gems, fire kits, food
+  pickup.gd            XP gems, fire kits, food, item chests
   dagger.gd, firebomb.gd, burn_patch.gd, nova_fx.gd   Skill effects
   glow_eyes.gd         Monster eyes that show up in the dark
   dark_tree.gd, ground_chunk.gd                       Scenery
   scribble.gd          Hand-inked drawing helpers
   hud.gd               All on-screen interface
+  minimap.gd           The corner map
 art/                   Put your PNGs here (see above)
 ```

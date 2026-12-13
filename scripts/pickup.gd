@@ -1,15 +1,27 @@
 class_name Pickup
 extends Node2D
-## Things monsters drop: XP gems, fire kits and food.
+## Things to pick up: XP gems, fire kits and food dropped by monsters, and
+## items (old chests) lying in the dark or dropped by bosses.
 
 var main: Node
-var kind := "gem"  # "gem", "kit" or "meat"
+var kind := "gem"  # "gem", "kit", "meat" or "item"
 var value := 1
 var attracted := false
 var speed := 0.0
+var twinkle: GlowEyes
+var t := 0.0
 
 
 func _ready() -> void:
+	t = randf() * 3.0
+	if kind == "item":
+		# Only a faint glint shows in the dark; the chest itself needs light
+		twinkle = GlowEyes.new()
+		twinkle.color = Color(1.0, 0.9, 0.5)
+		twinkle.points = [Vector2(7, -19)]
+		twinkle.size = 1.6
+		add_child(twinkle)
+		return
 	if kind != "gem":
 		# Rare drops glimmer a little so they can be spotted in the dark
 		var m := CanvasItemMaterial.new()
@@ -21,6 +33,12 @@ func _process(delta: float) -> void:
 	var p: Player = main.player
 	var d := p.position - position
 	var dist := d.length()
+	if kind == "item":  # no magnet: you have to walk over it
+		t += delta
+		twinkle.visible = fmod(t, 2.4) < 0.35
+		if dist < 26.0:
+			_collect(p)
+		return
 	if not attracted and dist < p.pickup_radius:
 		attracted = true
 	if attracted:
@@ -40,6 +58,8 @@ func _collect(p: Player) -> void:
 		"meat":
 			p.hp = minf(p.max_hp, p.hp + 30.0)
 			main.hud.toast("+30 Health")
+		"item":
+			main.queue_item_choice()
 	main.pickups.erase(self)
 	queue_free()
 
@@ -60,6 +80,14 @@ func _draw() -> void:
 			for i in 3:
 				Scribble.stroke(self, Vector2(-8, -3 - i * 3), Vector2(8, -5 - i * 3), i, 3.0, Color(0.45, 0.3, 0.15))
 			draw_line(Vector2(0, -2), Vector2(0, -12), Color(0.8, 0.15, 0.1), 2.0)
+		"item":  # small iron-bound chest
+			draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 16, 5, 10, 0, 0.0), Color(0, 0, 0, 0.35))
+			var wood := Color(0.42, 0.27, 0.14)
+			Scribble.shape(self, PackedVector2Array([Vector2(-13, 0), Vector2(13, 0), Vector2(13, -13), Vector2(-13, -13)]), wood, 1, 2.0, 0.6)
+			Scribble.shape(self, PackedVector2Array([Vector2(-13, -13), Vector2(13, -13), Vector2(11, -20), Vector2(-11, -20)]), wood.lightened(0.1), 2, 2.0, 0.6)
+			draw_line(Vector2(-7, 0), Vector2(-7, -20), Scribble.INK, 2.0)
+			draw_line(Vector2(7, 0), Vector2(7, -20), Scribble.INK, 2.0)
+			draw_rect(Rect2(-2.5, -15, 5, 5), Color(0.85, 0.7, 0.3))
 		"meat":
 			Scribble.shape(self, Scribble.ellipse(Vector2(-2, -7), 7, 5, 10, 3, 0.1), Color(0.7, 0.3, 0.25), 4, 1.5)
 			Scribble.stroke(self, Vector2(4, -6), Vector2(11, -3), 5, 2.5, Color(0.9, 0.85, 0.75))

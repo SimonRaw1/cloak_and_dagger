@@ -22,6 +22,7 @@ const WORLD_FIRE_COUNT := 13
 const WORLD_FIRE_FUEL_MIN := 300.0  # seconds
 const WORLD_FIRE_FUEL_MAX := 600.0
 const PLACED_FIRE_FUEL := 75.0      # seconds, before Ember Pouch bonuses
+const WORLD_ITEM_COUNT := 6         # items lying in the dark at the start
 const FIRE_KIT_DROP_CHANCE := 0.01  # chance per monster killed (the only way to get fire kits)
 
 # Skills: active abilities that fire automatically. "desc" lists what each level gives.

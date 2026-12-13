@@ -22,7 +22,8 @@ var next_swarm := 90.0
 var next_horror := 300.0
 var boil_seed := 0
 var boil_timer := 0.0
-var pending_levelups := 0
+var choice_queue: Array = []  # "level" and "item" choice screens waiting to be shown
+var current_choice := ""
 var is_over := false
 var rng := RandomNumberGenerator.new()
 
@@ -57,6 +58,7 @@ func _ready() -> void:
 	player.add_child(cam)
 
 	_make_fires()
+	_place_items()
 	_make_scenery()
 
 	hud = Hud.new()
@@ -238,6 +240,8 @@ func on_enemy_killed(e: Enemy) -> void:
 		_drop("kit", 1, e.position + Vector2(10, 0))
 	if e.kind == "horror" or rng.randf() < 0.012:
 		_drop("meat", 1, e.position + Vector2(-10, 0))
+	if e.kind == "horror":  # every boss drops an item
+		_drop("item", 1, e.position + Vector2(0, 16))
 
 
 func _drop(kind: String, value: int, pos: Vector2) -> void:
@@ -260,18 +264,51 @@ func _drop(kind: String, value: int, pos: Vector2) -> void:
 # -------------------------------------------------------------- level up --
 
 func queue_level_up() -> void:
-	pending_levelups += 1
+	_queue_choice("level")
+
+
+## Called when the player picks up an item on the ground.
+func queue_item_choice() -> void:
+	_queue_choice("item")
+
+
+func _queue_choice(kind: String) -> void:
+	choice_queue.append(kind)
 	if not hud.levelup_panel.visible:
-		_show_next_level_up()
+		_show_next_choice()
 
 
-func _show_next_level_up() -> void:
-	if pending_levelups <= 0 or is_over:
+func _show_next_choice() -> void:
+	if choice_queue.is_empty() or is_over:
+		current_choice = ""
 		get_tree().paused = false
 		return
-	pending_levelups -= 1
+	current_choice = choice_queue.pop_front()
 	get_tree().paused = true
-	hud.show_level_up(_build_choices())
+	_show_current_choice()
+
+
+func _show_current_choice() -> void:
+	if current_choice == "item":
+		hud.show_level_up(_build_item_choices(), "You found an item - choose one")
+	else:
+		hud.show_level_up(_build_choices(), "LEVEL UP - choose one")
+
+
+## Up to 3 random items: new ones while an item slot is free, otherwise upgrades
+## of the items you have.
+func _build_item_choices() -> Array:
+	var pool := []
+	for id in GameData.ITEMS:
+		var def: Dictionary = GameData.ITEMS[id]
+		var lv := int(player.items.get(id, 0))
+		if (lv == 0 and player.items.size() < GameData.MAX_ITEM_SLOTS) or (lv > 0 and lv < def["max"]):
+			pool.append(_choice("item", id, def, lv))
+	pool.shuffle()
+	var out := pool.slice(0, 3)
+	if out.is_empty():
+		out.append({"type": "heal", "id": "", "tag": "FOOD", "title": "Hot Meal", "text": "Restore 40 health."})
+	return out
 
 
 ## Up to 3 random spells (new ones while a spell slot is free, otherwise upgrades),
@@ -312,15 +349,16 @@ func choose(c: Dictionary) -> void:
 			player.hp = minf(player.max_hp, player.hp + 40.0)
 	player.recalc()
 	hud.refresh_slots()
-	_show_next_level_up()
+	_show_next_choice()
 
 
-## Swap the level-up spells for a fresh random set. Uses one reroll.
+## Swap the offered spells or items for a fresh random set. Spell and item
+## choices share the same rerolls.
 func reroll() -> void:
-	if player.rerolls <= 0:
+	if player.rerolls <= 0 or current_choice == "":
 		return
 	player.rerolls -= 1
-	hud.show_level_up(_build_choices())
+	_show_current_choice()
 
 
 func game_over() -> void:
@@ -382,6 +420,35 @@ func _make_fires() -> void:
 		if ok:
 			placed.append(p)
 			_add_fire(p, true, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
+
+
+## Scatters the starting items out in the darkness, spread as far apart as
+## possible (and away from where you start and from the fires' light).
+func _place_items() -> void:
+	var w := GameData.WORLD_HALF - 250.0
+	var candidates := []
+	while candidates.size() < 600:
+		var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
+		var lit := false
+		for f in fires:
+			if p.distance_to(f.position) < f.base_radius * 1.2:
+				lit = true
+				break
+		if not lit:
+			candidates.append(p)
+	var taken := [player.position]  # the start counts, so items aren't next to it
+	for k in GameData.WORLD_ITEM_COUNT:
+		var best := Vector2.ZERO
+		var best_d := -1.0
+		for c in candidates:
+			var d := INF
+			for t in taken:
+				d = minf(d, c.distance_to(t))
+			if d > best_d:
+				best_d = d
+				best = c
+		taken.append(best)
+		_drop("item", 1, best)
 
 
 func _make_scenery() -> void:

@@ -1,0 +1,457 @@
+extends Node2D
+## Builds the world and runs the game: spawning, level-ups, light checks,
+## and a spatial grid so hundreds of monsters stay fast.
+
+const CELL := 64.0
+
+var player: Player
+var hud: Hud
+var world: Node2D      # characters, trees and fires, sorted by height on screen
+var ground_fx: Node2D  # things on the ground (pickups, burning patches)
+var fx_layer: Node2D   # things in the air (daggers, bombs)
+
+var enemies: Array = []
+var fires: Array = []
+var patches: Array = []
+var pickups: Array = []
+var grid := {}
+
+var elapsed := 0.0
+var spawn_timer := 1.5
+var next_swarm := 90.0
+var next_horror := 300.0
+var boil_seed := 0
+var boil_timer := 0.0
+var pending_levelups := 0
+var is_over := false
+var rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	rng.randomize()
+	_setup_input()
+
+	var dark := CanvasModulate.new()
+	dark.color = GameData.DARKNESS
+	add_child(dark)
+
+	_make_ground()
+	ground_fx = Node2D.new()
+	ground_fx.z_index = -5
+	add_child(ground_fx)
+	world = Node2D.new()
+	world.y_sort_enabled = true
+	add_child(world)
+	fx_layer = Node2D.new()
+	fx_layer.z_index = 5
+	add_child(fx_layer)
+
+	player = Player.new()
+	player.main = self
+	player.position = Vector2(0, 110)
+	player.skills["dagger"] = 1
+	world.add_child(player)
+	var cam := Camera2D.new()
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 7.0
+	player.add_child(cam)
+
+	_make_fires()
+	_make_scenery()
+
+	hud = Hud.new()
+	hud.main = self
+	add_child(hud)
+	hud.toast("Keep your torch lit. Stand by a campfire to restoke it.")
+
+
+func _process(delta: float) -> void:
+	if is_over:
+		return
+	elapsed += delta
+	boil_timer += delta
+	if boil_timer > 0.12:
+		boil_timer = 0.0
+		boil_seed += 1
+	_rebuild_grid()
+	_spawn(delta)
+	if Input.is_action_just_pressed("place_fire"):
+		try_place_fire()
+
+
+# ----------------------------------------------------------------- light --
+
+## True if a point is lit by the torch, a fire or a burning patch.
+func is_point_lit(p: Vector2) -> bool:
+	if player.torch_fuel > 0.0 and p.distance_to(player.position) < player.get_torch_radius() * 0.85:
+		return true
+	for f in fires:
+		if p.distance_to(f.position) < f.get_light_radius() * 0.8:
+			return true
+	for b in patches:
+		if p.distance_to(b.position) < b.light_radius * 0.7:
+			return true
+	return false
+
+
+func try_place_fire() -> void:
+	if player.fire_kits <= 0:
+		hud.toast("No fire kits left. Monsters sometimes drop them.")
+		return
+	for f in fires:
+		if f.position.distance_to(player.position) < 140.0:
+			hud.toast("Too close to another fire.")
+			return
+	player.fire_kits -= 1
+	_add_fire(player.position + Vector2(player.facing * 30.0, 6.0), false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult)
+	hud.toast("You build a small fire. It will keep the monsters back for a while.")
+
+
+func _add_fire(pos: Vector2, world_fire: bool, fuel: float) -> Campfire:
+	var f := Campfire.new()
+	f.main = self
+	f.restokes = world_fire
+	f.max_fuel = fuel
+	f.fuel = fuel
+	f.base_radius = 290.0 if world_fire else 220.0
+	f.position = pos
+	world.add_child(f)
+	fires.append(f)
+	return f
+
+
+# --------------------------------------------------------------- enemies --
+
+func _rebuild_grid() -> void:
+	grid.clear()
+	for e in enemies:
+		var k := Vector2i(floori(e.position.x / CELL), floori(e.position.y / CELL))
+		if grid.has(k):
+			grid[k].append(e)
+		else:
+			grid[k] = [e]
+
+
+## All living monsters touching a circle.
+func query_enemies(p: Vector2, r: float) -> Array:
+	var out := []
+	var reach := r + 45.0
+	var x0 := floori((p.x - reach) / CELL)
+	var x1 := floori((p.x + reach) / CELL)
+	var y0 := floori((p.y - reach) / CELL)
+	var y1 := floori((p.y + reach) / CELL)
+	for x in range(x0, x1 + 1):
+		for y in range(y0, y1 + 1):
+			var cell = grid.get(Vector2i(x, y))
+			if cell == null:
+				continue
+			for e in cell:
+				if is_instance_valid(e) and not e.dead and e.position.distance_to(p) < r + e.radius:
+					out.append(e)
+	return out
+
+
+func nearest_enemy(p: Vector2, max_r: float) -> Enemy:
+	var best: Enemy = null
+	var best_d := max_r
+	for e in enemies:
+		if e.dead:
+			continue
+		var d: float = e.position.distance_to(p)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+func random_enemy_near(p: Vector2, r: float) -> Enemy:
+	var list := query_enemies(p, r)
+	if list.is_empty():
+		return null
+	return list[rng.randi() % list.size()]
+
+
+func _spawn(delta: float) -> void:
+	spawn_timer -= delta
+	if spawn_timer <= 0.0:
+		var rate := minf(0.5 + elapsed / 60.0, 10.0)  # monsters per second
+		spawn_timer = 1.0 / rate
+		if enemies.size() < GameData.MAX_ENEMIES:
+			_spawn_enemy(_pick_kind())
+	if elapsed >= next_swarm:
+		next_swarm += 60.0
+		hud.toast("Something skitters in the dark... a swarm!")
+		for i in 10 + int(elapsed / 20.0):
+			_spawn_enemy("hound" if elapsed > 180.0 and i % 3 == 0 else "crawler")
+	if elapsed >= next_horror:
+		next_horror += 300.0
+		hud.toast("A Night Horror has woken.")
+		_spawn_enemy("horror")
+
+
+func _pick_kind() -> String:
+	var r := rng.randf()
+	if elapsed > 120.0 and r < 0.15:
+		return "brute"
+	if elapsed > 45.0 and r < 0.45:
+		return "hound"
+	return "crawler"
+
+
+func _spawn_enemy(kind: String) -> void:
+	var pos = _spawn_pos()
+	if pos == null:
+		return
+	var e := Enemy.new()
+	e.main = self
+	e.setup(kind, 1.0 + elapsed / 240.0)
+	e.position = pos
+	world.add_child(e)
+	enemies.append(e)
+
+
+## A point just outside the screen, in the world and not inside a fire's ring.
+func _spawn_pos():
+	var view := get_viewport_rect().size
+	var d := view.length() * 0.5 + 60.0
+	var w := GameData.WORLD_HALF
+	for i in 10:
+		var p := player.position + Vector2.from_angle(rng.randf() * TAU) * d * rng.randf_range(1.0, 1.25)
+		if absf(p.x) > w or absf(p.y) > w:
+			continue
+		var ok := true
+		for f in fires:
+			if p.distance_to(f.position) < f.get_safe_radius() + 40.0:
+				ok = false
+				break
+		if ok:
+			return p
+	return null
+
+
+func relocate_enemy(e: Enemy) -> void:
+	var pos = _spawn_pos()
+	if pos != null:
+		e.position = pos
+
+
+func on_enemy_killed(e: Enemy) -> void:
+	enemies.erase(e)
+	player.kills += 1
+	_drop("gem", e.xp_value, e.position)
+	var r := rng.randf()
+	if e.kind == "horror":
+		_drop("kit", 1, e.position + Vector2(20, 0))
+		_drop("meat", 1, e.position + Vector2(-20, 0))
+	elif r < 0.012:
+		_drop("kit", 1, e.position + Vector2(8, 0))
+	elif r < 0.024:
+		_drop("meat", 1, e.position + Vector2(8, 0))
+
+
+func _drop(kind: String, value: int, pos: Vector2) -> void:
+	# Too many gems lying around: fold this one into an old gem instead
+	if kind == "gem" and pickups.size() > 400:
+		for pk in pickups:
+			if pk.kind == "gem":
+				pk.value += value
+				pk.queue_redraw()
+				return
+	var pk := Pickup.new()
+	pk.main = self
+	pk.kind = kind
+	pk.value = value
+	pk.position = pos
+	ground_fx.add_child(pk)
+	pickups.append(pk)
+
+
+# -------------------------------------------------------------- level up --
+
+func queue_level_up() -> void:
+	pending_levelups += 1
+	if not hud.levelup_panel.visible:
+		_show_next_level_up()
+
+
+func _show_next_level_up() -> void:
+	if pending_levelups <= 0 or is_over:
+		get_tree().paused = false
+		return
+	pending_levelups -= 1
+	get_tree().paused = true
+	hud.show_level_up(_build_choices())
+
+
+## Up to 3 random skills/items, plus restoking the torch, which is always offered.
+func _build_choices() -> Array:
+	var pool := []
+	for id in GameData.SKILLS:
+		var def: Dictionary = GameData.SKILLS[id]
+		var lv := int(player.skills.get(id, 0))
+		if (lv == 0 and player.skills.size() < GameData.MAX_SKILL_SLOTS) or (lv > 0 and lv < def["max"]):
+			pool.append(_choice("skill", id, def, lv))
+	for id in GameData.ITEMS:
+		var def: Dictionary = GameData.ITEMS[id]
+		var lv := int(player.items.get(id, 0))
+		if (lv == 0 and player.items.size() < GameData.MAX_ITEM_SLOTS) or (lv > 0 and lv < def["max"]):
+			pool.append(_choice("item", id, def, lv))
+	pool.shuffle()
+	var out := pool.slice(0, 3)
+	if out.is_empty():
+		out.append({"type": "heal", "id": "", "tag": "FOOD", "title": "Hot Meal", "text": "Restore 40 health."})
+	out.append({
+		"type": "restoke", "id": "", "tag": "TORCH",
+		"title": "Restoke Torch",
+		"text": "Refill your torch to full.\n(Now at %d%%)" % roundi(player.torch_ratio() * 100.0),
+	})
+	return out
+
+
+func _choice(type: String, id: String, def: Dictionary, lv: int) -> Dictionary:
+	var tag := ("NEW SKILL" if type == "skill" else "NEW ITEM") if lv == 0 else "LEVEL %d" % (lv + 1)
+	return {"type": type, "id": id, "tag": tag, "title": def["name"], "text": def["desc"][lv]}
+
+
+func choose(c: Dictionary) -> void:
+	match c["type"]:
+		"skill":
+			player.skills[c["id"]] = int(player.skills.get(c["id"], 0)) + 1
+		"item":
+			player.items[c["id"]] = int(player.items.get(c["id"], 0)) + 1
+			if c["id"] == "pouch":
+				player.fire_kits += 1
+		"restoke":
+			player.torch_fuel = player.torch_max_fuel
+		"heal":
+			player.hp = minf(player.max_hp, player.hp + 40.0)
+	player.recalc()
+	hud.refresh_slots()
+	_show_next_level_up()
+
+
+func game_over() -> void:
+	is_over = true
+	get_tree().paused = true
+	hud.levelup_panel.visible = false
+	hud.show_game_over()
+
+
+# ----------------------------------------------------------------- world --
+
+func _make_ground() -> void:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.012
+	noise.seed = rng.randi()
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.24, 0.21, 0.15))
+	grad.set_color(1, Color(0.36, 0.33, 0.22))
+	var tex := NoiseTexture2D.new()
+	tex.width = 512
+	tex.height = 512
+	tex.seamless = true
+	tex.noise = noise
+	tex.color_ramp = grad
+	var ground := TextureRect.new()
+	ground.texture = tex
+	ground.stretch_mode = TextureRect.STRETCH_TILE
+	ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var w := GameData.WORLD_HALF + 600.0
+	ground.position = Vector2(-w, -w)
+	ground.size = Vector2(w * 2.0, w * 2.0)
+	ground.z_index = -10
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ground)
+
+	var n := int(ceil(w * 2.0 / GroundChunk.SIZE))
+	for x in n:
+		for y in n:
+			var c := GroundChunk.new()
+			c.chunk_seed = rng.randi()
+			c.position = Vector2(-w + x * GroundChunk.SIZE, -w + y * GroundChunk.SIZE)
+			c.z_index = -9
+			add_child(c)
+
+
+func _make_fires() -> void:
+	var placed := [Vector2.ZERO]
+	_add_fire(Vector2.ZERO, true, GameData.WORLD_FIRE_FUEL_MAX)  # the fire you start beside
+	var w := GameData.WORLD_HALF - 200.0
+	var tries := 0
+	while placed.size() < GameData.WORLD_FIRE_COUNT and tries < 3000:
+		tries += 1
+		var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
+		var ok := true
+		for q in placed:
+			if p.distance_to(q) < 750.0:
+				ok = false
+				break
+		if ok:
+			placed.append(p)
+			_add_fire(p, true, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
+
+
+func _make_scenery() -> void:
+	var w := GameData.WORLD_HALF + 300.0
+	for i in 420:
+		var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
+		var near_fire := false
+		for f in fires:
+			if p.distance_to(f.position) < 170.0:
+				near_fire = true
+				break
+		if near_fire:
+			continue
+		var t := DarkTree.new()
+		var roll := rng.randf()
+		t.kind = 0 if roll < 0.6 else (1 if roll < 0.85 else 2)
+		t.tree_seed = rng.randi() % 100000
+		t.size = rng.randf_range(0.8, 1.35)
+		t.position = p
+		world.add_child(t)
+	# A thick wall of trees marks the edge of the world
+	var edge := GameData.WORLD_HALF + 60.0
+	var step := 90.0
+	var k := -edge
+	while k <= edge:
+		for p in [Vector2(k, -edge), Vector2(k, edge), Vector2(-edge, k), Vector2(edge, k)]:
+			var t := DarkTree.new()
+			t.kind = 0
+			t.tree_seed = rng.randi() % 100000
+			t.size = rng.randf_range(1.1, 1.5)
+			t.position = p + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20))
+			world.add_child(t)
+		k += step
+
+
+# ----------------------------------------------------------------- input --
+
+func _setup_input() -> void:
+	_action("move_left", [KEY_A, KEY_LEFT], [JOY_AXIS_LEFT_X, -1.0])
+	_action("move_right", [KEY_D, KEY_RIGHT], [JOY_AXIS_LEFT_X, 1.0])
+	_action("move_up", [KEY_W, KEY_UP], [JOY_AXIS_LEFT_Y, -1.0])
+	_action("move_down", [KEY_S, KEY_DOWN], [JOY_AXIS_LEFT_Y, 1.0])
+	_action("place_fire", [KEY_E, KEY_SPACE], [], JOY_BUTTON_A)
+	_action("pause", [KEY_ESCAPE, KEY_P], [], JOY_BUTTON_START)
+	_action("restart", [KEY_R])
+	for i in 4:
+		_action("choice_%d" % (i + 1), [KEY_1 + i])
+
+
+func _action(action: String, keys: Array, axis: Array = [], button: int = -1) -> void:
+	if InputMap.has_action(action):
+		return  # already set up (e.g. after restarting)
+	InputMap.add_action(action, 0.25)
+	for k in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = k
+		InputMap.action_add_event(action, ev)
+	if axis.size() == 2:
+		var m := InputEventJoypadMotion.new()
+		m.axis = axis[0]
+		m.axis_value = axis[1]
+		InputMap.action_add_event(action, m)
+	if button >= 0:
+		var b := InputEventJoypadButton.new()
+		b.button_index = button
+		InputMap.action_add_event(action, b)

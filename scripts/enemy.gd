@@ -1,0 +1,239 @@
+class_name Enemy
+extends Node2D
+## A monster of the dark. Walks toward the player, cannot enter the safe ring
+## around fires, and burns if pushed against one.
+##
+## Art: if res://art/enemy_<kind>.png exists (e.g. enemy_crawler.png) it is
+## used instead of the drawn placeholder.
+
+const TYPES := {
+	"crawler": {"hp": 9.0, "speed": 95.0, "dmg": 5.0, "r": 12.0, "xp": 1, "h": 26.0,
+		"eye": Color(1.0, 0.25, 0.2), "eyes": [Vector2(7, -14), Vector2(11, -13)], "eye_size": 1.6},
+	"hound": {"hp": 26.0, "speed": 145.0, "dmg": 10.0, "r": 14.0, "xp": 2, "h": 34.0,
+		"eye": Color(1.0, 0.85, 0.25), "eyes": [Vector2(19, -27), Vector2(23, -27)], "eye_size": 1.8},
+	"brute": {"hp": 110.0, "speed": 58.0, "dmg": 18.0, "r": 24.0, "xp": 6, "h": 60.0,
+		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
+	"horror": {"hp": 1400.0, "speed": 72.0, "dmg": 30.0, "r": 40.0, "xp": 60, "h": 110.0,
+		"eye": Color(1.0, 0.3, 0.85), "eyes": [Vector2(-10, -78), Vector2(2, -84), Vector2(14, -78)], "eye_size": 3.4},
+}
+
+const BODY := Color(0.14, 0.12, 0.14)
+
+var main: Node
+var kind := "crawler"
+var hp := 10.0
+var max_hp := 10.0
+var speed := 90.0
+var damage := 6.0
+var radius := 12.0
+var xp_value := 1
+var dead := false
+
+var facing := 1.0
+var anim_t := 0.0
+var flash := 0.0
+var knock := Vector2.ZERO
+var burn_cd := 0.0
+var blink_t := 0.0
+var last_seed := -1
+var seed_off := 0
+var eyes: GlowEyes
+var sprite: Sprite2D
+
+
+func setup(k: String, hp_scale: float) -> void:
+	kind = k
+	var d: Dictionary = TYPES[k]
+	max_hp = d["hp"] * hp_scale
+	hp = max_hp
+	speed = d["speed"] * randf_range(0.9, 1.1)
+	damage = d["dmg"]
+	radius = d["r"]
+	xp_value = d["xp"]
+	seed_off = randi() % 1000
+	anim_t = randf() * TAU
+	blink_t = randf_range(1.0, 5.0)
+
+
+func _ready() -> void:
+	var d: Dictionary = TYPES[kind]
+	var art := "res://art/enemy_%s.png" % kind
+	if ResourceLoader.exists(art):
+		sprite = Sprite2D.new()
+		sprite.texture = load(art)
+		var s: float = d["h"] / float(sprite.texture.get_height())
+		sprite.scale = Vector2(s, s)
+		sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5)
+		add_child(sprite)
+	else:
+		eyes = GlowEyes.new()
+		eyes.color = d["eye"]
+		eyes.points = d["eyes"]
+		eyes.size = d["eye_size"]
+		add_child(eyes)
+
+
+func _process(delta: float) -> void:
+	if dead:
+		return
+	var p: Player = main.player
+	var to_p := p.position - position
+	var dist := to_p.length()
+	var dir := to_p / maxf(dist, 0.001)
+
+	# Chase the player, but don't stack on top of other monsters
+	var move := dir * speed
+	var sep := Vector2.ZERO
+	for o in main.query_enemies(position, radius * 1.6):
+		if o == self:
+			continue
+		var dd: Vector2 = position - o.position
+		var l := dd.length()
+		var min_l: float = (radius + o.radius) * 0.8
+		if l < min_l and l > 0.01:
+			sep += dd / l * (min_l - l)
+	move += sep * 6.0
+	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
+	position += (move + knock) * delta
+
+	# Fires are safe spots: monsters are held outside the ring and get scorched
+	for f in main.fires:
+		var fd: Vector2 = position - f.position
+		var safe: float = f.get_safe_radius() + radius
+		var fl := fd.length()
+		if fl < safe:
+			position = f.position + fd / maxf(fl, 0.01) * safe
+			burn_cd -= delta
+			if burn_cd <= 0.0:
+				burn_cd = 0.5
+				take_damage(3.0, Vector2.ZERO)
+				if dead:
+					return
+
+	if absf(dir.x) > 0.2:
+		facing = signf(dir.x)
+	if dist < radius + p.radius:
+		p.take_hit(damage)
+
+	anim_t += delta * speed * 0.08
+	flash = maxf(0.0, flash - delta)
+	modulate = Color(3.0, 3.0, 3.0) if flash > 0.0 else Color.WHITE
+
+	if eyes:
+		eyes.scale.x = facing
+		blink_t -= delta
+		eyes.visible = blink_t > 0.0
+		if blink_t < -0.12:
+			blink_t = randf_range(2.0, 6.0)
+	if sprite:
+		sprite.flip_h = facing < 0.0
+		sprite.position.y = -absf(sin(anim_t)) * 3.0
+		sprite.rotation = sin(anim_t) * 0.06
+
+	# Redraw a few times a second for a stop-motion, hand-drawn feel
+	if main.boil_seed != last_seed:
+		last_seed = main.boil_seed
+		queue_redraw()
+
+	# Monsters left far behind are moved back near the player
+	if dist > 1900.0:
+		main.relocate_enemy(self)
+
+
+func take_damage(amount: float, kb: Vector2) -> void:
+	if dead:
+		return
+	hp -= amount
+	flash = 0.08
+	knock += kb * (0.25 if kind == "brute" or kind == "horror" else 1.0)
+	if hp <= 0.0:
+		dead = true
+		main.on_enemy_killed(self)
+		queue_free()
+
+
+# ---------------------------------------------------------------- drawing --
+
+func _draw() -> void:
+	if sprite:
+		return
+	var s := last_seed * 31 + seed_off
+	var ph := anim_t
+	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, radius * 1.1, radius * 0.35, 10, 0, 0.0), Color(0, 0, 0, 0.3))
+	draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
+	match kind:
+		"crawler": _draw_crawler(s, ph)
+		"hound": _draw_hound(s, ph)
+		"brute": _draw_brute(s, ph)
+		"horror": _draw_horror(s, ph)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	if kind == "horror":
+		var w := 70.0
+		draw_rect(Rect2(-w / 2, -130, w, 6), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(-w / 2, -130, w * hp / max_hp, 6), Color(0.8, 0.15, 0.3))
+
+
+func _draw_crawler(s: int, ph: float) -> void:
+	for i in 3:
+		for side in [-1.0, 1.0]:
+			var lift := maxf(0.0, sin(ph + i * 2.1 + (0.0 if side > 0.0 else PI))) * 4.0
+			var pts := PackedVector2Array([
+				Vector2(side * (2.0 + i * 3.0), -9.0),
+				Vector2(side * (8.0 + i * 4.0), -16.0 - lift),
+				Vector2(side * (11.0 + i * 4.0), -lift * 0.5),
+			])
+			Scribble.line(self, pts, s + i * 7 + int(side * 2.0), 1.6)
+	var bob := sin(ph * 2.0)
+	Scribble.shape(self, Scribble.ellipse(Vector2(0, -11 - bob), 11, 7, 11, s, 0.15), BODY, s)
+	for i in 4:  # spines
+		var x := -7.0 + i * 4.0
+		Scribble.stroke(self, Vector2(x, -16 - bob), Vector2(x - 3, -22 - bob + i % 2 * 2), s + 40 + i, 1.5)
+
+
+func _draw_hound(s: int, ph: float) -> void:
+	var hips := [Vector2(-11, -15), Vector2(-7, -15), Vector2(7, -15), Vector2(11, -15)]
+	for i in 4:
+		var off: float = [0.0, 0.6, PI, PI + 0.6][i]
+		var hip: Vector2 = hips[i]
+		var lift := maxf(0.0, sin(ph + off)) * 4.0
+		var foot := hip + Vector2(sin(ph + off) * 7.0, 15.0 - lift)
+		var knee := (hip + foot) * 0.5 + Vector2(-3, 0)
+		Scribble.line(self, PackedVector2Array([hip, knee, foot]), s + i * 5, 2.0)
+	var bob := sin(ph * 2.0) * 1.5
+	Scribble.stroke(self, Vector2(-15, -19 + bob), Vector2(-27, -27 + bob), s + 30, 2.0)  # tail
+	Scribble.shape(self, Scribble.ellipse(Vector2(0, -19 + bob), 16, 7, 12, s, 0.12), BODY, s + 1)
+	Scribble.shape(self, PackedVector2Array([
+		Vector2(12, -30 + bob), Vector2(17, -33 + bob), Vector2(30, -25 + bob), Vector2(17, -20 + bob), Vector2(11, -22 + bob),
+	]), BODY, s + 2)  # head and snout
+	Scribble.shape(self, PackedVector2Array([Vector2(13, -31 + bob), Vector2(14, -39 + bob), Vector2(17, -32 + bob)]), BODY, s + 3, 1.5)
+	var back := PackedVector2Array()  # bristling back
+	for i in 7:
+		back.append(Vector2(-13 + i * 4, -25 + bob - (3.0 if i % 2 == 0 else 0.0)))
+	Scribble.line(self, back, s + 4, 1.6)
+
+
+func _draw_brute(s: int, ph: float) -> void:
+	var sw := sin(ph) * 5.0
+	Scribble.stroke(self, Vector2(-10, -14), Vector2(-11 + sw, 0), s + 1, 5.0, BODY)
+	Scribble.stroke(self, Vector2(10, -14), Vector2(9 - sw, 0), s + 2, 5.0, BODY)
+	Scribble.stroke(self, Vector2(-14, -36), Vector2(-22 - sw, -6), s + 3, 6.0, Scribble.INK)
+	var bob := absf(sin(ph)) * 2.0
+	Scribble.shape(self, Scribble.ellipse(Vector2(0, -32 - bob), 22, 21, 14, s, 0.1), BODY, s + 4, 3.0)
+	Scribble.shape(self, Scribble.ellipse(Vector2(14, -45 - bob), 9, 8, 10, s + 5, 0.1), BODY, s + 6, 2.5)
+	Scribble.stroke(self, Vector2(14, -36), Vector2(24 + sw, -4), s + 7, 6.0, Scribble.INK)
+	Scribble.line(self, PackedVector2Array([Vector2(12, -40 - bob), Vector2(15, -38 - bob), Vector2(18, -40 - bob), Vector2(21, -38 - bob)]), s + 8, 1.4, Color(0.6, 0.55, 0.45))
+
+
+func _draw_horror(s: int, ph: float) -> void:
+	for i in 7:
+		var x := -28.0 + i * 9.0
+		var sway := sin(ph + i * 0.9) * 8.0
+		Scribble.line(self, PackedVector2Array([Vector2(x, -40), Vector2(x + sway, -18), Vector2(x - sway * 0.5, 0)]), s + i, 3.0)
+	Scribble.shape(self, Scribble.ellipse(Vector2(0, -65), 34, 38, 18, s, 0.12), BODY, s + 10, 3.5)
+	for i in 5:
+		var x := -16.0 + i * 8.0
+		Scribble.stroke(self, Vector2(x, -98), Vector2(x * 1.3, -116 + absf(x) * 0.3), s + 20 + i, 2.5)
+	var mouth := PackedVector2Array()
+	for i in 9:
+		mouth.append(Vector2(-14 + i * 4, -58 + (3.0 if i % 2 == 0 else -2.0)))
+	Scribble.line(self, mouth, s + 30, 1.8, Color(0.7, 0.65, 0.55))

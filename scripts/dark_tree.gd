@@ -1,0 +1,60 @@
+class_name DarkTree
+extends Node2D
+## Scenery: spiky evergreens, bare dead trees and boulders.
+## Drawn once; the origin is the base so they depth-sort with characters.
+
+var kind := 0  # 0 = evergreen, 1 = dead tree, 2 = boulder
+var tree_seed := 0
+var size := 1.0
+
+
+func _draw() -> void:
+	var s := tree_seed
+	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 26 * size, 8 * size, 12, 0, 0.0), Color(0, 0, 0, 0.3))
+	match kind:
+		0: _evergreen(s)
+		1: _dead(s)
+		2: _boulder(s)
+
+
+func _evergreen(s: int) -> void:
+	var z := size
+	Scribble.shape(self, PackedVector2Array([Vector2(-4, 0) * z, Vector2(4, 0) * z, Vector2(3, -20) * z, Vector2(-3, -20) * z]),
+		Color(0.28, 0.19, 0.12), s, 2.0)
+	var green := Color(0.16, 0.24, 0.17).lerp(Color(0.2, 0.22, 0.14), absf(Scribble.rnd(1, s)))
+	for tier in 4:
+		var base_y := (-14.0 - tier * 22.0) * z
+		var w := (32.0 - tier * 7.0) * z
+		var top := base_y - 34.0 * z
+		var pts := PackedVector2Array([Vector2(0, top)])
+		var teeth := 5
+		for i in teeth + 1:  # jagged lower edge, right side then left
+			var x := w - (2.0 * w) * float(i) / teeth
+			var y := base_y + (5.0 * z if i % 2 == 0 else -2.0 * z)
+			pts.append(Vector2(x, y))
+		var spread := PackedVector2Array([pts[0], Vector2(w * 0.55, base_y - 16 * z)])
+		spread.append_array(pts.slice(1))
+		spread.append(Vector2(-w * 0.55, base_y - 16 * z))
+		Scribble.shape(self, spread, green.darkened(tier * 0.04), s + tier * 11, 2.4, 1.2)
+
+
+func _dead(s: int) -> void:
+	var z := size
+	var trunk := Color(0.25, 0.2, 0.17)
+	Scribble.shape(self, PackedVector2Array([
+		Vector2(-6, 0) * z, Vector2(6, 0) * z, Vector2(3, -50) * z, Vector2(1, -90) * z, Vector2(-2, -88) * z, Vector2(-3, -50) * z,
+	]), trunk, s, 2.2)
+	for i in 6:
+		var y := (-35.0 - i * 9.0) * z
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var blen := (28.0 - i * 3.0) * z
+		var end := Vector2(side * blen, y - 14.0 * z + Scribble.rnd(i, s) * 6.0)
+		Scribble.stroke(self, Vector2(0, y), end, s + i, 2.6 - i * 0.25, Scribble.INK, 2.0)
+		Scribble.stroke(self, end, end + Vector2(side * 8.0, -9.0) * z, s + i + 20, 1.4, Scribble.INK, 1.0)
+
+
+func _boulder(s: int) -> void:
+	var z := size
+	Scribble.shape(self, Scribble.ellipse(Vector2(0, -12) * z, 22 * z, 15 * z, 12, s, 0.12), Color(0.38, 0.37, 0.36), s + 1, 2.4)
+	Scribble.stroke(self, Vector2(-8, -18) * z, Vector2(2, -10) * z, s + 2, 1.4)
+	Scribble.stroke(self, Vector2(6, -22) * z, Vector2(12, -16) * z, s + 3, 1.2)

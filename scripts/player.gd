@@ -1,0 +1,256 @@
+class_name Player
+extends Node2D
+## The cloaked wanderer. Holds the torch, health, XP, skills and items.
+##
+## Art: if res://art/player.png exists it is used instead of the drawn
+## placeholder, and animated with a bob/tilt (see the README).
+
+var main: Node
+
+# Health
+var max_hp := 100.0
+var hp := 100.0
+var regen := 0.0
+var radius := 13.0
+var invuln := 0.0
+var hurt_flash := 0.0
+var dead := false
+
+# Movement
+var base_speed := 165.0
+var speed_mult := 1.0
+var velocity := Vector2.ZERO
+var facing := 1.0
+var walk_t := 0.0
+var stride := 0.0
+
+# Pickups
+var base_pickup := 70.0
+var pickup_radius := 70.0
+
+# Torch
+var torch_max_fuel := GameData.TORCH_MAX_FUEL
+var torch_fuel := GameData.TORCH_MAX_FUEL
+var torch_burn_rate := 1.0
+var torch_radius_mult := 1.0
+var wick_dps := 0.0
+var wick_timer := 0.0
+var flicker_t := 0.0
+var restoking := false
+var torch_light: PointLight2D
+
+# Fires
+var fire_kits := 1
+var fire_duration_mult := 1.0
+
+# Darkness
+var in_darkness := false
+var dark_time := 0.0
+
+# Progress
+var xp := 0
+var level := 1
+var xp_to_next := 5
+var kills := 0
+var skills := {}  # id -> level
+var items := {}   # id -> level
+
+var skill_runner: SkillRunner
+var sprite: Sprite2D
+
+
+func _ready() -> void:
+	torch_light = GameData.make_light(GameData.TORCH_BASE_RADIUS, Color(1.0, 0.72, 0.42), 1.15)
+	add_child(torch_light)
+	skill_runner = SkillRunner.new()
+	skill_runner.player = self
+	skill_runner.main = main
+	add_child(skill_runner)
+	if ResourceLoader.exists("res://art/player.png"):
+		sprite = Sprite2D.new()
+		sprite.texture = load("res://art/player.png")
+		var s := 60.0 / float(sprite.texture.get_height())
+		sprite.scale = Vector2(s, s)
+		sprite.offset = Vector2(0, -sprite.texture.get_height() * 0.5)
+		add_child(sprite)
+	recalc()
+
+
+## Recomputes stats from items. Call after any item changes.
+func recalc() -> void:
+	torch_burn_rate = pow(0.8, _item("oil"))
+	torch_radius_mult = 1.0 + 0.2 * _item("lens")
+	wick_dps = [0.0, 6.0, 12.0, 20.0][_item("wick")]
+	fire_duration_mult = 1.0 + 0.4 * _item("pouch")
+	speed_mult = 1.0 + 0.12 * _item("boots")
+	var new_max := 100.0 + 25.0 * _item("stew")
+	hp += maxf(0.0, new_max - max_hp)
+	max_hp = new_max
+	regen = 0.5 * _item("stew")
+	pickup_radius = base_pickup * (1.0 + 0.4 * _item("charm"))
+
+
+func _item(id: String) -> int:
+	return int(items.get(id, 0))
+
+
+func torch_ratio() -> float:
+	return clampf(torch_fuel / torch_max_fuel, 0.0, 1.0)
+
+
+## How far the torch light reaches right now. Shrinks as fuel runs low.
+func get_torch_radius() -> float:
+	if torch_fuel <= 0.0:
+		return 0.0
+	return GameData.TORCH_BASE_RADIUS * torch_radius_mult * (0.35 + 0.65 * torch_ratio())
+
+
+func _process(delta: float) -> void:
+	# Movement
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	velocity = input * base_speed * speed_mult
+	position += velocity * delta
+	var w := GameData.WORLD_HALF
+	position = position.clamp(Vector2(-w, -w), Vector2(w, w))
+	if absf(input.x) > 0.1:
+		facing = signf(input.x)
+	var moving := input.length() > 0.1
+	stride = move_toward(stride, 1.0 if moving else 0.0, delta * 6.0)
+	walk_t += delta * 11.0 * stride
+
+	_update_torch(delta)
+	_update_darkness(delta)
+
+	invuln = maxf(0.0, invuln - delta)
+	hurt_flash = maxf(0.0, hurt_flash - delta)
+	modulate = Color(1.0, 0.35, 0.35) if hurt_flash > 0.0 else Color.WHITE
+
+	if sprite:
+		# One image, animated with code: hop, waddle and flip.
+		var hop := absf(sin(walk_t)) * stride
+		sprite.position.y = -hop * 4.0
+		sprite.rotation = sin(walk_t) * 0.08 * stride
+		sprite.flip_h = facing < 0.0
+	queue_redraw()
+
+
+func _update_torch(delta: float) -> void:
+	torch_fuel = maxf(0.0, torch_fuel - torch_burn_rate * delta)
+
+	# Standing by a world campfire restokes the torch to full.
+	restoking = false
+	for f in main.fires:
+		if f.restokes and f.is_lit() and position.distance_to(f.position) < f.get_light_radius() * 0.6:
+			restoking = true
+	if restoking:
+		torch_fuel = minf(torch_max_fuel, torch_fuel + GameData.RESTOKE_SPEED * delta)
+
+	flicker_t += delta
+	var r := get_torch_radius()
+	torch_light.visible = r > 0.0
+	var flick := 1.0 + sin(flicker_t * 13.0) * 0.025 + sin(flicker_t * 7.3) * 0.03
+	torch_light.texture_scale = maxf(r, 1.0) * flick / 128.0
+	torch_light.energy = 0.75 + 0.45 * torch_ratio()
+	torch_light.position = Vector2(19.0 * facing, -50.0)
+
+	# Brimstone Wick: the torch light itself burns nearby monsters.
+	if wick_dps > 0.0 and r > 0.0:
+		wick_timer -= delta
+		if wick_timer <= 0.0:
+			wick_timer = 0.5
+			for e in main.query_enemies(position, r * 0.6):
+				e.take_damage(wick_dps * 0.5, Vector2.ZERO)
+
+
+func _update_darkness(delta: float) -> void:
+	in_darkness = not main.is_point_lit(position)
+	if in_darkness:
+		dark_time += delta
+		hurt((GameData.DARK_DPS + dark_time * GameData.DARK_DPS_GROWTH) * delta)
+	else:
+		dark_time = 0.0
+		hp = minf(max_hp, hp + regen * delta)
+
+
+## Damage from a monster touching you. Short invulnerability afterwards.
+func take_hit(amount: float) -> void:
+	if invuln > 0.0 or dead:
+		return
+	invuln = 0.75
+	hurt_flash = 0.2
+	hurt(amount)
+
+
+## Raw damage with no invulnerability (used by darkness).
+func hurt(amount: float) -> void:
+	if dead:
+		return
+	hp -= amount
+	if hp <= 0.0:
+		hp = 0.0
+		dead = true
+		main.game_over()
+
+
+func add_xp(amount: int) -> void:
+	xp += amount
+	while xp >= xp_to_next:
+		xp -= xp_to_next
+		level += 1
+		xp_to_next = int(4 + level * 3 + pow(level, 1.3))
+		main.queue_level_up()
+
+
+# ---------------------------------------------------------------- drawing --
+
+const CLOAK := Color(0.24, 0.25, 0.27)
+const CLOAK_DARK := Color(0.16, 0.16, 0.18)
+
+
+func _draw() -> void:
+	if sprite:
+		return
+	var s: int = main.boil_seed * 7
+	var hop := absf(sin(walk_t)) * 3.0 * stride
+	var tilt := sin(walk_t) * 0.05 * stride
+
+	# Shadow on the ground
+	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 15, 5, 12, 1, 0.0), Color(0, 0, 0, 0.35))
+
+	draw_set_transform(Vector2(0, -hop), tilt, Vector2(facing, 1))
+
+	# Legs: thin, spindly, swinging while walking
+	for side in [-1.0, 1.0]:
+		var phase: float = walk_t + (0.0 if side < 0.0 else PI)
+		var hip := Vector2(side * 4.0, -14.0)
+		var foot := Vector2(side * 4.0 + sin(phase) * 7.0 * stride, hop - maxf(0.0, cos(phase)) * 3.0 * stride)
+		Scribble.stroke(self, hip, foot, s + int(side * 3.0), 2.5)
+
+	# Tattered cloak
+	var cloak := PackedVector2Array([
+		Vector2(-13, -12), Vector2(-8, -8), Vector2(-4, -12), Vector2(0, -7), Vector2(4, -12),
+		Vector2(8, -8), Vector2(13, -12), Vector2(9, -36), Vector2(0, -42), Vector2(-9, -36),
+	])
+	Scribble.shape(self, cloak, CLOAK, s + 11, 2.5, 0.9)
+	Scribble.stroke(self, Vector2(-2, -38), Vector2(-4, -12), s + 12, 1.2, Color(0.1, 0.1, 0.12))
+
+	# Hood, shadowed face and eyes
+	Scribble.shape(self, Scribble.ellipse(Vector2(0, -45), 10, 11, 12, s + 13, 0.08), CLOAK_DARK, s + 14)
+	draw_colored_polygon(Scribble.ellipse(Vector2(3, -43), 5.5, 6, 10, s + 15, 0.1), Color(0.03, 0.03, 0.04))
+	draw_circle(Vector2(2.0, -44), 1.4, Color(0.95, 0.9, 0.7))
+	draw_circle(Vector2(6.0, -44), 1.4, Color(0.95, 0.9, 0.7))
+	Scribble.stroke(self, Vector2(-1, -55), Vector2(-7, -61), s + 16, 2.0)  # hood point
+
+	# Arm and torch
+	Scribble.stroke(self, Vector2(6, -32), Vector2(15, -30), s + 17, 3.0, CLOAK_DARK)
+	Scribble.stroke(self, Vector2(15, -27), Vector2(19, -46), s + 18, 3.0, Color(0.35, 0.22, 0.12))
+	if torch_fuel > 0.0:
+		var r := torch_ratio()
+		var fl := 1.0 + sin(flicker_t * 20.0) * 0.12
+		Scribble.shape(self, Scribble.ellipse(Vector2(19, -51), (3.5 + 2.5 * r) * fl, (6.0 + 4.0 * r) * fl, 9, s + 19, 0.25),
+			Color(1.0, 0.55, 0.15), s + 20, 1.2, 0.5)
+		draw_colored_polygon(Scribble.ellipse(Vector2(19, -50), 2.0 + 1.2 * r, 3.0 + 2.0 * r, 8, s + 21, 0.2), Color(1.0, 0.95, 0.6))
+	else:
+		draw_circle(Vector2(19, -47), 2.5, Color(0.15, 0.1, 0.08))
+
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

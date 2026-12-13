@@ -1,0 +1,5 @@
+# Godot 4 cache and import data
+.godot/
+# Export output
+/export/
+*.tmp

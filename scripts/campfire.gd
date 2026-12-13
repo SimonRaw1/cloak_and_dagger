@@ -1,8 +1,9 @@
 class_name Campfire
 extends Node2D
-## A fire: lights the dark and keeps monsters out of a safe ring around it.
-## World campfires (stone ring) also restoke your torch to full.
-## Fires you place (stick bundles) are safe spots only, and burn out sooner.
+## A fire: lights the dark, like a torch that stays in one place.
+## Monsters are not stopped by it; it only protects you from the darkness.
+## World campfires (stone ring) also restoke your torch to full when you get close.
+## Fires you place (stick bundles) only give light, and burn out sooner.
 
 var main: Node
 var restokes := true
@@ -34,11 +35,6 @@ func get_light_radius() -> float:
 	if fuel <= 0.0:
 		return 0.0
 	return base_radius * (0.5 + 0.5 * sqrt(ratio()))
-
-
-## Monsters cannot come closer than this.
-func get_safe_radius() -> float:
-	return get_light_radius() * 0.5
 
 
 func _process(delta: float) -> void:

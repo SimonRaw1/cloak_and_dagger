@@ -36,7 +36,6 @@ var torch_radius_mult := 1.0
 var wick_dps := 0.0
 var wick_timer := 0.0
 var flicker_t := 0.0
-var restoking := false
 var torch_light: PointLight2D
 
 # Fires
@@ -137,13 +136,10 @@ func _process(delta: float) -> void:
 func _update_torch(delta: float) -> void:
 	torch_fuel = maxf(0.0, torch_fuel - torch_burn_rate * delta)
 
-	# Standing by a world campfire restokes the torch to full.
-	restoking = false
+	# Getting close to a world campfire restokes the torch to full at once.
 	for f in main.fires:
 		if f.restokes and f.is_lit() and position.distance_to(f.position) < f.get_light_radius() * 0.6:
-			restoking = true
-	if restoking:
-		torch_fuel = minf(torch_max_fuel, torch_fuel + GameData.RESTOKE_SPEED * delta)
+			torch_fuel = torch_max_fuel
 
 	flicker_t += delta
 	var r := get_torch_radius()

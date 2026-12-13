@@ -136,8 +136,6 @@ func _process(delta: float) -> void:
 	if p.in_darkness:
 		warn = "The darkness is eating you!  Find light!"
 		warn_col = Color(1.0, 0.35, 0.3)
-	elif p.restoking:
-		warn = "Restoking your torch..."
 	elif p.torch_ratio() < 0.25:
 		warn = "Your torch is fading..."
 	status_label.text = warn
@@ -297,7 +295,7 @@ func _build_pause(root: Control) -> void:
 	pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_panel.visible = false
 	root.add_child(pause_panel)
-	var l := _label(30, "PAUSED\n\nWASD / arrows: move     E / Space: place a fire     Esc: resume\n\nStand by a stone campfire to restoke your torch.\nMonsters cannot enter the ring around any fire.")
+	var l := _label(30, "PAUSED\n\nWASD / arrows: move     E / Space: place a fire     Esc: resume\n\nGo near a stone campfire to restoke your torch to full.\nFires keep the darkness away, but not the monsters.")
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

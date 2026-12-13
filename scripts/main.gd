@@ -104,7 +104,7 @@ func try_place_fire() -> void:
 			return
 	player.fire_kits -= 1
 	_add_fire(player.position + Vector2(player.facing * 30.0, 6.0), false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult)
-	hud.toast("You build a small fire. It will keep the monsters back for a while.")
+	hud.toast("You build a small fire. It keeps the darkness away for a while.")
 
 
 func _add_fire(pos: Vector2, world_fire: bool, fuel: float) -> Campfire:
@@ -210,7 +210,7 @@ func _spawn_enemy(kind: String) -> void:
 	enemies.append(e)
 
 
-## A point just outside the screen, in the world and not inside a fire's ring.
+## A point just outside the screen, inside the world.
 func _spawn_pos():
 	var view := get_viewport_rect().size
 	var d := view.length() * 0.5 + 60.0
@@ -219,13 +219,7 @@ func _spawn_pos():
 		var p := player.position + Vector2.from_angle(rng.randf() * TAU) * d * rng.randf_range(1.0, 1.25)
 		if absf(p.x) > w or absf(p.y) > w:
 			continue
-		var ok := true
-		for f in fires:
-			if p.distance_to(f.position) < f.get_safe_radius() + 40.0:
-				ok = false
-				break
-		if ok:
-			return p
+		return p
 	return null
 
 

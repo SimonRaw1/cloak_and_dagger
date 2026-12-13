@@ -1,7 +1,7 @@
 class_name Enemy
 extends Node2D
-## A monster of the dark. Walks toward the player, cannot enter the safe ring
-## around fires, and burns if pushed against one.
+## A monster of the dark. Walks toward the player. Light does not stop it:
+## fires only keep you safe from the darkness, not from monsters.
 ##
 ## Art: if res://art/enemy_<kind>.png exists (e.g. enemy_crawler.png) it is
 ## used instead of the drawn placeholder.
@@ -33,7 +33,6 @@ var facing := 1.0
 var anim_t := 0.0
 var flash := 0.0
 var knock := Vector2.ZERO
-var burn_cd := 0.0
 var blink_t := 0.0
 var last_seed := -1
 var seed_off := 0
@@ -95,20 +94,6 @@ func _process(delta: float) -> void:
 	move += sep * 6.0
 	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
 	position += (move + knock) * delta
-
-	# Fires are safe spots: monsters are held outside the ring and get scorched
-	for f in main.fires:
-		var fd: Vector2 = position - f.position
-		var safe: float = f.get_safe_radius() + radius
-		var fl := fd.length()
-		if fl < safe:
-			position = f.position + fd / maxf(fl, 0.01) * safe
-			burn_cd -= delta
-			if burn_cd <= 0.0:
-				burn_cd = 0.5
-				take_damage(3.0, Vector2.ZERO)
-				if dead:
-					return
 
 	if absf(dir.x) > 0.2:
 		facing = signf(dir.x)

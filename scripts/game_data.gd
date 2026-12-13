@@ -12,7 +12,6 @@ const MAX_ENEMIES := 350
 # Torch
 const TORCH_MAX_FUEL := 100.0       # seconds of light at base burn rate
 const TORCH_BASE_RADIUS := 300.0
-const RESTOKE_SPEED := 60.0         # fuel per second while standing at a world campfire
 
 # Darkness
 const DARK_DPS := 5.0               # health lost per second in darkness...

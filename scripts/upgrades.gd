@@ -166,15 +166,57 @@ static func apply(state: Dictionary, card: Dictionary) -> Array:
 				state["taken"][a["id"]] = true
 			"pct":
 				var amt: float = p["amount"]
-				match a.get("op", "mul"):
-					"less":
-						v[stat] = float(v[stat]) * (1.0 - amt)
-					"add":
-						v[stat] = float(v[stat]) + amt
-					_:
-						v[stat] = float(v[stat]) * (1.0 + amt)
+				v[stat] = changed(a, float(v[stat]), amt)
 	state["cards"] += 1
 	return card["parts"]
+
+
+## A stat's value after a percent upgrade of `amt` (0.08 = 8%).
+static func changed(a: Dictionary, now: float, amt: float) -> float:
+	match a.get("op", "mul"):
+		"less":
+			return now * (1.0 - amt)
+		"faster":  # a cooldown or time that gets amt faster
+			return now / (1.0 + amt)
+		"add":  # percentage points
+			return now + amt
+		"sub":
+			return now - amt
+	return now * (1.0 + amt)
+
+
+static func _sign(a: Dictionary) -> String:
+	return a.get("sign", "-" if a.get("op", "mul") in ["less", "sub"] else "+")
+
+
+## How a "show" stat reads as a percent, so cards can show old -> new.
+static func shown(a: Dictionary, v: float) -> float:
+	var cs: Dictionary = GameData.CLASSES[GameData.selected_class]["stats"]
+	match a.get("show", ""):
+		"bonus":  # a speed multiplier: 1.1 = 10% faster
+			return (v - 1.0) * 100.0
+		"crit_chance":
+			return float(cs.get("crit_chance", 0.0)) + v * 100.0
+		"crit_damage":
+			return float(cs.get("crit_damage", 150.0)) + v * 100.0
+		"armour":
+			return float(cs.get("armour", 0.0)) + v * 100.0
+	return v * 100.0
+
+
+static func _num(x: float) -> String:
+	return ("%.1f" % x) if absf(x) < 10.0 and not is_equal_approx(x, roundf(x)) else ("%d" % roundi(x))
+
+
+## " (10% -> 15%)" for upgrades that add percentage points, or "".
+static func before_after(p: Dictionary, state: Dictionary) -> String:
+	var a: Dictionary = p["attr"]
+	if p["kind"] != "pct" or not a.has("show") or state.is_empty():
+		return ""
+	var now := float(state["v"].get(a["stat"], 0.0))
+	var after := changed(a, now, p["amount"])
+	var unit := "% fuel" if a["show"] == "fuel" else "%"
+	return " (%s%s \u2192 %s%s)" % [_num(shown(a, now)), "%", _num(shown(a, after)), unit]
 
 
 static func part_text(p: Dictionary) -> String:
@@ -186,14 +228,13 @@ static func part_text(p: Dictionary) -> String:
 			return "NEW: " + a["text"]
 		"legendary":
 			return a["name"] + ": " + a["text"]
-	var sign: String = a.get("sign", "-" if a.get("op", "mul") == "less" else "+")
 	var pct: float = p["amount"] * 100.0
-	return "%s %s%s%%" % [a["name"], sign, ("%.1f" % pct) if pct < 10.0 else ("%d" % roundi(pct))]
+	return "%s %s%s%%" % [a["name"], _sign(a), _num(pct)]
 
 
 ## One part of a card as BBCode for the level-up card: the number in green,
 ## then what it improves ("+12% damage").
-static func part_bbcode(p: Dictionary) -> String:
+static func part_bbcode(p: Dictionary, state := {}) -> String:
 	var a: Dictionary = p["attr"]
 	const G := "[color=#5ef25e]%s[/color] %s"
 	match p["kind"]:
@@ -203,10 +244,12 @@ static func part_bbcode(p: Dictionary) -> String:
 			return G % ["New:", a["text"]]
 		"legendary":
 			return "[color=#ff9a1f]%s:[/color] %s" % [a["name"], a["text"]]
-	var sign: String = a.get("sign", "-" if a.get("op", "mul") == "less" else "+")
 	var pct: float = p["amount"] * 100.0
-	var num := "%s%s%%" % [sign, ("%.1f" % pct) if pct < 10.0 else ("%d" % roundi(pct))]
-	return G % [num, str(a["name"]).to_lower()]
+	var num := "%s%s%%" % [_sign(a), _num(pct)]
+	var extra := before_after(p, state)
+	if extra != "":
+		extra = "[color=#c8bfa8]%s[/color]" % extra
+	return G % [num, str(a["name"]).to_lower()] + extra
 
 
 static func card_text(card: Dictionary) -> String:

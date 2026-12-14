@@ -135,11 +135,15 @@ static func tooltip_for(p_def: Dictionary, state: Dictionary, is_ult: bool, is_i
 			bonus.append(str(a.get("name", k)))
 		elif typeof(base[k]) == TYPE_INT:
 			bonus.append("+%d %s" % [int(now - b), nm])
-		elif a.get("op", "mul") == "add":
-			bonus.append("+%d%% %s" % [roundi((now - b) * 100.0), nm])
+		elif a.has("show"):
+			# Percentage stats: show where it is now, e.g. "dodge chance 14%"
+			bonus.append("%s %s%%" % [nm, Upgrades._num(Upgrades.shown(a, now))] + (" fuel" if a["show"] == "fuel" else ""))
+		elif a.get("op", "mul") in ["add", "sub"]:
+			bonus.append("%+d%% %s" % [roundi((now - b) * 100.0), nm])
+		elif b != 0.0 and a.get("op", "mul") == "faster":
+			bonus.append("+%d%% %s" % [roundi((b / now - 1.0) * 100.0), nm])
 		elif b != 0.0 and a.get("op", "mul") == "less":
-			# Shown as on the cards: cooldown "-8%", attack speed "+8%"
-			bonus.append("%s%d%% %s" % [a.get("sign", "-"), roundi((1.0 - now / b) * 100.0), nm])
+			bonus.append("-%d%% %s" % [roundi((1.0 - now / b) * 100.0), nm])
 		elif b != 0.0:
 			bonus.append("%+d%% %s" % [roundi((now / b - 1.0) * 100.0), nm])
 	if not bonus.is_empty():

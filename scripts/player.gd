@@ -36,8 +36,8 @@ var pickup_radius := GameData.BASE_PICKUP_RANGE
 var pull_mult := 1.0
 var xp_mult := 1.0
 var xp_part := 0.0
-var food_drop_add := 0.0   # added to every monster's food drop chance (Lodestone Charm)
-var chest_drop_add := 0.0  # added to every monster's chest drop chance (Lodestone Charm)
+var food_drop_mult := 1.0   # multiplies every monster's food drop chance (Lodestone Charm)
+var chest_drop_mult := 1.0  # multiplies every monster's chest drop chance (Lodestone Charm)
 var chest_reveal := 0.0
 var eye_vis := 1.0       # how big monster eyes glow
 
@@ -159,7 +159,7 @@ func recalc() -> void:
 	dark_mult = _iv("oil", "dark_resist", 1.0) * _iv("stew", "dark_resist", 1.0) * _iv("lantern", "dark_resist", 1.0)
 	torch_radius_mult = _iv("lens", "radius", 1.0) * _iv("lantern", "radius", 1.0) * _iv("amp", "light", 1.0)
 	brightness = _iv("lens", "brightness", 1.0) * _iv("lantern", "brightness", 1.0)
-	full_until = _iv("lantern", "full_until", 1.0)
+	full_until = maxf(0.05, _iv("lantern", "full_until", 1.0))
 	fire_radius_mult = _iv("lens", "fire_radius", 1.0) * _iv("pouch", "fire_size", 1.0)
 	chest_reveal = _iv("lens", "chest_reveal", 0.0) + _iv("charm", "chest_reveal", 0.0)
 	eye_vis = _iv("lens", "eyes", 1.0)
@@ -173,7 +173,7 @@ func recalc() -> void:
 	fire_heal = _iv("pouch", "fire_heal", 0.0)
 	fire_aura = _iv("pouch", "fire_aura", 0.0)
 	place_time = GameData.FIRE_PLACE_TIME * _iv("flint", "place_time", 1.0)
-	cd_mult = _iv("timestone", "cdr", 1.0)
+	cd_mult = 1.0 - minf(_iv("timestone", "cdr", 0.0), 0.6)
 	double_cast = _iv("timestone", "double", 0.0)
 	area_mult = _iv("amp", "area", 1.0)
 	burn_attackers = _iv("armor", "burn", 0.0)
@@ -188,17 +188,18 @@ func recalc() -> void:
 	hp = minf(hp, max_hp)
 	regen = float(cs["regen"]) + _iv("stew", "regen", 0.0)
 	food_mult = _iv("stew", "food", 1.0)
-	armour = maxf(0.0, 1.0 - (float(cs["armour"]) + _iv("armor", "armour", 0.0)) / 100.0) * _iv("stew", "armour", 1.0)
+	# Armour is percent less damage from monsters, capped at 80%
+	armour = maxf(0.2, 1.0 - float(cs["armour"]) / 100.0 - _iv("armor", "armour", 0.0)) * _iv("stew", "armour", 1.0)
 	pickup_radius = base_pickup * _iv("charm", "pickup", 1.0)
 	xp_mult = _iv("charm", "xp", 1.0)
 	pull_mult = _iv("charm", "pull", 1.0)
-	food_drop_add = _iv("charm", "food_drop", 0.0)
-	chest_drop_add = _iv("charm", "chest_drop", 0.0)
+	food_drop_mult = _iv("charm", "food_drop", 1.0)
+	chest_drop_mult = _iv("charm", "chest_drop", 1.0)
 	blade_mult = _iv("whetstone", "blade", 1.0)
 	dagger_mult = _iv("whetstone", "dagger", 1.0)
 	# Crits: the class's own chance and damage, plus Whetstone on top
 	crit_chance = float(cs.get("crit_chance", 0.0)) / 100.0 + _iv("whetstone", "crit", 0.0)
-	crit_mult = float(cs.get("crit_damage", 150.0)) / 100.0 * _iv("whetstone", "crit_dmg", 1.0)
+	crit_mult = float(cs.get("crit_damage", 150.0)) / 100.0 + _iv("whetstone", "crit_dmg", 0.0)
 	extra_pierce = int(_iv("whetstone", "pierce", 0.0))
 
 

@@ -318,11 +318,11 @@ func on_enemy_killed(e: Enemy) -> void:
 	var d: Dictionary = Enemy.TYPES[e.kind]
 	if rng.randf() < d["kit"] * player.kit_chance_mult:
 		_drop("kit", 1, e.position + Vector2(10, 0))
-	if rng.randf() < d["food"] + player.food_drop_add:
+	if rng.randf() < d["food"] * player.food_drop_mult:
 		_drop("meat", 1, e.position + Vector2(-10, 0))
 	if rng.randf() < d["orb"]:
 		_drop("orb", 1, e.position + Vector2(0, -12))
-	if rng.randf() < d["item"] + player.chest_drop_add:
+	if rng.randf() < d["item"] * player.chest_drop_mult:
 		_drop("item", 1, e.position + Vector2(0, 16))
 
 

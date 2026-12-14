@@ -474,6 +474,19 @@ func _reroll() -> void:
 		main.reroll()
 
 
+## Your current numbers for the spell, item or ultimate a card upgrades.
+func _choice_state(c: Dictionary) -> Dictionary:
+	var p: Player = main.player
+	match c["type"]:
+		"skill":
+			return p.skills.get(c["id"], {})
+		"item":
+			return p.items.get(c["id"], {})
+		"ultimate":
+			return p.ult_state
+	return {}
+
+
 ## The definition (name, colour, description) behind a choice.
 func _choice_def(c: Dictionary) -> Dictionary:
 	match c["type"]:
@@ -577,7 +590,7 @@ func _card(c: Dictionary, index: int) -> Button:
 	if c.has("card"):
 		var parts := []
 		for part in c["card"]["parts"]:
-			parts.append(Upgrades.part_bbcode(part))
+			parts.append(Upgrades.part_bbcode(part, _choice_state(c)))
 		text = "\n".join(parts)
 	elif def.has("desc"):
 		text = def["desc"]

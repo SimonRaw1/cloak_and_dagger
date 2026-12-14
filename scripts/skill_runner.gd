@@ -361,12 +361,13 @@ func _poison(delta: float) -> void:
 	# Unpoisoned monsters first, so darts spread the poison around
 	targets.sort_custom(func(a, b): return (a.poison_t <= 0.0) and not (b.poison_t <= 0.0))
 	var reach := player.light_reach()
+	var sound := {"id": "poison_hit", "played": false}  # one hit sound per cast
 	for i in mini(int(s["count"]), targets.size()):
 		var t: Enemy = targets[i]
 		_throw((t.position - player.position).normalized(), {
 			"damage": 0.0, "style": "dart", "speed": 620.0, "life": reach / 620.0 + 0.25,
 			"poison_dps": float(s["damage"]) * player.dagger_mult, "poison_dur": s["duration"],
-			"poison_spread": int(s["spread"]) > 0})
+			"poison_spread": int(s["spread"]) > 0, "cast_sound": sound})
 
 
 func _fan(delta: float) -> void:

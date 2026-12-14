@@ -71,7 +71,9 @@ const SFX_VOLUME_DB := -8.0
 ## after the one before.
 const SOUNDS := {
 	# Once per Thrown Daggers cast, when its first dagger hits a monster
-	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -4.0, "pitch_vary": 0.08},
+	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -7.0, "pitch_vary": 0.08},
+	# Once per Poison Darts cast, when its first dart hits (a little quieter than the dagger)
+	"poison_hit": {"file": "res://sounds/poison_hit.wav", "volume_db": -9.0, "pitch_vary": 0.08},
 	# Each Fan of Knives cast: a quick flurry of blade sounds
 	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -6.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},

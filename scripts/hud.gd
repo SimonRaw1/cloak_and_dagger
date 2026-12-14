@@ -158,8 +158,10 @@ func _process(delta: float) -> void:
 
 	toast_t -= delta
 	toast_label.modulate.a = clampf(toast_t, 0.0, 1.0)
+	toast_label.visible = not levelup_panel.visible
 
 	if levelup_panel.visible:
+		_levelup_process(delta)
 		for i in choices.size():
 			if Input.is_action_just_pressed("choice_%d" % (i + 1)):
 				_pick(i)
@@ -229,54 +231,155 @@ func _slot(def: Dictionary, cards: int, ult := false) -> Control:
 
 # ------------------------------------------------------------- level up --
 
+const CARD_BG := Color(0.075, 0.07, 0.065, 0.97)
+const CARD_EDGE := Color(0.55, 0.53, 0.5)
+const TITLE_GOLD := Color(1.0, 0.86, 0.5)
+const COMMON_GLOW := Color(1.0, 0.82, 0.45)
+
+var levelup_badge: Label
+var choice_sub: Label
+var levelup_bar: HBoxContainer
+var rays: Control
+var ray_color := COMMON_GLOW
+var ray_target := COMMON_GLOW
+var ray_spin := 0.0
+var tip_panel: Control
+
+
 func _build_levelup(root: Control) -> void:
 	levelup_panel = ColorRect.new()
-	levelup_panel.color = Color(0, 0, 0, 0.6)
+	levelup_panel.color = Color(0, 0, 0, 0.84)
 	levelup_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	levelup_panel.visible = false
 	root.add_child(levelup_panel)
+	# Soft light rays behind the cards, tinted by the card you're on
+	rays = Control.new()
+	rays.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rays.draw.connect(_draw_rays)
+	levelup_panel.add_child(rays)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	levelup_panel.add_child(center)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 18)
+	v.add_theme_constant_override("separation", 4)
 	center.add_child(v)
-	choice_title = _label(34, "LEVEL UP - choose one")
+
+	var badge := PanelContainer.new()
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.98, 0.8, 0.35)
+	bsb.set_corner_radius_all(3)
+	bsb.content_margin_left = 14
+	bsb.content_margin_right = 14
+	bsb.content_margin_top = 2
+	bsb.content_margin_bottom = 2
+	badge.add_theme_stylebox_override("panel", bsb)
+	levelup_badge = _label(14)
+	levelup_badge.add_theme_color_override("font_color", Color(0.15, 0.1, 0.04))
+	levelup_badge.add_theme_constant_override("outline_size", 0)
+	badge.add_child(levelup_badge)
+	v.add_child(badge)
+
+	choice_title = _label(50, "Level Up!")
 	choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	choice_title.add_theme_color_override("font_color", TITLE_GOLD)
+	choice_title.add_theme_color_override("font_outline_color", Color(0.25, 0.12, 0.02))
+	choice_title.add_theme_constant_override("outline_size", 10)
 	v.add_child(choice_title)
+	choice_sub = _label(17)
+	choice_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	choice_sub.add_theme_color_override("font_color", Color(0.85, 0.78, 0.6))
+	v.add_child(choice_sub)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 16)
+	v.add_child(gap)
+
 	cards_row = HBoxContainer.new()
-	cards_row.add_theme_constant_override("separation", 16)
+	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards_row.add_theme_constant_override("separation", 22)
 	v.add_child(cards_row)
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(0, 16)
+	v.add_child(gap2)
+
+	# Bottom: the spells you have (hover for details) and the reroll button
+	var bottom := HBoxContainer.new()
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom.add_theme_constant_override("separation", 8)
+	v.add_child(bottom)
+	var sl := _label(14, "S P E L L S")
+	sl.add_theme_color_override("font_color", Color(0.8, 0.75, 0.62))
+	sl.custom_minimum_size = Vector2(90, 0)
+	bottom.add_child(sl)
+	levelup_bar = HBoxContainer.new()
+	levelup_bar.add_theme_constant_override("separation", 6)
+	bottom.add_child(levelup_bar)
+	var gap3 := Control.new()
+	gap3.custom_minimum_size = Vector2(26, 0)
+	bottom.add_child(gap3)
 	reroll_button = Button.new()
-	reroll_button.custom_minimum_size = Vector2(260, 46)
-	reroll_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	reroll_button.add_theme_font_size_override("font_size", 18)
+	reroll_button.custom_minimum_size = Vector2(150, 42)
+	reroll_button.focus_mode = Control.FOCUS_NONE
+	reroll_button.add_theme_font_size_override("font_size", 19)
+	reroll_button.add_theme_color_override("font_color", TITLE_GOLD)
+	reroll_button.add_theme_color_override("font_hover_color", Color(1, 0.95, 0.75))
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.3, 0.07, 0.05) if state != "hover" else Color(0.45, 0.12, 0.07)
+		if state == "disabled":
+			sb.bg_color = Color(0.18, 0.12, 0.1)
+		sb.border_color = Color(0.8, 0.55, 0.3)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(4)
+		reroll_button.add_theme_stylebox_override(state, sb)
 	reroll_button.pressed.connect(_reroll)
-	v.add_child(reroll_button)
-	var hint := _label(15, "Click a card or press its number.  R to reroll.")
+	bottom.add_child(reroll_button)
+
+	var hint := _label(12, "Click a card or press its number.  R to reroll.")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", Color(0.65, 0.62, 0.55))
 	v.add_child(hint)
 
 
-func show_level_up(opts: Array, title: String) -> void:
+func _draw_rays() -> void:
+	var c := rays.size * Vector2(0.5, 0.42)
+	var reach := rays.size.length()
+	for i in 14:
+		var a := ray_spin + TAU * i / 14.0
+		var w := 0.07
+		var pts := PackedVector2Array([c, c + Vector2.from_angle(a - w) * reach, c + Vector2.from_angle(a + w) * reach])
+		rays.draw_colored_polygon(pts, Color(ray_color, 0.07))
+	for i in 6:
+		rays.draw_circle(c, 420.0 - i * 60.0, Color(ray_color, 0.025))
+
+
+func _levelup_process(delta: float) -> void:
+	ray_spin += delta * 0.05
+	ray_color = ray_color.lerp(ray_target, minf(1.0, delta * 6.0))
+	rays.queue_redraw()
+
+
+func show_level_up(opts: Array, badge: String, title: String, sub: String) -> void:
 	choices = opts
+	# Letter-spaced word, number left as is: "L E V E L   11"
+	var words := badge.split(" ")
+	levelup_badge.text = " ".join(words[0].split("")) + ("   " + " ".join(words.slice(1)) if words.size() > 1 else "")
 	choice_title.text = title
+	choice_sub.text = sub
 	for c in cards_row.get_children():
 		cards_row.remove_child(c)
 		c.queue_free()
 	var first: Button = null
 	for i in opts.size():
-		if opts[i]["type"] == "restoke" and i > 0:
-			var gap := Control.new()  # set Restoke apart from the spells
-			gap.custom_minimum_size = Vector2(28, 0)
-			cards_row.add_child(gap)
 		var card := _card(opts[i], i)
 		cards_row.add_child(card)
 		if first == null:
 			first = card
 	var left: int = main.player.rerolls
-	reroll_button.text = "Reroll  (%d left)" % left
+	reroll_button.text = "Reroll  %d   [R]" % left
 	reroll_button.disabled = left <= 0
+	_fill_levelup_bar()
 	levelup_panel.visible = true
 	if first:
 		_focus_card.call_deferred(first)
@@ -290,54 +393,286 @@ func _focus_card(card: Button) -> void:
 
 func _reroll() -> void:
 	if levelup_panel.visible:
+		_hide_tip()
 		main.reroll()
 
 
+## The definition (name, colour, description) behind a choice.
+func _choice_def(c: Dictionary) -> Dictionary:
+	match c["type"]:
+		"skill":
+			return GameData.SKILLS[c["id"]]
+		"item":
+			return GameData.ITEMS[c["id"]]
+		"ultimate":
+			return GameData.ULTIMATES[c["id"]]
+		"restoke":
+			return {"color": Color(1.0, 0.55, 0.2)}
+	return {"color": Color(0.9, 0.3, 0.3)}
+
+
 func _card(c: Dictionary, index: int) -> Button:
+	var def := _choice_def(c)
+	var p: Player = main.player
+	var rarity: int = c.get("rarity", 0)
+	var r: Dictionary = GameData.RARITIES[rarity]
+	var is_ult: bool = c["type"] == "ultimate"
+	# Name colour, and the glow when the card is picked out
+	var accent: Color = Color(0.92, 0.9, 0.86) if rarity == 0 else r["color"].lightened(0.25)
+	var glow: Color = COMMON_GLOW if rarity == 0 else r["color"].lightened(0.15)
+	var rarity_text: String = r["name"]
+	if is_ult:
+		accent = Color(1.0, 0.8, 0.3)
+		glow = accent
+		if c.get("new", false):
+			rarity_text = "Ultimate"
+	elif c["type"] == "restoke":
+		rarity_text = "Torch"
+		accent = Color(1.0, 0.65, 0.3)
+		glow = accent
+	elif c["type"] == "heal":
+		rarity_text = "Food"
+
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(220, 230)
+	b.custom_minimum_size = Vector2(262, 390)
 	b.focus_mode = Control.FOCUS_ALL
-	var restoke: bool = c["type"] == "restoke"
-	var bg := Color(0.98, 0.72, 0.42) if restoke else PAPER
-	var edge: Color = c.get("color", INK)  # upgrade cards are edged in their rarity's colour
+	var edge: Color = CARD_EDGE if rarity == 0 else r["color"]
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = bg.lightened(0.12) if state == "hover" or state == "focus" else bg
-		sb.border_color = edge if state != "focus" else Color(0.9, 0.5, 0.1)
-		sb.set_border_width_all((5 if c.has("color") else 3) if state != "focus" else 6)
-		sb.set_corner_radius_all(4)
+		sb.bg_color = CARD_BG
+		sb.border_color = edge
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(12)
+		if state != "normal":
+			sb.bg_color = CARD_BG.lerp(glow, 0.08)
+			sb.border_color = glow.lightened(0.2)
+			sb.set_border_width_all(4)
+			sb.shadow_color = Color(glow, 0.55)
+			sb.shadow_size = 22
 		b.add_theme_stylebox_override(state, sb)
+	b.mouse_entered.connect(b.grab_focus)
+	b.focus_entered.connect(_card_lift.bind(b, true, glow))
+	b.focus_exited.connect(_card_lift.bind(b, false, glow))
+	b.resized.connect(func() -> void: b.pivot_offset = b.size * 0.5)
+
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 12
-	v.offset_right = -12
-	v.offset_top = 10
+	v.offset_left = 14
+	v.offset_right = -14
+	v.offset_top = 18
 	v.offset_bottom = -10
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 2)
 	b.add_child(v)
-	var key := _card_label(13, "[%d]  %s" % [index + 1, c["tag"]])
-	key.add_theme_color_override("font_color", c["color"].darkened(0.2) if c.has("color") else Color(0.45, 0.2, 0.1))
-	v.add_child(key)
-	v.add_child(_card_label(20, c["title"]))
-	v.add_child(_card_label(15, c["text"]))
+
+	var icon_row := CenterContainer.new()
+	icon_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic_id: String = c["id"] if c["id"] != "" else c["type"]
+	icon_row.add_child(SpellIcon.make(ic_id, def, 78, is_ult))
+	v.add_child(icon_row)
+	v.add_child(_spacer(12))
+	var rl := _card_label(12, " ".join(rarity_text.to_upper().split("")), Color(0.85, 0.82, 0.76) if rarity == 0 and not is_ult else accent)
+	v.add_child(rl)
+	v.add_child(_card_label(23, c["title"], accent))
+	var sub := "Upgrade"
+	match c["type"]:
+		"skill":
+			sub = "New spell" if c.get("new", false) else "Upgrade"
+		"item":
+			sub = "New item" if c.get("new", false) else "Upgrade"
+		"ultimate":
+			sub = "New ultimate" if c.get("new", false) else "Upgrade"
+		"restoke":
+			sub = "Refill"
+		"heal":
+			sub = "Heal"
+	v.add_child(_card_label(14, sub, Color(0.72, 0.68, 0.6)))
+	v.add_child(_rule())
+
+	var desc := RichTextLabel.new()
+	desc.bbcode_enabled = true
+	desc.fit_content = true
+	desc.scroll_active = false
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc.add_theme_font_size_override("normal_font_size", 15)
+	desc.add_theme_color_override("default_color", Color(0.93, 0.91, 0.86))
+	var text := ""
+	if c.has("card"):
+		var parts := []
+		for part in c["card"]["parts"]:
+			parts.append(Upgrades.part_bbcode(part))
+		text = "\n".join(parts)
+	elif def.has("desc"):
+		text = def["desc"]
+		if def.has("range"):
+			text += "\n\n[color=#a89f8c][font_size=13]%s[/font_size][/color]" % ("Only hits in your light" if def["range"] == "light" else "Reaches past your light")
+	else:
+		text = c["text"]
+	if text.length() > 150:
+		desc.add_theme_font_size_override("normal_font_size", 13)
+	desc.text = "[center]%s[/center]" % text
+	v.add_child(desc)
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(fill)
+	v.add_child(_rule())
+	var foot := ""
+	match c["type"]:
+		"skill":
+			foot = "Takes a spell slot · %d/%d" % [p.skills.size() + 1, GameData.MAX_SKILL_SLOTS] if c.get("new", false) else "Improves a spell you know"
+		"item":
+			foot = "Takes an item slot · %d/%d" % [p.items.size() + 1, GameData.MAX_ITEM_SLOTS] if c.get("new", false) else "Improves an item you carry"
+		"ultimate":
+			foot = "Takes your Ultimate slot" if c.get("new", false) else "Improves your Ultimate"
+		"restoke":
+			foot = "Doesn't use a slot"
+		"heal":
+			foot = "Doesn't use a slot"
+	v.add_child(_card_label(12, foot, Color(0.7, 0.66, 0.58)))
+
+	# Number in the top-left corner, NEW badge in the top-right
+	var num := Label.new()
+	num.text = str(index + 1)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	num.position = Vector2(10, 10)
+	num.size = Vector2(28, 28)
+	num.add_theme_font_size_override("font_size", 14)
+	num.add_theme_color_override("font_color", Color(0.85, 0.82, 0.76))
+	var nsb := StyleBoxFlat.new()
+	nsb.bg_color = Color(0.13, 0.12, 0.11)
+	nsb.border_color = Color(0.4, 0.38, 0.35)
+	nsb.set_border_width_all(2)
+	nsb.set_corner_radius_all(14)
+	num.add_theme_stylebox_override("normal", nsb)
+	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(num)
+	if c.get("new", false):
+		var tag := Label.new()
+		tag.text = "NEW"
+		tag.add_theme_font_size_override("font_size", 12)
+		var dark := rarity == 0 and not is_ult
+		tag.add_theme_color_override("font_color", Color(0.1, 0.1, 0.1))
+		var tsb := StyleBoxFlat.new()
+		tsb.bg_color = Color(0.9, 0.9, 0.88) if dark else glow
+		tsb.set_corner_radius_all(3)
+		tsb.content_margin_left = 8
+		tsb.content_margin_right = 8
+		tsb.content_margin_top = 1
+		tsb.content_margin_bottom = 1
+		tag.add_theme_stylebox_override("normal", tsb)
+		tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		tag.offset_right = -11
+		tag.offset_top = 12
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tag)
 	b.pressed.connect(_pick.bind(index))
 	return b
 
 
-func _card_label(sz: int, text: String) -> Label:
+## Lifts the card you're on and tints the background rays to its rarity.
+func _card_lift(b: Button, on: bool, glow: Color) -> void:
+	b.z_index = 1 if on else 0
+	var tw := b.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(b, "scale", Vector2.ONE * (1.06 if on else 1.0), 0.12).set_trans(Tween.TRANS_QUAD)
+	if on:
+		ray_target = glow
+
+
+func _spacer(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+func _rule() -> Control:
+	var wrap := MarginContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_theme_constant_override("margin_left", 30)
+	wrap.add_theme_constant_override("margin_right", 30)
+	wrap.add_theme_constant_override("margin_top", 5)
+	wrap.add_theme_constant_override("margin_bottom", 5)
+	var line := ColorRect.new()
+	line.custom_minimum_size = Vector2(0, 1)
+	line.color = Color(0.45, 0.42, 0.36, 0.6)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(line)
+	return wrap
+
+
+func _card_label(sz: int, text: String, col: Color = Color.WHITE) -> Label:
 	var l := Label.new()
 	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", sz)
-	l.add_theme_color_override("font_color", INK)
+	l.add_theme_color_override("font_color", col)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## The spells you have, along the bottom of the level-up screen.
+func _fill_levelup_bar() -> void:
+	for c in levelup_bar.get_children():
+		levelup_bar.remove_child(c)
+		c.queue_free()
+	var p: Player = main.player
+	var ids := p.skills.keys()
+	for i in GameData.MAX_SKILL_SLOTS:
+		if i < ids.size():
+			var d: Dictionary = GameData.SKILLS[ids[i]]
+			levelup_bar.add_child(_tip_icon(ids[i], d, SpellIcon.tooltip_for(d, p.skills[ids[i]], false), false))
+		else:
+			levelup_bar.add_child(SpellIcon.make("", {}, 40))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(6, 0)
+	levelup_bar.add_child(gap)
+	if p.ultimate != "":
+		var ud: Dictionary = GameData.ULTIMATES[p.ultimate]
+		levelup_bar.add_child(_tip_icon(p.ultimate, ud, SpellIcon.tooltip_for(ud, p.ult_state, true), true))
+	else:
+		var e := SpellIcon.make("", {}, 40, true)
+		levelup_bar.add_child(e)
+
+
+func _tip_icon(id: String, def: Dictionary, tip: Dictionary, ult: bool) -> SpellIcon:
+	var ic := SpellIcon.make(id, def, 40, ult)
+	ic.set_tip(tip)
+	ic.mouse_entered.connect(_show_tip.bind(ic))
+	ic.mouse_exited.connect(_hide_tip)
+	return ic
+
+
+func _show_tip(ic: SpellIcon) -> void:
+	_hide_tip()
+	tip_panel = ic.make_tooltip()
+	if tip_panel == null:
+		return
+	tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tip_panel.z_index = 10
+	levelup_panel.add_child(tip_panel)
+	tip_panel.reset_size()
+	var at := ic.global_position + Vector2(ic.size.x * 0.5 - tip_panel.size.x * 0.5, -tip_panel.size.y - 12)
+	var vp := get_viewport().get_visible_rect().size
+	at.x = clampf(at.x, 8, vp.x - tip_panel.size.x - 8)
+	at.y = maxf(at.y, 8)
+	tip_panel.global_position = at
+
+
+func _hide_tip() -> void:
+	if is_instance_valid(tip_panel):
+		tip_panel.queue_free()
+	tip_panel = null
 
 
 func _pick(index: int) -> void:
 	if not levelup_panel.visible or index >= choices.size():
 		return
+	_hide_tip()
 	levelup_panel.visible = false
 	main.choose(choices[index])
 

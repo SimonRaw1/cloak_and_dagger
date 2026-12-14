@@ -320,7 +320,7 @@ func queue_level_up(lvl: int = 0) -> void:
 	elif lvl in GameData.ULT_UPGRADE_LEVELS:
 		_queue_choice("ultup:%d" % lvl)
 	else:
-		_queue_choice("level")
+		_queue_choice("level:%d" % lvl)
 
 
 ## Called when the player picks up an item on the ground.
@@ -346,13 +346,14 @@ func _show_next_choice() -> void:
 
 func _show_current_choice() -> void:
 	if current_choice == "item":
-		hud.show_level_up(_build_item_choices(), "You found an item - choose one")
+		hud.show_level_up(_build_item_choices(), "TREASURE", "Item Found!", "Choose an item. Its rarity decides how strong it is.")
 	elif current_choice.begins_with("ult:") and player.ultimate == "":
-		hud.show_level_up(_build_ult_choices(), "LEVEL %s - choose your ULTIMATE" % current_choice.get_slice(":", 1))
+		hud.show_level_up(_build_ult_choices(), "LEVEL %s" % current_choice.get_slice(":", 1), "Ultimate!", "Choose your Ultimate. You keep it all run.")
 	elif current_choice.begins_with("ultup:") and player.ultimate != "":
-		hud.show_level_up(_build_ult_upgrades(), "LEVEL %s - upgrade your ULTIMATE" % current_choice.get_slice(":", 1))
+		hud.show_level_up(_build_ult_upgrades(), "LEVEL %s" % current_choice.get_slice(":", 1), "Level Up!", "Upgrade your Ultimate. Its rarity decides how strong it is.")
 	else:
-		hud.show_level_up(_build_choices(), "LEVEL UP - choose one")
+		var lv := current_choice.get_slice(":", 1) if current_choice.contains(":") else str(player.level)
+		hud.show_level_up(_build_choices(), "LEVEL %s" % lv, "Level Up!", "Choose a spell. Its rarity decides how strong it is.")
 
 
 func _class_ok(def: Dictionary) -> bool:

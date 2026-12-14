@@ -28,6 +28,8 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 | Restart after dying | R | |
 | Back to the class menu | Pause screen or death screen: **Main menu** | |
 
+The level-up screen shows each choice as a card: icon, rarity, name, and "New spell" or "Upgrade", with NEW in the corner for a spell you don't have yet. The card you point at lifts and glows in its rarity's colour. Along the bottom are the spells you have; hover one to see what it does and the upgrades it has. See `docs/level_up.png`.
+
 ## How the game works
 
 - **Your torch** lights a circle around you. It burns down over about 100 seconds, and the circle shrinks as it does.
@@ -186,6 +188,7 @@ scripts/
   ult_fx.gd            Dagger Rain, Toxic Cloud and Nightfall effects
   firebomb.gd, burn_patch.gd, nova_fx.gd               Fire Lighter spell effects
   glow_eyes.gd         Monster eyes that show up in the dark
+  spell_icon.gd        Icons for spells, ultimates and items (drawn in code), and their tooltips
   map_layout.gd        The map's outline and blocked areas, and collision with them
   nav_field.gd         Path map that leads monsters round obstacles to you
   fountain.gd          The stone fountain

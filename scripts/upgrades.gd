@@ -191,6 +191,24 @@ static func part_text(p: Dictionary) -> String:
 	return "%s %s%s%%" % [a["name"], sign, ("%.1f" % pct) if pct < 10.0 else ("%d" % roundi(pct))]
 
 
+## One part of a card as BBCode for the level-up card: the number in green,
+## then what it improves ("+12% damage").
+static func part_bbcode(p: Dictionary) -> String:
+	var a: Dictionary = p["attr"]
+	const G := "[color=#5ef25e]%s[/color] %s"
+	match p["kind"]:
+		"count":
+			return G % ["+%d" % int(p["amount"]), str(a["name"]).to_lower()]
+		"unlock":
+			return G % ["New:", a["text"]]
+		"legendary":
+			return "[color=#ff9a1f]%s:[/color] %s" % [a["name"], a["text"]]
+	var sign: String = a.get("sign", "-" if a.get("op", "mul") == "less" else "+")
+	var pct: float = p["amount"] * 100.0
+	var num := "%s%s%%" % [sign, ("%.1f" % pct) if pct < 10.0 else ("%d" % roundi(pct))]
+	return G % [num, str(a["name"]).to_lower()]
+
+
 static func card_text(card: Dictionary) -> String:
 	var lines := []
 	for p in card["parts"]:

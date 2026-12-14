@@ -17,6 +17,7 @@ var built := {}       # chunk -> Array of nodes made for it
 var waiting: Array = []
 var pending: Array = []  # [parent, node] not added yet: added a few at a time so nothing stutters
 var dying: Array = []    # nodes of removed chunks, freed a few at a time
+var paint_jobs: Array = []  # [task id, image, ChunkGround] being painted on a worker thread
 ## Scenery pieces added per frame. Drawing a piece the first time is slow,
 ## so a chunk appears over a few frames (well before you can see it).
 const ADD_PER_FRAME := 4
@@ -26,6 +27,9 @@ var last_chunk := Vector2i(-99999, -99999)
 
 ## Scenery still waiting to be added isn't in the scene, so free it here.
 func _exit_tree() -> void:
+	for job in paint_jobs:
+		WorkerThreadPool.wait_for_task_completion(job[0])
+	paint_jobs.clear()
 	for pn in pending:
 		if is_instance_valid(pn[1]) and not pn[1].is_inside_tree():
 			pn[1].free()
@@ -152,6 +156,15 @@ func update_around(p: Vector2, now := false) -> void:
 		while now and not waiting.is_empty():
 			_build(waiting.pop_front())
 	# Add the waiting scenery a few pieces at a time (drawing it the first time is the slow part)
+	# Ground colours painted on a worker thread: show them once they're done
+	for i in range(paint_jobs.size() - 1, -1, -1):
+		var job: Array = paint_jobs[i]
+		if now or WorkerThreadPool.is_task_completed(job[0]):
+			WorkerThreadPool.wait_for_task_completion(job[0])
+			paint_jobs.remove_at(i)
+			if is_instance_valid(job[2]):
+				job[2].tex = ImageTexture.create_from_image(job[1])
+				job[2].queue_redraw()
 	var added := 0
 	while not pending.is_empty() and (now or added < ADD_PER_FRAME):
 		var pn: Array = pending.pop_front()
@@ -196,6 +209,9 @@ func _build(k: Vector2i) -> void:
 
 	var g := ChunkGround.new()
 	g.first_tile = t0
+	var px_n := int(MapLayout.CHUNK / ChunkGround.PX)
+	var img := Image.create(px_n + 2, px_n + 2, false, Image.FORMAT_RGBA8)
+	paint_jobs.append([WorkerThreadPool.add_task(ChunkGround.paint.bind(img, t0)), img, g])
 	g.position = base
 	g.z_index = -9
 	pending.append([self, g])
@@ -291,13 +307,48 @@ func _tile_rows(tx: int, ty: int, tt: int, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## The flat ground of one chunk: area colours, patches under obstacles,
-## the cliff edge and the water.
+## The flat ground of one chunk. Its colours (areas, the dark ground under
+## obstacles, cliffs, water) come from a small picture, PX px per pixel,
+## worked out on a background thread (paint) and shown smoothed, so the
+## edges between areas are soft and uneven rather than square. Waves and the
+## cliff's drop are drawn over it.
 class ChunkGround:
 	extends Node2D
+	const PX := 32.0
 	var first_tile := Vector2i.ZERO
+	var tex: Texture2D
+
+	## Fills `img` (one pixel more than the chunk all round, so neighbouring
+	## chunks blend into each other without a seam). Runs on a worker thread:
+	## it only reads the map.
+	static func paint(img: Image, first: Vector2i) -> void:
+		var per := int(MapLayout.CHUNK / PX)
+		var base := Color(0.3, 0.27, 0.18, 0.0)
+		for py in per + 2:
+			for px in per + 2:
+				# Pixel centre, in tiles
+				var fx := first.x + (px - 1 + 0.5) * PX / MapLayout.TILE
+				var fy := first.y + (py - 1 + 0.5) * PX / MapLayout.TILE
+				var tt := MapLayout.terrain_at_tile(floori(fx), floori(fy))
+				var c := base
+				match tt:
+					MapLayout.WATER: c = Color(0.07, 0.12, 0.17, 1.0)
+					MapLayout.CLIFF: c = Color(0.27, 0.25, 0.22, 1.0)
+					MapLayout.FOREST: c = Color(0.11, 0.12, 0.08, 1.0)
+					MapLayout.DEAD: c = Color(0.14, 0.11, 0.08, 1.0)
+					MapLayout.ROCKS: c = Color(0.2, 0.19, 0.17, 1.0)
+					MapLayout.RUIN: c = Color(0.33, 0.32, 0.29, 1.0)
+					_:
+						var tint: Color = GameData.AREAS[int(MapLayout.area_f(fx, fy).x)]["tint"]
+						if tint.a > 0.0:
+							c = tint
+				img.set_pixel(px, py, c)
 
 	func _draw() -> void:
+		var size := MapLayout.CHUNK
+		if tex != null:
+			var per := MapLayout.CHUNK / PX
+			draw_texture_rect_region(tex, Rect2(0, 0, size, size), Rect2(1, 1, per, per))
 		var tile := MapLayout.TILE
 		for oy in MapLayout.CHUNK_TILES:
 			for ox in MapLayout.CHUNK_TILES:
@@ -306,30 +357,18 @@ class ChunkGround:
 				var tt := MapLayout.terrain_at_tile(tx, ty)
 				var rect := Rect2(Vector2(ox, oy) * tile, Vector2(tile, tile))
 				if tt == MapLayout.WATER:
-					draw_rect(rect.grow(1.0), Color(0.07, 0.12, 0.17))
 					var s := tx * 7919 + ty * 104729
 					for w in 3:
 						var p := rect.position + Vector2(40 + absf(Scribble.rnd(w, s)) * 170, 40 + w * 70)
 						Scribble.stroke(self, p, p + Vector2(34, 0), s + w, 1.2, Color(0.2, 0.32, 0.4, 0.8))
-					continue
-				var ai := MapLayout.area[ty * MapLayout.n + tx] if tx >= 0 and ty >= 0 and tx < MapLayout.n and ty < MapLayout.n else 0
-				var tint: Color = GameData.AREAS[ai]["tint"]
-				if tint.a > 0.0:
-					draw_rect(rect, tint)
-				match tt:
-					MapLayout.FOREST: draw_rect(rect.grow(4.0), Color(0.11, 0.12, 0.08))
-					MapLayout.DEAD: draw_rect(rect.grow(4.0), Color(0.14, 0.11, 0.08))
-					MapLayout.ROCKS: draw_rect(rect.grow(4.0), Color(0.2, 0.19, 0.17))
-					MapLayout.RUIN: draw_rect(rect.grow(4.0), Color(0.33, 0.32, 0.29))
-					MapLayout.CLIFF:
-						draw_rect(rect.grow(1.0), Color(0.27, 0.25, 0.22))
-						# A dark drop on each side that faces the water
-						var dirs := [[Vector2i(-1, 0), Vector2(0, 0), Vector2(0, tile)], [Vector2i(1, 0), Vector2(tile, 0), Vector2(tile, tile)],
-							[Vector2i(0, -1), Vector2(0, 0), Vector2(tile, 0)], [Vector2i(0, 1), Vector2(0, tile), Vector2(tile, tile)]]
-						for d in dirs:
-							if MapLayout.terrain_at_tile(tx + d[0].x, ty + d[0].y) == MapLayout.WATER:
-								var a: Vector2 = rect.position + d[1]
-								var b: Vector2 = rect.position + d[2]
-								var inward := Vector2(-d[0].x, -d[0].y) * 26.0
-								draw_colored_polygon(PackedVector2Array([a, b, b + inward, a + inward]), Color(0.16, 0.15, 0.14))
-								Scribble.stroke(self, a + inward, b + inward, tx * 31 + ty, 2.4, Scribble.INK, 3.0)
+				elif tt == MapLayout.CLIFF:
+					# A dark drop on each side that faces the water
+					var dirs := [[Vector2i(-1, 0), Vector2(0, 0), Vector2(0, tile)], [Vector2i(1, 0), Vector2(tile, 0), Vector2(tile, tile)],
+						[Vector2i(0, -1), Vector2(0, 0), Vector2(tile, 0)], [Vector2i(0, 1), Vector2(0, tile), Vector2(tile, tile)]]
+					for d in dirs:
+						if MapLayout.terrain_at_tile(tx + d[0].x, ty + d[0].y) == MapLayout.WATER:
+							var a: Vector2 = rect.position + d[1]
+							var b: Vector2 = rect.position + d[2]
+							var inward := Vector2(-d[0].x, -d[0].y) * 26.0
+							draw_colored_polygon(PackedVector2Array([a, b, b + inward, a + inward]), Color(0.16, 0.15, 0.14))
+							Scribble.stroke(self, a + inward, b + inward, tx * 31 + ty, 2.4, Scribble.INK, 3.0)

@@ -121,7 +121,7 @@ const DARK_DPS_GROWTH := 0.5        # ...plus this much more for every second yo
 ## speed (170 px a second), both across and top to bottom. You start in the middle.
 const WORLD_WALK_MINUTES := 15.0
 const WORLD_AREA_SIZE := 5000.0     # px across, roughly; areas vary around this
-const WORLD_WALL_GAP := 0.35        # how much of each forest wall between two areas is open
+const WORLD_BORDER_CLUMPS := 0.12   # share of the edges between areas with a clump of trees or rocks
 ## Campfire and chest densities are per square this many px across (about 30 screens).
 const DENSITY_SQUARE := 5000.0
 ## Area types. weight: how common. fires / chests: per density square.

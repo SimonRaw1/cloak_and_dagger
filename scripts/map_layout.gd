@@ -3,7 +3,8 @@ extends RefCounted
 ## The world: a huge island made at random for each run, with a rocky cliff
 ## and water all round. It is a grid of square tiles (TILE px); each tile is
 ## open ground or something you can't walk through, and belongs to an area
-## (GameData.AREAS). Areas are separated by forest walls with gaps, and
+## (GameData.AREAS). Areas meet along soft, uneven edges (only the ground
+## colour changes), with the odd clump of trees or rocks along them, and
 ## every open tile can be reached from the start, in the middle of the map.
 ##
 ## Only the numbers live here. WorldChunks builds what you see, near you.
@@ -21,6 +22,16 @@ static var terrain := PackedByteArray()
 static var area := PackedByteArray()
 static var land_half := 0.0         # px from the middle to the edge of the land
 static var world_seed := 0
+# Kept so the exact area at any point can be worked out later (for the soft
+# ground colours between areas): area centres, their types and the noise
+# that bends the edges.
+static var _seeds := PackedVector2Array()
+static var _types := PackedByteArray()
+static var _m := 0
+static var _rt := 1.0
+static var _warp: FastNoiseLite
+static var _ragged: FastNoiseLite
+static var _amp := 0.0
 
 
 ## Makes a new world. walk_minutes sets its size (see GameData.WORLD_WALK_MINUTES).
@@ -65,17 +76,21 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 	seeds[cg * m + cg] = Vector2(mid, mid)
 	types[cg * m + cg] = 0
 
-	var warp := _noise(rng, 1.0 / (rt * 0.9))
-	var gaps := _noise(rng, 0.2)
+	_seeds = seeds
+	_types = types
+	_m = m
+	_rt = rt
+	_warp = _noise(rng, 1.0 / (rt * 0.9))
+	_ragged = _noise(rng, 0.6)
+	_amp = rt * 0.35
+	var border_clumps := _noise(rng, 0.35)
 	var clumps := _noise(rng, 0.45)
 	var coast := _noise(rng, 6.0 / n)
-	var amp := rt * 0.35
 
-	# Each tile: water past the coast, a forest wall where two areas meet,
-	# otherwise its area's ground
-	var wall := PackedByteArray()
-	wall.resize(total)
-	var gap_vals := PackedFloat32Array()
+	# Each tile: water past the coast, otherwise the area at its centre.
+	# Tiles where two areas meet are noted, for the odd clump of trees or rocks.
+	var edge := PackedByteArray()
+	edge.resize(total)
 	for ty in n:
 		for tx in n:
 			var i := ty * n + tx
@@ -87,39 +102,11 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 			if sq > 1.0 + coast.get_noise_2d(fx, fy) * 0.04:
 				terrain[i] = WATER
 				continue
-			var wx := fx + warp.get_noise_2d(fx, fy) * amp
-			var wy := fy + warp.get_noise_2d(fx + 913.0, fy - 377.0) * amp
-			var gx := int(wx / rt)
-			var gy := int(wy / rt)
-			var d1 := INF
-			var d2 := INF
-			var best := 0
-			for oy in range(-1, 2):
-				var cy := gy + oy
-				if cy < 0 or cy >= m:
-					continue
-				for ox in range(-1, 2):
-					var cx := gx + ox
-					if cx < 0 or cx >= m:
-						continue
-					var k := cy * m + cx
-					var d := seeds[k].distance_squared_to(Vector2(wx, wy))
-					if d < d1:
-						d2 = d1
-						d1 = d
-						best = k
-					elif d < d2:
-						d2 = d
-			area[i] = types[best]
-			if sqrt(d2) - sqrt(d1) < 1.6:
-				wall[i] = 1
-				gap_vals.append(gaps.get_noise_2d(fx, fy))
+			var at := area_f(fx, fy)
+			area[i] = int(at.x)
+			if at.y < 1.6:
+				edge[i] = 1
 
-	# Forest walls, leaving WORLD_WALL_GAP of each one open
-	gap_vals.sort()
-	var gap_cut := 0.0
-	if gap_vals.size() > 0:
-		gap_cut = gap_vals[clampi(int((1.0 - GameData.WORLD_WALL_GAP) * gap_vals.size()), 0, gap_vals.size() - 1)]
 	# Obstacles inside areas: each area type blocks its own share of ground
 	var sample := PackedFloat32Array()
 	for k in 4000:
@@ -128,14 +115,15 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 	var cuts := []
 	for a in GameData.AREAS:
 		cuts.append(sample[clampi(int((1.0 - float(a["blocked"]) / 100.0) * sample.size()), 0, sample.size() - 1)])
+	var edge_cut: float = sample[clampi(int((1.0 - GameData.WORLD_BORDER_CLUMPS) * sample.size()), 0, sample.size() - 1)]
 	for ty in n:
 		for tx in n:
 			var i := ty * n + tx
 			if terrain[i] == WATER:
 				continue
-			if wall[i] == 1:
-				if gaps.get_noise_2d(tx + 0.5, ty + 0.5) < gap_cut:
-					terrain[i] = FOREST
+			if edge[i] == 1 and border_clumps.get_noise_2d(tx + 0.5, ty + 0.5) > edge_cut:
+				# Now and then a clump of trees or rocks where two areas meet
+				terrain[i] = FOREST if clumps.get_noise_2d(ty * 0.7, tx * 0.7) > 0.0 else ROCKS
 				continue
 			var a: Dictionary = GameData.AREAS[area[i]]
 			if clumps.get_noise_2d(tx + 0.5, ty + 0.5) > float(cuts[area[i]]):
@@ -163,6 +151,38 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 				terrain[i] = CLIFF
 
 	_connect(c * n + c)
+
+
+## The area at a point given in tiles (fractions allowed): x is its type
+## (index into GameData.AREAS), y is how near the edge with the next area it
+## is (in tiles; small = right on the edge). Two layers of noise bend the
+## edges: big slow curves, plus a ragged wobble so they're uneven.
+static func area_f(fx: float, fy: float) -> Vector2:
+	var wx := fx + _warp.get_noise_2d(fx, fy) * _amp + _ragged.get_noise_2d(fx, fy) * 0.45
+	var wy := fy + _warp.get_noise_2d(fx + 913.0, fy - 377.0) * _amp + _ragged.get_noise_2d(fx - 311.0, fy + 529.0) * 0.45
+	var gx := int(wx / _rt)
+	var gy := int(wy / _rt)
+	var d1 := INF
+	var d2 := INF
+	var best := 0
+	var w := Vector2(wx, wy)
+	for oy in range(-1, 2):
+		var cy := gy + oy
+		if cy < 0 or cy >= _m:
+			continue
+		for ox in range(-1, 2):
+			var cx := gx + ox
+			if cx < 0 or cx >= _m:
+				continue
+			var k := cy * _m + cx
+			var d := _seeds[k].distance_squared_to(w)
+			if d < d1:
+				d2 = d1
+				d1 = d
+				best = k
+			elif d < d2:
+				d2 = d
+	return Vector2(_types[best], sqrt(d2) - sqrt(d1))
 
 
 static func _noise(rng: RandomNumberGenerator, freq: float) -> FastNoiseLite:

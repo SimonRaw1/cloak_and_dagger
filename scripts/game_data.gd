@@ -64,7 +64,7 @@ const SPAWN_EVENTS := [
 ]
 # Sound
 ## Loudness of all sound effects, in decibels (0 = as recorded, -6 = about half).
-const SFX_VOLUME_DB := -6.5
+const SFX_VOLUME_DB := -8.0
 ## Each sound: its file, its own volume (dB) and how much its pitch varies
 ## each time it plays (0.08 = up to 8% higher or lower). Optional "copies"
 ## plays it several times overlapping, each starting "gap" [min, max] seconds

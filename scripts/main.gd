@@ -18,8 +18,10 @@ var grid := {}
 
 var elapsed := 0.0
 var spawn_timer := 1.5
-var next_swarm := 90.0
-var next_horror := 300.0
+var spawn_rng := RandomNumberGenerator.new()  # fixed seed: same spawns every run
+var spawn_backlog: Array = []  # monsters waiting for room under MAX_ENEMIES
+var event_next: Array = []     # next time for each GameData.SPAWN_EVENTS entry
+var event_count: Array = []    # how many times each event has happened
 var boil_seed := 0
 var boil_timer := 0.0
 var choice_queue: Array = []  # "level" and "item" choice screens waiting to be shown
@@ -30,6 +32,10 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	rng.randomize()
+	spawn_rng.seed = GameData.SPAWN_SEED
+	for ev in GameData.SPAWN_EVENTS:
+		event_next.append(ev["at"])
+		event_count.append(0)
 	_setup_input()
 
 	var dark := CanvasModulate.new()
@@ -175,25 +181,32 @@ func random_enemy_near(p: Vector2, r: float) -> Enemy:
 
 
 func _spawn(delta: float) -> void:
+	# Steady spawns on a fixed clock
 	spawn_timer -= delta
-	if spawn_timer <= 0.0:
-		var rate := minf(0.5 + elapsed / 60.0, 10.0)  # monsters per second
-		spawn_timer = 1.0 / rate
-		if enemies.size() < GameData.MAX_ENEMIES:
-			_spawn_enemy(_pick_kind())
-	if elapsed >= next_swarm:
-		next_swarm += 60.0
-		hud.toast("Something skitters in the dark... a swarm!")
-		for i in 10 + int(elapsed / 20.0):
-			_spawn_enemy("hound" if elapsed > 180.0 and rng.randf() < GameData.HOUND_SPAWN_MULT / 3.0 else "crawler")
-	if elapsed >= next_horror:
-		next_horror += 300.0
-		hud.toast("A Night Horror has woken.")
-		_spawn_enemy("horror")
+	while spawn_timer <= 0.0:
+		var rate := minf(GameData.SPAWN_RATE_START + elapsed / 60.0 * GameData.SPAWN_RATE_PER_MIN, GameData.SPAWN_RATE_MAX)
+		spawn_timer += 1.0 / rate
+		spawn_backlog.append(_pick_kind())
+	# Timed spawn events
+	for i in GameData.SPAWN_EVENTS.size():
+		var ev: Dictionary = GameData.SPAWN_EVENTS[i]
+		if event_next[i] < 0.0 or elapsed < event_next[i]:
+			continue
+		var n: int = event_count[i]
+		event_count[i] = n + 1
+		event_next[i] = event_next[i] + ev["every"] if ev["every"] > 0.0 else -1.0
+		if ev["toast"] != "":
+			hud.toast(ev["toast"])
+		for kind in ev["mobs"]:
+			for k in int(ev["mobs"][kind]) + int(ev["grow"].get(kind, 0)) * n:
+				spawn_backlog.append(kind)
+	# Spawn what fits; the rest waits, so killing slowly never means fewer monsters
+	while not spawn_backlog.is_empty() and enemies.size() < GameData.MAX_ENEMIES:
+		_spawn_enemy(spawn_backlog.pop_front())
 
 
 func _pick_kind() -> String:
-	var r := rng.randf()
+	var r := spawn_rng.randf()
 	var brute := 0.15 if elapsed > 120.0 else 0.0
 	if r < brute:
 		return "brute"
@@ -517,31 +530,36 @@ func _make_fires() -> void:
 
 ## Scatters the starting items out in the darkness, spread as far apart as
 ## possible (and away from where you start and from the fires' light).
+## Item chests at random spots, at least CHEST_MIN_SPACING from each other
+## and from where you start, and never inside a campfire's light.
 func _place_items() -> void:
 	var w := GameData.WORLD_HALF - 250.0
-	var candidates := []
-	while candidates.size() < 600:
-		var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
-		var lit := false
-		for f in fires:
-			if p.distance_to(f.position) < f.base_radius * 1.2:
-				lit = true
+	var gap := GameData.CHEST_MIN_SPACING
+	var best_layout := []
+	for attempt in 40:
+		var taken := [player.position]  # the start counts, so chests aren't next to it
+		for tries in 3000:
+			if taken.size() > GameData.WORLD_ITEM_COUNT:
 				break
-		if not lit:
-			candidates.append(p)
-	var taken := [player.position]  # the start counts, so items aren't next to it
-	for k in GameData.WORLD_ITEM_COUNT:
-		var best := Vector2.ZERO
-		var best_d := -1.0
-		for c in candidates:
-			var d := INF
+			var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
+			var ok := true
 			for t in taken:
-				d = minf(d, c.distance_to(t))
-			if d > best_d:
-				best_d = d
-				best = c
-		taken.append(best)
-		_drop("item", 1, best)
+				if p.distance_to(t) < gap:
+					ok = false
+					break
+			if ok:
+				for f in fires:
+					if p.distance_to(f.position) < f.base_radius * 1.2:
+						ok = false
+						break
+			if ok:
+				taken.append(p)
+		if taken.size() > best_layout.size():
+			best_layout = taken
+		if best_layout.size() > GameData.WORLD_ITEM_COUNT:
+			break
+	for i in range(1, best_layout.size()):
+		_drop("item", 1, best_layout[i])
 
 
 func _make_scenery() -> void:

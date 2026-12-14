@@ -7,7 +7,7 @@ const WORLD_HALF := 2600.0          # world goes from -WORLD_HALF to +WORLD_HALF
 const DARKNESS := Color(0.10, 0.09, 0.13)  # how dark the unlit world is (0 = pitch black)
 const MAX_SKILL_SLOTS := 4         # normal spells; the Ultimate has its own 5th slot
 const MAX_ITEM_SLOTS := 6
-const MAX_ENEMIES := 350
+const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their turn
 
 # Levels
 ## XP needed for each level is the old formula times this (2 = level up half as fast).
@@ -32,6 +32,23 @@ const MONSTER_HP_PER_MINUTE := 0.25
 const HOUND_SPEED_RATIO := 0.98
 ## How often wolves spawn compared with before (0.9 = 10% less often).
 const HOUND_SPAWN_MULT := 0.9
+## Spawning is a fixed schedule: the same monsters at the same times every run,
+## however fast you kill. This seed fixes which monster type each steady spawn is.
+const SPAWN_SEED := 1337
+## Steady spawns: monsters per second = START + PER_MIN * minutes, up to MAX.
+const SPAWN_RATE_START := 0.5
+const SPAWN_RATE_PER_MIN := 1.0
+const SPAWN_RATE_MAX := 10.0
+## Timed spawns: groups that arrive all at once at set times.
+##   at: first time (seconds); every: repeat gap (0 = once);
+##   mobs: how many of each monster; grow: extra per repeat; toast: message shown.
+const SPAWN_EVENTS := [
+	{"name": "Bug swarm", "at": 90.0, "every": 60.0, "mobs": {"crawler": 14}, "grow": {"crawler": 3},
+		"toast": "Something skitters in the dark... a swarm!"},
+	{"name": "Wolf pack", "at": 210.0, "every": 60.0, "mobs": {"hound": 6}, "grow": {"hound": 1}, "toast": ""},
+	{"name": "Night Horror", "at": 300.0, "every": 300.0, "mobs": {"horror": 1}, "grow": {},
+		"toast": "A Night Horror has woken."},
+]
 const HEALTH_ORB_CHANCE := 0.02     # chance per kill for a health orb
 const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
 
@@ -52,7 +69,10 @@ const WORLD_FIRE_FUEL_MIN := 300.0  # seconds
 const WORLD_FIRE_FUEL_MAX := 600.0
 const PLACED_FIRE_FUEL := 75.0      # seconds, before item bonuses
 const PLACED_FIRE_RADIUS := 220.0
-const WORLD_ITEM_COUNT := 6         # items lying in the dark at the start
+const WORLD_ITEM_COUNT := 12        # item chests lying in the dark at the start
+## Chests are placed at random, at least this far from each other (and from
+## where you start): 2 starting-torch diameters.
+const CHEST_MIN_SPACING := TORCH_BASE_RADIUS * 2.0 * 2.0
 const FIRE_KIT_DROP_CHANCE := 0.01  # chance per monster killed (the only way to get fire kits)
 const FOOD_DROP_CHANCE := 0.012
 

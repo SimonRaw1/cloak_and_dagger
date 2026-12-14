@@ -19,7 +19,7 @@ var nav: NavField  # which way leads to the player round obstacles
 
 var elapsed := 0.0
 var spawn_timer := 1.5
-var spawn_rng := RandomNumberGenerator.new()  # fixed seed: same spawns every run
+var mix_credit := {}  # keeps each window's monster mix exact (see _pick_kind)
 var spawn_backlog: Array = []  # monsters waiting for room under MAX_ENEMIES
 var event_next: Array = []     # next time for each GameData.SPAWN_EVENTS entry
 var event_count: Array = []    # how many times each event has happened
@@ -33,7 +33,6 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	rng.randomize()
-	spawn_rng.seed = GameData.SPAWN_SEED
 	for ev in GameData.SPAWN_EVENTS:
 		event_next.append(ev["at"])
 		event_count.append(0)
@@ -186,13 +185,25 @@ func random_enemy_near(p: Vector2, r: float) -> Enemy:
 	return list[rng.randi() % list.size()]
 
 
+## The steady-spawn window for the current time (GameData.SPAWN_WINDOWS).
+func _spawn_window() -> Dictionary:
+	for w in GameData.SPAWN_WINDOWS:
+		if elapsed >= w["from"] and (w["to"] < 0 or elapsed < w["to"]):
+			return w
+	return {}
+
+
 func _spawn(delta: float) -> void:
-	# Steady spawns on a fixed clock
+	# Steady spawns: `mobs` monsters every `every` seconds, by time window
 	spawn_timer -= delta
 	while spawn_timer <= 0.0:
-		var rate := minf(GameData.SPAWN_RATE_START + elapsed / 60.0 * GameData.SPAWN_RATE_PER_MIN, GameData.SPAWN_RATE_MAX)
-		spawn_timer += 1.0 / rate
-		spawn_backlog.append(_pick_kind())
+		var w := _spawn_window()
+		if w.is_empty():
+			spawn_timer = 1.0
+			break
+		spawn_timer += maxf(float(w["every"]), 0.05)
+		for k in int(w["mobs"]):
+			spawn_backlog.append(_pick_kind(w["mix"]))
 	# Timed spawn events
 	for i in GameData.SPAWN_EVENTS.size():
 		var ev: Dictionary = GameData.SPAWN_EVENTS[i]
@@ -211,17 +222,23 @@ func _spawn(delta: float) -> void:
 		_spawn_enemy(spawn_backlog.pop_front())
 
 
-func _pick_kind() -> String:
-	var r := spawn_rng.randf()
-	var brute := 0.15 if elapsed > 120.0 else 0.0
-	if r < brute:
-		return "brute"
-	# Wolves were 45% of spawns from 45s on (30% once brutes appear), now
-	# scaled by HOUND_SPAWN_MULT (0.9 = 40.5% and 27%)
-	var hound := (0.45 - brute) * GameData.HOUND_SPAWN_MULT
-	if elapsed > 45.0 and r < brute + hound:
-		return "hound"
-	return "crawler"
+## Picks the next monster so the mix comes out exactly at its percentages,
+## evenly spread (60/40 gives 6 of every 10, never 10 in a row).
+func _pick_kind(mix: Dictionary) -> String:
+	var total := 0.0
+	var best := ""
+	for kind in mix:
+		var w := float(mix[kind])
+		if w <= 0.0:
+			continue
+		total += w
+		mix_credit[kind] = float(mix_credit.get(kind, 0.0)) + w
+		if best == "" or mix_credit[kind] > mix_credit[best]:
+			best = kind
+	if best == "":
+		return "crawler"
+	mix_credit[best] -= total
+	return best
 
 
 func _spawn_enemy(kind: String) -> void:

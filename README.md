@@ -41,7 +41,7 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
   - **Bugs** (crawlers) die to 1 Thrown Dagger and **wolves** (hounds) to 2 at the start. Every full minute, all monsters get 25% more health.
   - **Wolves** always run at 98% of your starting speed, so you can just outrun them. Crowds of monsters can't push them any faster.
 - **Spawning is a fixed schedule**, the same every run however fast you kill:
-  - Steady spawns start at 0.5 a second and add 1 a second every minute, up to 10. Which monster each one is comes from a fixed seed (`SPAWN_SEED`).
+  - **Steady spawns** follow a table of time windows (`SPAWN_WINDOWS`): each window says how many mobs spawn together, how often, and what percent of them are each monster. It starts at 1 Bug every 1.2 seconds and builds to 10 mobs a second from 9:00. The mix is exact, not random (60/40 means 6 of every 10, spread evenly). The Spawning tab of the design sheet holds the same table.
   - **Timed spawns** arrive all at once at set times: a Bug swarm from 1:30, a Wolf pack from 3:30 (both every minute, growing each time), and a Night Horror every 5 minutes. Add new ones to `SPAWN_EVENTS` in `game_data.gd`.
   - At most 350 monsters are alive at once. Anything past that waits and comes in as soon as there's room, so killing slowly means they pile up.
 - **Health orbs**: every monster has a 2% chance to drop one. It heals 10% of your max health.
@@ -159,7 +159,7 @@ Tips:
 | What items actually do | `scripts/player.gd`, in `recalc()` |
 | Monster stats | `scripts/enemy.gd`, in `TYPES` |
 | Wolf speed, wolf spawn rate, health growth per minute, health orb chance, pickup range | `scripts/game_data.gd`, at the top |
-| Spawn rate and timed spawns (swarms, packs, bosses) | `SPAWN_RATE_*` and `SPAWN_EVENTS` in `scripts/game_data.gd` |
+| Spawn rate per time window, monster mix, and timed spawns (swarms, packs, bosses) | `SPAWN_WINDOWS` and `SPAWN_EVENTS` in `scripts/game_data.gd` |
 | Drops | `scripts/main.gd`, in `on_enemy_killed()` |
 | The map's shape and its blocked areas | `scripts/map_layout.gd` (points traced from `docs/map_layout.png`) |
 | Number of chests at the start, and how far apart | `WORLD_ITEM_COUNT` and `CHEST_MIN_SPACING` in `scripts/game_data.gd` |

@@ -31,15 +31,27 @@ const MONSTER_HP_PER_MINUTE := 0.25
 ## Wolves (hounds) run at this share of your starting speed: you can just
 ## outrun them, but not get round them easily when they come from in front.
 const HOUND_SPEED_RATIO := 0.98
-## How often wolves spawn compared with before (0.9 = 10% less often).
-const HOUND_SPAWN_MULT := 0.9
-## Spawning is a fixed schedule: the same monsters at the same times every run,
-## however fast you kill. This seed fixes which monster type each steady spawn is.
-const SPAWN_SEED := 1337
-## Steady spawns: monsters per second = START + PER_MIN * minutes, up to MAX.
-const SPAWN_RATE_START := 0.5
-const SPAWN_RATE_PER_MIN := 1.0
-const SPAWN_RATE_MAX := 10.0
+## Spawning is a fixed schedule: the same monsters at the same times every
+## run, however fast you kill. (The Spawning tab of the design sheet.)
+##
+## Steady spawns, one row per time window:
+##   from / to: the window, in seconds (to = -1: forever after)
+##   mobs: how many spawn together, every `every` seconds
+##   mix: percent of those mobs that are each monster (should add up to 100).
+##        The mix is exact, not random: 60/40 means 6 of every 10, spread evenly.
+const SPAWN_WINDOWS := [
+	{"from": 0, "to": 45, "mobs": 1, "every": 1.2, "mix": {"crawler": 100}},
+	{"from": 45, "to": 60, "mobs": 1, "every": 0.75, "mix": {"crawler": 60, "hound": 40}},
+	{"from": 60, "to": 120, "mobs": 2, "every": 1.0, "mix": {"crawler": 60, "hound": 40}},
+	{"from": 120, "to": 180, "mobs": 3, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 180, "to": 240, "mobs": 4, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 240, "to": 300, "mobs": 5, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 300, "to": 360, "mobs": 6, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 360, "to": 420, "mobs": 7, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 420, "to": 480, "mobs": 8, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 480, "to": 540, "mobs": 9, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 540, "to": -1, "mobs": 10, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+]
 ## Timed spawns: groups that arrive all at once at set times.
 ##   at: first time (seconds); every: repeat gap (0 = once);
 ##   mobs: how many of each monster; grow: extra per repeat; toast: message shown.

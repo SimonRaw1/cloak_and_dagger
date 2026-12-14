@@ -28,6 +28,8 @@ var dark_overlay: ColorRect
 var levelup_panel: Control
 var cards_row: HBoxContainer
 var reroll_button: Button
+var restoke_button: Button   # level-ups: take a torch refill instead of a card
+var levelup_hint: Label
 var choice_title: Label
 var minimap: Minimap
 var choices: Array = []
@@ -174,6 +176,8 @@ func _process(delta: float) -> void:
 				break
 		if levelup_panel.visible and Input.is_action_just_pressed("reroll"):
 			_reroll()
+		if levelup_panel.visible and Input.is_action_just_pressed("restoke"):
+			_restoke()
 	elif over_panel.visible:
 		if Input.is_action_just_pressed("restart"):
 			_restart()
@@ -372,10 +376,35 @@ func _build_levelup(root: Control) -> void:
 	reroll_button.pressed.connect(_reroll)
 	bottom.add_child(reroll_button)
 
-	var hint := _label(12, "Click a card or press its number.  R to reroll.")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_color", Color(0.65, 0.62, 0.55))
-	v.add_child(hint)
+	# Restoke Torch: a smaller button beside Reroll. Taking it uses up the level-up.
+	restoke_button = Button.new()
+	restoke_button.custom_minimum_size = Vector2(0, 34)
+	restoke_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	restoke_button.focus_mode = Control.FOCUS_NONE
+	restoke_button.add_theme_font_size_override("font_size", 14)
+	restoke_button.add_theme_color_override("font_color", Color(1.0, 0.78, 0.45))
+	restoke_button.add_theme_color_override("font_hover_color", Color(1, 0.92, 0.7))
+	for state in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.22, 0.1, 0.04) if state != "hover" else Color(0.36, 0.16, 0.06)
+		sb.border_color = Color(0.95, 0.55, 0.2)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 34
+		sb.content_margin_right = 10
+		restoke_button.add_theme_stylebox_override(state, sb)
+	var torch_icon := SpellIcon.make("restoke", {"color": Color(1.0, 0.55, 0.2)}, 24, false)
+	torch_icon.position = Vector2(5, 5)
+	torch_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	restoke_button.add_child(torch_icon)
+	restoke_button.tooltip_text = "Refill your torch to full instead of taking a card."
+	restoke_button.pressed.connect(_restoke)
+	bottom.add_child(restoke_button)
+
+	levelup_hint = _label(12, "")
+	levelup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	levelup_hint.add_theme_color_override("font_color", Color(0.65, 0.62, 0.55))
+	v.add_child(levelup_hint)
 
 
 func _draw_rays() -> void:
@@ -396,7 +425,7 @@ func _levelup_process(delta: float) -> void:
 	rays.queue_redraw()
 
 
-func show_level_up(opts: Array, badge: String, title: String, sub: String) -> void:
+func show_level_up(opts: Array, badge: String, title: String, sub: String, restoke := false) -> void:
 	choices = opts
 	# Letter-spaced word, number left as is: "L E V E L   11"
 	var words := badge.split(" ")
@@ -415,6 +444,9 @@ func show_level_up(opts: Array, badge: String, title: String, sub: String) -> vo
 	var left: int = main.player.rerolls
 	reroll_button.text = "Reroll  %d   [R]" % left
 	reroll_button.disabled = left <= 0
+	restoke_button.visible = restoke
+	restoke_button.text = "Restoke Torch  %d%%   [T]" % roundi(main.player.torch_ratio() * 100.0)
+	levelup_hint.text = "Click a card or press its number.  R to reroll." + ("  T to restoke your torch instead." if restoke else "")
 	_fill_levelup_bar()
 	levelup_panel.visible = true
 	if first:
@@ -425,6 +457,15 @@ func _focus_card(card: Button) -> void:
 	# The card may already have been replaced by a reroll
 	if is_instance_valid(card) and card.is_inside_tree():
 		card.grab_focus()
+
+
+## Take a full torch instead of a card.
+func _restoke() -> void:
+	if not levelup_panel.visible or not restoke_button.visible:
+		return
+	_hide_tip()
+	levelup_panel.visible = false
+	main.choose({"type": "restoke", "id": ""})
 
 
 func _reroll() -> void:

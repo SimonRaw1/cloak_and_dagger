@@ -30,7 +30,7 @@ const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
 const MONSTER_HP_PER_MINUTE := 0.25
 ## Wolves (hounds) run at this one fixed speed, slower than every class, so
 ## you can just outrun them but not get round them easily from in front.
-const HOUND_SPEED := 162.0
+const HOUND_SPEED := 155.0
 ## Spawning is a fixed schedule: the same monsters at the same times every
 ## run, however fast you kill. (The Spawning tab of the design sheet.)
 ##
@@ -40,14 +40,14 @@ const HOUND_SPEED := 162.0
 ##   mix: percent of those mobs that are each monster (should add up to 100).
 ##        The mix is exact, not random: 60/40 means 6 of every 10, spread evenly.
 const SPAWN_WINDOWS := [
-	{"from": 0, "to": 30, "mobs": 3, "every": 2.5, "mix": {"crawler": 100}},
+	{"from": 0, "to": 30, "mobs": 4, "every": 2.5, "mix": {"crawler": 100}},
 	{"from": 30, "to": 60, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 60, "to": 120, "mobs": 6, "every": 4.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 120, "to": 180, "mobs": 5, "every": 3.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 180, "to": 240, "mobs": 5, "every": 4.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 60, "to": 120, "mobs": 7, "every": 4.0, "mix": {"crawler": 65, "hound": 35}},
+	{"from": 120, "to": 180, "mobs": 6, "every": 3.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
+	{"from": 180, "to": 240, "mobs": 4, "every": 4.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
 	{"from": 240, "to": 300, "mobs": 12, "every": 4.0, "mix": {"crawler": 45, "hound": 30, "brute": 25}},
-	{"from": 300, "to": 360, "mobs": 13, "every": 4.0, "mix": {"crawler": 40, "hound": 25, "brute": 35}},
-	{"from": 360, "to": 420, "mobs": 12, "every": 3.0, "mix": {"crawler": 50, "hound": 40, "brute": 10}},
+	{"from": 300, "to": 360, "mobs": 13, "every": 4.0, "mix": {"crawler": 45, "hound": 20, "brute": 35}},
+	{"from": 360, "to": 420, "mobs": 12, "every": 3.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
 	{"from": 420, "to": 480, "mobs": 15, "every": 3.0, "mix": {"crawler": 40, "hound": 25, "brute": 35}},
 	{"from": 480, "to": 540, "mobs": 20, "every": 3.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 540, "to": -1, "mobs": 20, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
@@ -119,7 +119,7 @@ const CLASSES := {
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 0.0, "crit_damage": 150.0},
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0},
 		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
@@ -139,7 +139,7 @@ const CLASSES := {
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 5.0, "crit_damage": 150.0},
 		"spells": [],
 	},
 }
@@ -148,11 +148,11 @@ const CLASSES := {
 # Every upgrade card has a rarity. How each rarity builds a card is in
 # upgrades.gd; the weights here set how often each one turns up.
 const RARITIES := [
-	{"name": "Common", "color": Color(0.55, 0.52, 0.47), "weight": 50.0},
-	{"name": "Uncommon", "color": Color(0.2, 0.6, 0.25), "weight": 27.0},
-	{"name": "Rare", "color": Color(0.2, 0.42, 0.85), "weight": 14.0},
-	{"name": "Epic", "color": Color(0.58, 0.25, 0.78), "weight": 7.0},
-	{"name": "Legendary", "color": Color(0.95, 0.55, 0.05), "weight": 2.0},
+	{"name": "Common", "color": Color(0.55, 0.52, 0.47), "weight": 38.0},
+	{"name": "Uncommon", "color": Color(0.2, 0.6, 0.25), "weight": 28.0},
+	{"name": "Rare", "color": Color(0.2, 0.42, 0.85), "weight": 19.0},
+	{"name": "Epic", "color": Color(0.58, 0.25, 0.78), "weight": 10.0},
+	{"name": "Legendary", "color": Color(0.95, 0.55, 0.05), "weight": 5.0},
 ]
 # Percent upgrades: Common rolls the range from the sheet, then these multiply it.
 const PCT_MULT := [1.0, 1.5, 2.0]
@@ -182,8 +182,8 @@ const SKILLS := {
 	},
 	"orbit": {
 		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
-		"desc": "A shadow blade circles you, cutting anything it touches.",
-		"base": {"damage": 8.0, "count": 1, "spin": 2.6, "knockback": 80.0},
+		"desc": "Two shadow blades circle you, cutting anything they touch.",
+		"base": {"damage": 15.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},

@@ -23,6 +23,7 @@ var spawn_timer := 1.5
 var mix_credit := {}  # keeps each window's monster mix exact (see _pick_kind)
 var spawn_backlog: Array = []  # monsters waiting for room under MAX_ENEMIES
 var event_next: Array = []     # next time for each GameData.SPAWN_EVENTS entry
+var wave_of := {}              # monster kind -> which repeat of its timed spawn came last (0 = first)
 var event_count: Array = []    # how many times each event has happened
 var boil_seed := 0
 var boil_timer := 0.0
@@ -218,6 +219,7 @@ func _spawn(delta: float) -> void:
 		if ev["toast"] != "":
 			hud.toast(ev["toast"])
 		for kind in ev["mobs"]:
+			wave_of[kind] = n
 			for k in int(ev["mobs"][kind]) + int(ev["grow"].get(kind, 0)) * n:
 				spawn_backlog.append(kind)
 	# Spawn what fits; the rest waits, so killing slowly never means fewer monsters
@@ -250,8 +252,13 @@ func _spawn_enemy(kind: String) -> void:
 		return
 	var e := Enemy.new()
 	e.main = self
-	# Health goes up in steps, once a minute, so the start of a run stays at base difficulty
-	e.setup(kind, 1.0 + floorf(elapsed / 60.0) * GameData.MONSTER_HP_PER_MINUTE)
+	# Health goes up in steps, once a minute, so the start of a run stays at
+	# base difficulty. Bosses instead get stronger with each wave of them.
+	var per_wave: float = Enemy.TYPES[kind].get("hp_per_wave", 0.0)
+	if per_wave > 0.0:
+		e.setup(kind, 1.0 + per_wave * int(wave_of.get(kind, 0)))
+	else:
+		e.setup(kind, 1.0 + floorf(elapsed / 60.0) * GameData.MONSTER_HP_PER_MINUTE)
 	e.position = pos
 	world.add_child(e)
 	enemies.append(e)
@@ -357,7 +364,7 @@ func _show_current_choice() -> void:
 		hud.show_level_up(_build_ult_upgrades(), "LEVEL %s" % current_choice.get_slice(":", 1), "Level Up!", "Upgrade your Ultimate. Its rarity decides how strong it is.")
 	else:
 		var lv := current_choice.get_slice(":", 1) if current_choice.contains(":") else str(player.level)
-		hud.show_level_up(_build_choices(), "LEVEL %s" % lv, "Level Up!", "Choose a spell. Its rarity decides how strong it is.")
+		hud.show_level_up(_build_choices(), "LEVEL %s" % lv, "Level Up!", "Choose a spell. Its rarity decides how strong it is.", true)
 
 
 func _class_ok(def: Dictionary) -> bool:
@@ -387,8 +394,8 @@ func _build_item_choices() -> Array:
 
 
 ## Up to 3 random spell cards from your class (a new spell while a spell slot
-## is free, or an upgrade card for a spell you have), plus restoking the torch,
-## which is always offered on the far right.
+## is free, or an upgrade card for a spell you have). Restoking the torch is
+## offered as a small button beside Reroll instead of a card.
 func _build_choices() -> Array:
 	var pool := []
 	for id in GameData.CLASSES[GameData.selected_class]["spells"]:
@@ -403,11 +410,6 @@ func _build_choices() -> Array:
 	var out := pool.slice(0, 3)
 	if out.is_empty():
 		out.append({"type": "heal", "id": "", "tag": "FOOD", "title": "Hot Meal", "text": "Restore 40 health."})
-	out.append({
-		"type": "restoke", "id": "", "tag": "TORCH",
-		"title": "Restoke Torch",
-		"text": "Refill your torch to full.\n(Now at %d%%)" % roundi(player.torch_ratio() * 100.0),
-	})
 	return out
 
 
@@ -719,6 +721,7 @@ func _setup_input() -> void:
 	_action("pause", [KEY_ESCAPE, KEY_P], [], JOY_BUTTON_START)
 	_action("restart", [KEY_R])
 	_action("reroll", [KEY_R], [], JOY_BUTTON_Y)
+	_action("restoke", [KEY_T], [], JOY_BUTTON_X)
 	for i in 4:
 		_action("choice_%d" % (i + 1), [KEY_1 + i])
 

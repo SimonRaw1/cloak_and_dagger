@@ -32,12 +32,12 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 
 ## How the game works
 
-- **Your torch** lights a circle around you. It burns down over about 100 seconds, and the circle shrinks as it does.
+- **Your torch** lights a circle around you. It burns down over about 95 seconds (`TORCH_BURN_MULT` in `game_data.gd`), and the circle shrinks as it does.
 - **Darkness hurts.** When your torch is out and you aren't near any light, you lose health, and you lose it faster the longer you stay in the dark.
-- **World campfires** (the ones with a ring of stones) are scattered across the map:
+- **World campfires** (the ones with a ring of stones): 7 are scattered across the map, counting the one you start beside (`WORLD_FIRE_COUNT`):
   - Getting close to any fire **instantly restokes your torch to 100%**.
   - Its light keeps the darkness from hurting you, but it **doesn't stop monsters**. You can't hide at a fire; you still have to fight.
-  - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes.
+  - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes. Their flames shrink as their fuel runs down, so you can see which fires are about to die.
 - **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss first appears at 3:00, then every 3 minutes, one more each time.
   - **Bugs** (crawlers) die to 1 Thrown Dagger and **wolves** (hounds) to 2 at the start. Every full minute, all monsters get 25% more health.

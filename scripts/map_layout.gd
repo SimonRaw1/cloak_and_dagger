@@ -10,7 +10,8 @@ extends RefCounted
 ## OBSTACLES: areas nobody can walk through. "grove" = dense trees,
 ## "rocks" = boulder piles, "fountain" = a round stone fountain.
 
-const SCALE := 5.4
+## World pixels per drawing pixel. 7.02 = 30% bigger than the original 5.4.
+const SCALE := 7.02
 const ORIGIN := Vector2(530, 490)
 
 const OUTLINE := [

@@ -92,8 +92,9 @@ func _draw() -> void:
 	if fuel <= 0.0:
 		draw_colored_polygon(Scribble.ellipse(Vector2(0, -3), 14, 5, 10, s, 0.2), Color(0.3, 0.3, 0.3))
 		return
-	# Flames
-	var size := 0.55 + 0.45 * sqrt(ratio())
+	# Flames: full size when the fire is fresh, shrinking steadily as its
+	# fuel runs down, to a small flicker just before it goes out.
+	var size := 0.25 + 0.75 * ratio()
 	if placed:
 		size *= 0.75
 	for layer in 3:

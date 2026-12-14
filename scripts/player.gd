@@ -144,7 +144,7 @@ func _iv(id: String, stat: String, default: float) -> float:
 
 ## Recomputes stats from items. Call after any item changes.
 func recalc() -> void:
-	torch_burn_rate = 1.0 / (_iv("oil", "burn_time", 1.0) * _iv("lantern", "burn_time", 1.0))
+	torch_burn_rate = GameData.TORCH_BURN_MULT / (_iv("oil", "burn_time", 1.0) * _iv("lantern", "burn_time", 1.0))
 	var new_fuel := GameData.TORCH_MAX_FUEL * _iv("oil", "max_fuel", 1.0)
 	torch_fuel += maxf(0.0, new_fuel - torch_max_fuel)
 	torch_max_fuel = new_fuel

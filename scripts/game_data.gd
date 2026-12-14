@@ -83,6 +83,8 @@ const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
 
 # Torch
 const TORCH_MAX_FUEL := 100.0       # seconds of light at base burn rate
+## How fast the torch burns before items (1.05 = 5% faster, so a full torch lasts ~95 s).
+const TORCH_BURN_MULT := 1.05
 const TORCH_BASE_RADIUS := 300.0
 ## Direct attacks (Thrown Daggers, Backstab, Poison Darts) only reach monsters
 ## inside this share of your torch light's radius: the part that is clearly lit.
@@ -93,7 +95,7 @@ const DARK_DPS := 5.0               # health lost per second in darkness...
 const DARK_DPS_GROWTH := 0.5        # ...plus this much more for every second you stay there
 
 # Fires
-const WORLD_FIRE_COUNT := 13
+const WORLD_FIRE_COUNT := 7         # campfires on the map at the start, counting the one you start by
 const WORLD_FIRE_FUEL_MIN := 300.0  # seconds
 const WORLD_FIRE_FUEL_MAX := 600.0
 const PLACED_FIRE_FUEL := 75.0      # seconds, before item bonuses

@@ -3,7 +3,6 @@ extends RefCounted
 ## Tunable numbers and the definitions of every class, spell and item.
 ## Change values here to rebalance the game.
 
-const WORLD_HALF := 2600.0          # world goes from -WORLD_HALF to +WORLD_HALF
 const DARKNESS := Color(0.10, 0.09, 0.13)  # how dark the unlit world is (0 = pitch black)
 const MAX_SKILL_SLOTS := 4         # normal spells; the Ultimate has its own 5th slot
 const MAX_ITEM_SLOTS := 6

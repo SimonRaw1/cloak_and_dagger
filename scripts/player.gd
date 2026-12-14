@@ -211,8 +211,7 @@ func _process(delta: float) -> void:
 	spd *= frenzy_move
 	velocity = input * spd
 	position += velocity * delta
-	var w := GameData.WORLD_HALF
-	position = position.clamp(Vector2(-w, -w), Vector2(w, w))
+	position = MapLayout.resolve(position, radius)  # walls, groves, rocks and the forest edge
 	if absf(input.x) > 0.1:
 		facing = signf(input.x)
 	var moving := input.length() > 0.1

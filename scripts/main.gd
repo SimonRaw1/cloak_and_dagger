@@ -111,7 +111,10 @@ func try_place_fire() -> void:
 			hud.toast("Too close to another fire.")
 			return
 	player.fire_kits -= 1
-	_add_fire(player.position + Vector2(player.facing * 30.0, 6.0), false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult,
+	var at := player.position + Vector2(player.facing * 30.0, 6.0)
+	if not MapLayout.is_open(at, 10.0):
+		at = player.position
+	_add_fire(at, false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult,
 		GameData.PLACED_FIRE_RADIUS * player.fire_radius_mult)
 	hud.toast("You build a small fire. Its light keeps the darkness away for a while.")
 
@@ -231,16 +234,19 @@ func _spawn_enemy(kind: String) -> void:
 	enemies.append(e)
 
 
-## A point just outside the screen, inside the world.
+## A point just outside the screen, on open ground.
 func _spawn_pos():
 	var view := get_viewport_rect().size
 	var d := view.length() * 0.5 + 60.0
-	var w := GameData.WORLD_HALF
-	for i in 10:
-		var p := player.position + Vector2.from_angle(rng.randf() * TAU) * d * rng.randf_range(1.0, 1.25)
-		if absf(p.x) > w or absf(p.y) > w:
-			continue
-		return p
+	for i in 30:
+		var p := player.position + Vector2.from_angle(rng.randf() * TAU) * d * rng.randf_range(1.0, 1.4)
+		if MapLayout.is_open(p, 40.0):
+			return p
+	# Near a corner of the map: any open spot that's out of sight
+	for i in 60:
+		var p := MapLayout.random_point(rng)
+		if MapLayout.is_open(p, 40.0) and p.distance_to(player.position) > d:
+			return p
 	return null
 
 
@@ -477,6 +483,16 @@ func game_over() -> void:
 # ----------------------------------------------------------------- world --
 
 func _make_ground() -> void:
+	var b := MapLayout.bounds()
+	# Outside the map: dark forest floor
+	var floor_poly := Polygon2D.new()
+	var g := b.grow(1400.0)
+	floor_poly.polygon = PackedVector2Array([g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)])
+	floor_poly.color = Color(0.07, 0.09, 0.06)
+	floor_poly.z_index = -11
+	add_child(floor_poly)
+
+	# The walkable land: a tiled noise texture cut to the map's outline
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.012
 	noise.seed = rng.randi()
@@ -489,23 +505,29 @@ func _make_ground() -> void:
 	tex.seamless = true
 	tex.noise = noise
 	tex.color_ramp = grad
-	var ground := TextureRect.new()
+	var ground := Polygon2D.new()
+	ground.polygon = MapLayout.outline()
 	ground.texture = tex
-	ground.stretch_mode = TextureRect.STRETCH_TILE
 	ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	var w := GameData.WORLD_HALF + 600.0
-	ground.position = Vector2(-w, -w)
-	ground.size = Vector2(w * 2.0, w * 2.0)
 	ground.z_index = -10
-	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ground)
 
-	var n := int(ceil(w * 2.0 / GroundChunk.SIZE))
-	for x in n:
-		for y in n:
+	# Grass, twigs and pebbles, only on chunks that touch the land
+	var n_x := int(ceil(b.size.x / GroundChunk.SIZE))
+	var n_y := int(ceil(b.size.y / GroundChunk.SIZE))
+	for x in n_x:
+		for y in n_y:
+			var pos := b.position + Vector2(x, y) * GroundChunk.SIZE
+			var on_land := false
+			for k in [Vector2(0.5, 0.5), Vector2(0.1, 0.1), Vector2(0.9, 0.1), Vector2(0.1, 0.9), Vector2(0.9, 0.9)]:
+				if Geometry2D.is_point_in_polygon(pos + k * GroundChunk.SIZE, MapLayout.outline()):
+					on_land = true
+					break
+			if not on_land:
+				continue
 			var c := GroundChunk.new()
 			c.chunk_seed = rng.randi()
-			c.position = Vector2(-w + x * GroundChunk.SIZE, -w + y * GroundChunk.SIZE)
+			c.position = pos
 			c.z_index = -9
 			add_child(c)
 
@@ -513,11 +535,12 @@ func _make_ground() -> void:
 func _make_fires() -> void:
 	var placed := [Vector2.ZERO]
 	_add_fire(Vector2.ZERO, true, GameData.WORLD_FIRE_FUEL_MAX)  # the fire you start beside
-	var w := GameData.WORLD_HALF - 200.0
 	var tries := 0
 	while placed.size() < GameData.WORLD_FIRE_COUNT and tries < 3000:
 		tries += 1
-		var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
+		var p := MapLayout.random_point(rng)
+		if not MapLayout.is_open(p, 150.0):
+			continue
 		var ok := true
 		for q in placed:
 			if p.distance_to(q) < 750.0:
@@ -528,12 +551,9 @@ func _make_fires() -> void:
 			_add_fire(p, true, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
 
 
-## Scatters the starting items out in the darkness, spread as far apart as
-## possible (and away from where you start and from the fires' light).
 ## Item chests at random spots, at least CHEST_MIN_SPACING from each other
 ## and from where you start, and never inside a campfire's light.
 func _place_items() -> void:
-	var w := GameData.WORLD_HALF - 250.0
 	var gap := GameData.CHEST_MIN_SPACING
 	var best_layout := []
 	for attempt in 40:
@@ -541,9 +561,11 @@ func _place_items() -> void:
 		for tries in 3000:
 			if taken.size() > GameData.WORLD_ITEM_COUNT:
 				break
-			var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
-			var ok := true
+			var p := MapLayout.random_point(rng)
+			var ok := MapLayout.is_open(p, 60.0)
 			for t in taken:
+				if not ok:
+					break
 				if p.distance_to(t) < gap:
 					ok = false
 					break
@@ -563,36 +585,102 @@ func _place_items() -> void:
 
 
 func _make_scenery() -> void:
-	var w := GameData.WORLD_HALF + 300.0
-	for i in 420:
-		var p := Vector2(rng.randf_range(-w, w), rng.randf_range(-w, w))
-		var near_fire := false
-		for f in fires:
-			if p.distance_to(f.position) < 170.0:
-				near_fire = true
-				break
-		if near_fire:
+	# A few dead trees and stones out on the open ground (you can walk past these)
+	var placed := 0
+	for i in 600:
+		if placed >= 140:
+			break
+		var p := MapLayout.random_point(rng)
+		if not MapLayout.is_open(p, 50.0) or _near_fire(p, 170.0):
 			continue
-		var t := DarkTree.new()
-		var roll := rng.randf()
-		t.kind = 0 if roll < 0.6 else (1 if roll < 0.85 else 2)
-		t.tree_seed = rng.randi() % 100000
-		t.size = rng.randf_range(0.8, 1.35)
-		t.position = p
-		world.add_child(t)
-	# A thick wall of trees marks the edge of the world
-	var edge := GameData.WORLD_HALF + 60.0
-	var step := 90.0
-	var k := -edge
-	while k <= edge:
-		for p in [Vector2(k, -edge), Vector2(k, edge), Vector2(-edge, k), Vector2(edge, k)]:
-			var t := DarkTree.new()
-			t.kind = 0
-			t.tree_seed = rng.randi() % 100000
-			t.size = rng.randf_range(1.1, 1.5)
-			t.position = p + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20))
-			world.add_child(t)
-		k += step
+		placed += 1
+		_tree(p, 1 if rng.randf() < 0.7 else 2, rng.randf_range(0.6, 0.95))
+	_make_forest_edge()
+	_make_obstacles()
+
+
+func _near_fire(p: Vector2, r: float) -> bool:
+	for f in fires:
+		if p.distance_to(f.position) < r:
+			return true
+	return false
+
+
+func _tree(p: Vector2, kind: int, size: float) -> void:
+	var t := DarkTree.new()
+	t.kind = kind
+	t.tree_seed = rng.randi() % 100000
+	t.size = size
+	t.position = p
+	world.add_child(t)
+
+
+## Thick forest all round the edge of the map: rows of big trees just
+## outside the outline, then scattered trees further out.
+func _make_forest_edge() -> void:
+	var outline := MapLayout.outline()
+	var n := outline.size()
+	for i in n:
+		var a := outline[i]
+		var b := outline[(i + 1) % n]
+		var along := (b - a).normalized()
+		var normal := along.orthogonal()
+		if Geometry2D.is_point_in_polygon((a + b) * 0.5 + normal * 5.0, outline):
+			normal = -normal  # point outwards
+		var length := a.distance_to(b)
+		for row in 4:
+			var k := rng.randf_range(0.0, 30.0)
+			while k < length + 40.0:
+				var p := a + along * k + normal * (22.0 + row * 62.0 + rng.randf_range(-12, 12))
+				if not Geometry2D.is_point_in_polygon(p, outline) and _edge_gap(p, outline) > 16.0:
+					_tree(p, 0 if rng.randf() < 0.9 else 1, rng.randf_range(1.15, 1.6))
+				k += rng.randf_range(55.0, 75.0)
+	var g := MapLayout.bounds().grow(900.0)
+	for i in 500:
+		var p := Vector2(rng.randf_range(g.position.x, g.end.x), rng.randf_range(g.position.y, g.end.y))
+		if Geometry2D.is_point_in_polygon(p, outline) or _edge_gap(p, outline) < 260.0:
+			continue
+		_tree(p, 0, rng.randf_range(1.1, 1.6))
+
+
+func _edge_gap(p: Vector2, outline: PackedVector2Array) -> float:
+	var best := INF
+	for i in outline.size():
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, outline[i], outline[(i + 1) % outline.size()])))
+	return best
+
+
+## The blocked areas inside the map: groves of trees, piles of boulders and
+## the fountain. Their shapes come from MapLayout.
+func _make_obstacles() -> void:
+	for o in MapLayout.obstacles():
+		if o["kind"] == "fountain":
+			var f := Fountain.new()
+			f.main = self
+			f.radius = o["radius"]
+			f.position = o["center"]
+			f.z_index = -6
+			add_child(f)
+			continue
+		var r: Rect2 = o["rect"]
+		var patch := Polygon2D.new()
+		var pr := r.grow(10.0)
+		patch.polygon = PackedVector2Array([pr.position, Vector2(pr.end.x, pr.position.y), pr.end, Vector2(pr.position.x, pr.end.y)])
+		patch.color = Color(0.12, 0.13, 0.09) if o["kind"] == "grove" else Color(0.2, 0.19, 0.16)
+		patch.z_index = -8
+		add_child(patch)
+		var step := 50.0 if o["kind"] == "grove" else 44.0
+		var y := r.position.y + 14.0
+		while y <= r.end.y + 4.0:
+			var x := r.position.x + 12.0 + rng.randf_range(0.0, 10.0)
+			while x <= r.end.x - 6.0:
+				var p := Vector2(x + rng.randf_range(-8, 8), y + rng.randf_range(-8, 8))
+				if o["kind"] == "grove":
+					_tree(p, 0 if rng.randf() < 0.85 else 1, rng.randf_range(1.0, 1.45))
+				else:
+					_tree(p, 2 if rng.randf() < 0.85 else 1, rng.randf_range(1.0, 1.7))
+				x += step
+			y += step * 0.8
 
 
 # ----------------------------------------------------------------- input --

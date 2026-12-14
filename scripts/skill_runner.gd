@@ -318,8 +318,7 @@ func _step(delta: float) -> void:
 	var s := v("step")
 	timers["step"] = maxf(0.5, float(s["cooldown"]))
 	var from := player.position
-	var w := GameData.WORLD_HALF
-	var to := (from + player.velocity.normalized() * float(s["distance"])).clamp(Vector2(-w, -w), Vector2(w, w))
+	var to := MapLayout.resolve(from + player.velocity.normalized() * float(s["distance"]), player.radius)
 	# Cut everything along the path
 	var cut := {}
 	var steps := int(ceil(from.distance_to(to) / 18.0))

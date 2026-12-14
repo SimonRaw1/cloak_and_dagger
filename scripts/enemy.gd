@@ -71,7 +71,7 @@ func setup(k: String, hp_scale: float) -> void:
 	max_hp = base_hp * hp_scale
 	hp = max_hp
 	if k == "hound":
-		speed = GameData.PLAYER_BASE_SPEED * GameData.HOUND_SPEED_RATIO
+		speed = float(GameData.CLASSES[GameData.selected_class]["stats"]["speed"]) * GameData.HOUND_SPEED_RATIO
 	else:
 		speed = d["speed"] * randf_range(0.9, 1.1)
 	damage = d["dmg"]

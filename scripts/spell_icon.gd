@@ -14,12 +14,26 @@ var tip: Dictionary = {}   # {"title", "right", "lines": [[text, color], ...]}
 var cooldown := 0.0        # share of the cooldown still to go (1 = just cast)
 
 
-## Sets the cooldown shadow (1 = full shadow, 0 = ready). Redraws only on change.
-func set_cooldown(frac: float) -> void:
+var active_left := 0.0     # seconds left while the spell is running (shown as a number)
+
+
+## Sets the cooldown shadow (1 = full shadow, 0 = ready), and the seconds
+## left on a running spell, if any. Redraws only on change.
+func set_cooldown(frac: float, active := 0.0) -> void:
 	frac = clampf(frac, 0.0, 1.0)
-	if absf(frac - cooldown) > 0.002 or (frac == 0.0 and cooldown != 0.0):
+	var shown_changed := _secs_text(active) != _secs_text(active_left)
+	if absf(frac - cooldown) > 0.002 or (frac == 0.0 and cooldown != 0.0) or shown_changed:
 		cooldown = frac
+		active_left = active
 		queue_redraw()
+	active_left = active
+
+
+static func _secs_text(t: float) -> String:
+	if t <= 0.0:
+		return ""
+	# Rounded up, so it never shows 0.0 while still running
+	return "%.1f" % (ceilf(t * 10.0) / 10.0) if t < 10.0 else str(ceili(t))
 
 
 static func make(p_id: String, p_def: Dictionary, size_px: float, p_ult := false) -> SpellIcon:
@@ -183,6 +197,16 @@ func _draw_cooldown(r: Rect2) -> void:
 	var box := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 	for poly in Geometry2D.intersect_polygons(pie, box):
 		draw_colored_polygon(poly, Color(0, 0, 0, 0.72))
+	if active_left > 0.0:
+		# Running: full shadow with the seconds left, no clearing edge
+		var txt := _secs_text(active_left)
+		var font := ThemeDB.fallback_font
+		var fs := int(r.size.y * 0.42)
+		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var at := Vector2(c.x - w * 0.5, c.y + fs * 0.35)
+		draw_string_outline(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color.BLACK)
+		draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.92, 0.6))
+		return
 	# A bright edge where the shadow is clearing
 	var d := Vector2.from_angle(start)
 	var to_edge := minf(r.size.x * 0.5 / maxf(absf(d.x), 0.001), r.size.y * 0.5 / maxf(absf(d.y), 0.001))

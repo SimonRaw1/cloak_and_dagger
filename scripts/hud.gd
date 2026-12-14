@@ -220,6 +220,8 @@ func refresh_slots() -> void:
 
 
 ## Cooldown shadows on the spell icons: the share of each cooldown left.
+## A spell that's active with its cooldown still to come (Night Cloak) shows a
+## full shadow with the seconds it has left.
 func _update_cooldowns(p: Player) -> void:
 	var runner: SkillRunner = p.skill_runner
 	if runner == null:
@@ -228,11 +230,12 @@ func _update_cooldowns(p: Player) -> void:
 		var ic: SpellIcon = cd_icons[key]
 		if not is_instance_valid(ic):
 			continue
-		var v: Dictionary = p.ult_state["v"] if key == "ult" else p.skills[key]["v"] if p.skills.has(key) else {}
+		var active := runner.active_left(key)
+		if active > 0.0:
+			ic.set_cooldown(1.0, active)
+			continue
 		var left := float(runner.timers.get(key, 0.0))
-		var full := float(v.get("cooldown", 0.0))
-		if key == "ult":
-			full = maxf(3.0, full)
+		var full := float(runner.cd_full.get(key, 0.0))
 		ic.set_cooldown(left / maxf(full, left) if left > 0.0 and full > 0.0 else 0.0)
 
 

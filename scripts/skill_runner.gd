@@ -12,6 +12,9 @@ extends Node2D
 var player: Player
 var main: Node
 var timers := {}
+## The full cooldown each spell started on its last cast (0 while it is only
+## waiting for a target). The HUD shades icons by timers / cd_full.
+var cd_full := {}
 var orbit_angle := 0.0
 var orbit_hits := {}  # enemy instance id -> time it was last cut
 var time := 0.0
@@ -40,6 +43,14 @@ func v(id: String) -> Dictionary:
 ## and a spell that comes off cooldown waits for the cloak to end, then fires.
 ## Shadow Blades and anything already running (Blade Storm, Dagger Rain,
 ## Nightfall, Toxic Cloud, Shadow Frenzy, daggers in flight) carry on.
+## Seconds left on a spell that is running with its cooldown still to come
+## (Night Cloak's cooldown starts once you reappear). 0 if none.
+func active_left(id: String) -> float:
+	if id == "cloak":
+		return maxf(cloak_left, 0.0)
+	return 0.0
+
+
 func can_attack() -> bool:
 	return not player.cloaked or (has("cloak") and int(v("cloak")["attack"]) > 0)
 
@@ -106,11 +117,14 @@ func _ultimate(delta: float) -> void:
 	if def["range"] == "light":
 		if targets_in_light().is_empty():
 			timers["ult"] = 0.2
+			cd_full["ult"] = 0.0  # just waiting for a target: no cooldown shadow
 			return
 	elif main.query_enemies(player.position, 350.0).is_empty():
 		timers["ult"] = 0.2
+		cd_full["ult"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
 	timers["ult"] = maxf(3.0, float(s["cooldown"]))
+	cd_full["ult"] = timers["ult"]
 	main.hud.toast(def["name"] + "!")
 	match id:
 		"blade_storm":
@@ -224,8 +238,10 @@ func _daggers(delta: float) -> void:
 	var targets := targets_in_light()
 	if targets.is_empty():
 		timers["dagger"] = 0.1
+		cd_full["dagger"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
 	timers["dagger"] = maxf(0.15, float(s["cooldown"]))
+	cd_full["dagger"] = timers["dagger"]
 	var reach := player.light_reach()
 	var n := int(s["count"])
 	for i in n:
@@ -266,8 +282,10 @@ func _backstab(delta: float) -> void:
 	var list := targets_in_light()
 	if list.is_empty():
 		timers["backstab"] = 0.1
+		cd_full["backstab"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
 	timers["backstab"] = maxf(0.3, float(s["cooldown"]))
+	cd_full["backstab"] = timers["backstab"]
 	# Strongest first: bosses, then the highest max health
 	list.sort_custom(func(a, b):
 		var ab := 1 if a.kind == "horror" else 0
@@ -291,8 +309,10 @@ func _poison(delta: float) -> void:
 	var targets := targets_in_light()
 	if targets.is_empty():
 		timers["poison"] = 0.1
+		cd_full["poison"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
 	timers["poison"] = maxf(0.2, float(s["cooldown"]))
+	cd_full["poison"] = timers["poison"]
 	# Unpoisoned monsters first, so darts spread the poison around
 	targets.sort_custom(func(a, b): return (a.poison_t <= 0.0) and not (b.poison_t <= 0.0))
 	var reach := player.light_reach()
@@ -309,6 +329,7 @@ func _fan(delta: float) -> void:
 		return
 	var s := v("fan")
 	timers["fan"] = maxf(0.4, float(s["cooldown"]))
+	cd_full["fan"] = timers["fan"]
 	var n := int(s["count"])
 	var off := randf() * TAU
 	for i in n:
@@ -322,6 +343,7 @@ func _step(delta: float) -> void:
 		return
 	var s := v("step")
 	timers["step"] = maxf(0.5, float(s["cooldown"]))
+	cd_full["step"] = timers["step"]
 	var from := player.position
 	var to := MapLayout.resolve(from + player.velocity.normalized() * float(s["distance"]), player.radius)
 	# Cut everything along the path
@@ -361,6 +383,7 @@ func on_player_hit() -> void:
 		return
 	var s := v("smoke")
 	timers["smoke"] = float(s["cooldown"])
+	cd_full["smoke"] = timers["smoke"]
 	var c := SmokeCloud.new()
 	c.main = main
 	c.radius = s["radius"]
@@ -378,6 +401,7 @@ func _cloak(delta: float) -> void:
 		if cloak_left <= 0.0:
 			player.cloaked = false
 			timers["cloak"] = float(s["cooldown"])
+			cd_full["cloak"] = timers["cloak"]
 		return
 	if _ready_timer("cloak", delta):
 		cloak_left = float(s["duration"])
@@ -392,6 +416,7 @@ func _nova(delta: float) -> void:
 		return
 	var s := v("nova")
 	timers["nova"] = float(s["cooldown"])
+	cd_full["nova"] = timers["nova"]
 	var r := float(s["radius"])
 	for e in main.query_enemies(player.position, r):
 		hit(e, s["damage"], (e.position - player.position).normalized() * 160.0, "")
@@ -408,8 +433,10 @@ func _bomb(delta: float) -> void:
 	var target: Enemy = main.random_enemy_near(player.position, 420.0)
 	if target == null:
 		timers["bomb"] = 0.3
+		cd_full["bomb"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
 	timers["bomb"] = float(s["cooldown"])
+	cd_full["bomb"] = timers["bomb"]
 	var b := Firebomb.new()
 	b.main = main
 	b.start = player.position + Vector2(0, -30)

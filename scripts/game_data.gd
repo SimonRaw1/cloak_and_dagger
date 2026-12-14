@@ -17,8 +17,8 @@ const ULT_LEARN_LEVEL := 6
 const ULT_UPGRADE_LEVELS := [11, 16, 21, 25, 30]
 
 # Player
-## The Rogue's starting move speed. Wolves run at a share of this
-## (HOUND_SPEED_RATIO). Each class's own stats are in CLASSES.
+## Fallback move speed before a class is applied. Each class's own speed is
+## in CLASSES; wolves run at a share of it (HOUND_SPEED_RATIO).
 const PLAYER_BASE_SPEED := 165.0
 ## Starting pickup range: 10% shorter than the starting torch light's radius.
 const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
@@ -40,25 +40,25 @@ const HOUND_SPEED_RATIO := 0.98
 ##   mix: percent of those mobs that are each monster (should add up to 100).
 ##        The mix is exact, not random: 60/40 means 6 of every 10, spread evenly.
 const SPAWN_WINDOWS := [
-	{"from": 0, "to": 45, "mobs": 1, "every": 1.2, "mix": {"crawler": 100}},
-	{"from": 45, "to": 60, "mobs": 1, "every": 0.75, "mix": {"crawler": 60, "hound": 40}},
-	{"from": 60, "to": 120, "mobs": 2, "every": 1.0, "mix": {"crawler": 60, "hound": 40}},
-	{"from": 120, "to": 180, "mobs": 3, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 180, "to": 240, "mobs": 4, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 240, "to": 300, "mobs": 5, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 300, "to": 360, "mobs": 6, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 360, "to": 420, "mobs": 7, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 420, "to": 480, "mobs": 8, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 480, "to": 540, "mobs": 9, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 540, "to": -1, "mobs": 10, "every": 1.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 0, "to": 45, "mobs": 2, "every": 2.5, "mix": {"crawler": 100}},
+	{"from": 45, "to": 60, "mobs": 2, "every": 2.0, "mix": {"crawler": 60, "hound": 40}},
+	{"from": 60, "to": 120, "mobs": 7, "every": 5.0, "mix": {"crawler": 60, "hound": 40}},
+	{"from": 120, "to": 180, "mobs": 5, "every": 3.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
+	{"from": 180, "to": 240, "mobs": 12, "every": 5.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
+	{"from": 240, "to": 300, "mobs": 12, "every": 4.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
+	{"from": 300, "to": 360, "mobs": 7, "every": 4.0, "mix": {"crawler": 30, "hound": 35, "brute": 35}},
+	{"from": 360, "to": 420, "mobs": 14, "every": 4.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
+	{"from": 420, "to": 480, "mobs": 14, "every": 3.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 480, "to": 540, "mobs": 20, "every": 3.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 540, "to": -1, "mobs": 20, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 ]
 ## Timed spawns: groups that arrive all at once at set times.
 ##   at: first time (seconds); every: repeat gap (0 = once);
 ##   mobs: how many of each monster; grow: extra per repeat; toast: message shown.
 const SPAWN_EVENTS := [
-	{"name": "Bug swarm", "at": 90.0, "every": 60.0, "mobs": {"crawler": 14}, "grow": {"crawler": 3},
+	{"name": "Bug swarm", "at": 90.0, "every": 60.0, "mobs": {"crawler": 14}, "grow": {"crawler": 4},
 		"toast": "Something skitters in the dark... a swarm!"},
-	{"name": "Wolf pack", "at": 210.0, "every": 60.0, "mobs": {"hound": 6}, "grow": {"hound": 1}, "toast": ""},
+	{"name": "Wolf pack", "at": 180.0, "every": 60.0, "mobs": {"hound": 6}, "grow": {"hound": 2}, "toast": ""},
 	{"name": "Night Horror", "at": 300.0, "every": 300.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},
 ]
@@ -98,7 +98,7 @@ const CLASSES := {
 		"desc": "Blades, poison and shadows. Strikes fast and slips away.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters)
-		"stats": {"speed": PLAYER_BASE_SPEED, "hp": 100.0, "regen": 0.0, "armour": 0.0},
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0},
 		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
@@ -108,7 +108,7 @@ const CLASSES := {
 		"desc": "Fire that burns monsters and lights the dark.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters)
-		"stats": {"speed": PLAYER_BASE_SPEED, "hp": 100.0, "regen": 0.0, "armour": 0.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
@@ -116,7 +116,7 @@ const CLASSES := {
 		"desc": "Traps, beasts and living off the land.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters)
-		"stats": {"speed": PLAYER_BASE_SPEED, "hp": 100.0, "regen": 0.0, "armour": 0.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0},
 		"spells": [],
 	},
 }

@@ -43,8 +43,8 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
   - **Bugs** (crawlers) die to 1 Thrown Dagger and **wolves** (hounds) to 2 at the start. Every full minute, all monsters get 25% more health.
   - **Wolves** always run at 98% of your starting speed, so you can just outrun them. Crowds of monsters can't push them any faster.
 - **Spawning is a fixed schedule**, the same every run however fast you kill:
-  - **Steady spawns** follow a table of time windows (`SPAWN_WINDOWS`): each window says how many mobs spawn together, how often, and what percent of them are each monster. It starts at 1 Bug every 1.2 seconds and builds to 10 mobs a second from 9:00. The mix is exact, not random (60/40 means 6 of every 10, spread evenly). The Spawning tab of the design sheet holds the same table.
-  - **Timed spawns** arrive all at once at set times: a Bug swarm from 1:30, a Wolf pack from 3:30 (both every minute, growing each time), and a Night Horror every 5 minutes. Add new ones to `SPAWN_EVENTS` in `game_data.gd`.
+  - **Steady spawns** follow a table of time windows (`SPAWN_WINDOWS`): each window says how many mobs spawn together, how often, and what percent of them are each monster. It starts at 2 Bugs every 2.5 seconds and builds to 20 mobs every 2 seconds from 9:00. The mix is exact, not random (60/40 means 6 of every 10, spread evenly). The Spawning tab of the design sheet holds the same table.
+  - **Timed spawns** arrive all at once at set times: a Bug swarm from 1:30, a Wolf pack from 3:00 (both every minute, growing each time), and a Night Horror every 5 minutes. Add new ones to `SPAWN_EVENTS` in `game_data.gd`.
   - At most 350 monsters are alive at once. Anything past that waits and comes in as soon as there's room, so killing slowly means they pile up.
 - **Health orbs**: every monster has a 2% chance to drop one. It heals 10% of your max health.
 - **Pickup range** starts at 270 px, 10% shorter than your starting torch light. XP gems inside it fly to you.
@@ -52,7 +52,7 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 - **Items** come from **chests**. Twelve are hidden in the darkness at the start, at random spots at least 1200 px apart (two starting-torch diameters) and away from where you start, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
 - **The map** follows the design drawing in `docs/map_layout.png`. Thick forest surrounds it. Inside are areas nobody can cross, neither you nor monsters: groves of trees, piles of boulders and a big stone fountain. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
 - **Minimap** (bottom right): shows the shape of the land, the areas you can't cross, and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
-- **Class stats**: each class has its own movement speed, HP, health regen (while in light) and armour (% less damage from monster hits). All three start at 165 speed, 100 HP, no regen and no armour.
+- **Class stats**: each class has its own movement speed, HP, health regen (while in light) and armour (% less damage from monster hits). The Rogue has 170 speed, 100 HP, no regen and 5% armour; the two classes still to come are placeholders at 165 speed, 100 HP, no regen and no armour. Wolves run at 98% of your class's speed.
 - **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
 - **Levelling** is half as fast as it used to be: each level needs twice the XP (10 for level 2, 24 for level 3, and so on). The multiplier is `XP_LEVEL_MULT` in `game_data.gd`.
 
@@ -89,7 +89,7 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Poison Darts | Light | Poisons a monster for 6 seconds. Prefers monsters that aren't poisoned yet. |
 | Fan of Knives | Area | Throws 6 knives out all around you. |
 | Smoke Bomb | Area | When you're hit, drops smoke. Monsters in it lose you and run out of it. |
-| Night Cloak | — | Every 10 seconds you vanish for 1 second: your light goes out and monsters wander off. While hidden you don't start new attacks (unless you get the Legendary **Cloaked attack**), but nothing is wasted: Shadow Blades keep cutting, anything already running (Blade Storm, Dagger Rain, Nightfall, Toxic Cloud, Shadow Frenzy) carries on, and cooldowns keep counting down. A spell that's ready while you're hidden fires the moment the cloak ends. |
+| Night Cloak | — | Every 10 seconds you vanish for 1 second (its icon shows the seconds left, and its cooldown starts when you reappear): your light goes out and monsters wander off. While hidden you don't start new attacks (unless you get the Legendary **Cloaked attack**), but nothing is wasted: Shadow Blades keep cutting, anything already running (Blade Storm, Dagger Rain, Nightfall, Toxic Cloud, Shadow Frenzy) carries on, and cooldowns keep counting down. A spell that's ready while you're hidden fires the moment the cloak ends. |
 
 **Shadow Step** is cut for now. Its code is still there (`"step"` in `game_data.gd` and `_step()` in `skill_runner.gd`), so it can come back by adding `"step"` to the Rogue's spell list.
 

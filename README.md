@@ -205,4 +205,11 @@ art/                   Put your PNGs here (see above)
 
 Thrown Daggers play a stab sound once per cast, when the first dagger hits a monster (casting 2 or more daggers still plays it once). Its pitch varies a little each time.
 
-The sound comes from Epidemic Sound and is licensed to the project owner, so `sounds/dagger_hit.wav` is **not in this public repo** (see `.gitignore`). Without it the game runs silently. To add it on another computer, download "Kitchen Knife, Stab Body 07" from Epidemic Sound with the owner's account, save it as uncompressed 16-bit PCM WAV, and put it at `sounds/dagger_hit.wav`.
+Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
+
+Both sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
+
+| File | Epidemic Sound clip |
+|---|---|
+| `sounds/dagger_hit.wav` | Kitchen Knife, Stab Body 07 |
+| `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |

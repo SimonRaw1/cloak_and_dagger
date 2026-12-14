@@ -332,6 +332,7 @@ func _fan(delta: float) -> void:
 	timers["fan"] = maxf(0.4, float(s["cooldown"]))
 	cd_full["fan"] = timers["fan"]
 	var n := int(s["count"])
+	main.sfx.play("fan_knives")
 	var off := randf() * TAU
 	for i in n:
 		_throw(Vector2.from_angle(off + TAU * i / n), {"damage": s["damage"], "style": "knife", "tag": "blade",

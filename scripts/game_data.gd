@@ -66,10 +66,15 @@ const SPAWN_EVENTS := [
 ## Loudness of all sound effects, in decibels (0 = as recorded, -6 = about half).
 const SFX_VOLUME_DB := 0.0
 ## Each sound: its file, its own volume (dB) and how much its pitch varies
-## each time it plays (0.08 = up to 8% higher or lower).
+## each time it plays (0.08 = up to 8% higher or lower). Optional "copies"
+## plays it several times overlapping, each starting "gap" [min, max] seconds
+## after the one before.
 const SOUNDS := {
 	# Once per Thrown Daggers cast, when its first dagger hits a monster
 	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -4.0, "pitch_vary": 0.08},
+	# Each Fan of Knives cast: a quick flurry of blade sounds
+	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -6.0, "pitch_vary": 0.12,
+		"copies": 4, "gap": [0.03, 0.06]},
 }
 
 const HEALTH_ORB_CHANCE := 0.02     # chance per kill for a health orb

@@ -24,7 +24,7 @@ const TYPES := {
 	"brute": {"hp": 110.0, "speed": 100.0, "vary": 0.05, "dmg": 18.0, "r": 24.0, "xp": 10,
 		"orb": 0.05, "food": 0.02, "kit": 0.01, "item": 0.05, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
-	"horror": {"hp": 600.0, "hp_per_wave": 0.25, "speed": 125.0, "vary": 0.1, "dmg": 30.0, "r": 40.0, "xp": 60,
+	"horror": {"hp": 600.0, "hp_per_wave": 0.25, "speed": 125.0, "vary": 0.0, "dmg": 30.0, "r": 40.0, "xp": 60,
 		"orb": 1.0, "food": 1.0, "kit": 0.01, "item": 1.0, "h": 110.0,
 		"eye": Color(1.0, 0.3, 0.85), "eyes": [Vector2(-10, -78), Vector2(2, -84), Vector2(14, -78)], "eye_size": 3.4},
 }

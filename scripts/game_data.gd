@@ -117,8 +117,9 @@ const CLASSES := {
 		"name": "Rogue", "playable": true, "start": "dagger", "color": Color(0.62, 0.6, 0.75),
 		"desc": "Blades, poison and shadows. Strikes fast and slips away.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
-		# armour (percent less damage from monsters)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0},
+		# armour (percent less damage from monsters), crit_chance (percent of
+		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 0.0, "crit_damage": 150.0},
 		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
@@ -127,16 +128,18 @@ const CLASSES := {
 		"name": "Fire Lighter", "playable": false, "start": "nova", "color": Color(1.0, 0.55, 0.2),
 		"desc": "Fire that burns monsters and lights the dark.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
-		# armour (percent less damage from monsters)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0},
+		# armour (percent less damage from monsters), crit_chance (percent of
+		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
 		"name": "Survivalist", "playable": false, "start": "", "color": Color(0.5, 0.7, 0.4),
 		"desc": "Traps, beasts and living off the land.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
-		# armour (percent less damage from monsters)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0},
+		# armour (percent less damage from monsters), crit_chance (percent of
+		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0},
 		"spells": [],
 	},
 }
@@ -477,12 +480,12 @@ const ITEMS := {
 	"whetstone": {
 		"name": "Whetstone", "abbr": "WHT", "class": "rogue", "color": Color(0.6, 0.65, 0.7),
 		"desc": "Blade and dagger spells deal 10% more damage.",
-		"base": {"blade": 1.10, "dagger": 1.10, "crit": 0.0, "crit_dmg": 1.5, "pierce": 0},
+		"base": {"blade": 1.10, "dagger": 1.10, "crit": 0.0, "crit_dmg": 1.0, "pierce": 0},
 		"upgrades": [
 			{"id": "blade", "name": "Blade damage", "type": "pct", "stat": "blade", "lo": 4, "hi": 8},
 			{"id": "dagger", "name": "Dagger damage", "type": "pct", "stat": "dagger", "lo": 4, "hi": 8},
 			{"id": "crit", "name": "Crit chance", "type": "unlock", "stat": "crit", "unlock": 0.05, "op": "add", "lo": 1, "hi": 3,
-				"text": "Spells have a 5% chance to crit for 150% damage."},
+				"text": "Your spells gain 5% crit chance."},
 			{"id": "critdmg", "name": "Crit damage", "type": "pct", "stat": "crit_dmg", "lo": 10, "hi": 20},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 		],

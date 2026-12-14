@@ -125,7 +125,7 @@ const PLACED_FIRE_RADIUS := 220.0
 ## Seconds you stand still to build a fire from a kit (Flint and Steel shortens it).
 ## Moving cancels it and you keep the kit.
 const FIRE_PLACE_TIME := 1.5
-const WORLD_ITEM_COUNT := 12        # item chests lying in the dark at the start
+const WORLD_ITEM_COUNT := 16        # item chests lying in the dark at the start
 ## Chests are placed at random, at least this far from each other (and from
 ## where you start): 2 starting-torch diameters.
 const CHEST_MIN_SPACING := TORCH_BASE_RADIUS * 2.0 * 2.0

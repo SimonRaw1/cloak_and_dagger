@@ -1,7 +1,9 @@
 class_name Minimap
 extends Control
-## A small map in the corner. It only shows the land you can walk on and
-## where you are: no fires, items or monsters, so you still have to explore.
+## A small map in the corner. It shows the land you can walk on, where you
+## are, fires you built yourself while they burn, and chests you have seen in
+## any light until you pick them up. Campfires and monsters are never shown,
+## so you still have to explore.
 
 const SIZE := 170.0
 
@@ -45,6 +47,18 @@ func _draw() -> void:
 			draw_rect(Rect2(to_map.call(r.position), r.size * sc), col)
 		else:
 			draw_circle(to_map.call(o["center"]), o["radius"] * sc, Color(0.25, 0.3, 0.35))
+	# Fires you built, while they're lit
+	for f in main.fires:
+		if f.placed and f.is_lit():
+			var fp: Vector2 = to_map.call(f.position)
+			draw_circle(fp, 3.5, Color(0, 0, 0, 0.6))
+			draw_circle(fp, 2.5, Color(1.0, 0.5, 0.15))
+	# Chests you've seen and not picked up yet
+	for pk in main.pickups:
+		if is_instance_valid(pk) and pk.kind == "item" and pk.seen:
+			var cp: Vector2 = to_map.call(pk.position)
+			draw_rect(Rect2(cp - Vector2(3.5, 3.5), Vector2(7, 7)), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(cp - Vector2(2.5, 2.5), Vector2(5, 5)), Color(1.0, 0.82, 0.3))
 	# You: a dot with a small mark showing which way you face
 	var pos: Vector2 = to_map.call(p.position)
 	draw_circle(pos, 5.0, Color(0, 0, 0, 0.6))

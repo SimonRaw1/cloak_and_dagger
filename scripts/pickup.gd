@@ -7,6 +7,7 @@ var main: Node
 var kind := "gem"  # "gem", "kit", "meat", "orb" (health orb) or "item"
 var value := 1
 var attracted := false
+var seen := false  # chests: once lit by any light, shown on the minimap until picked up
 var speed := 0.0
 var twinkle: GlowEyes
 var t := 0.0
@@ -35,6 +36,8 @@ func _process(delta: float) -> void:
 	var dist := d.length()
 	if kind == "item":  # no magnet: you have to walk over it
 		t += delta
+		if not seen and main.is_point_lit(position):
+			seen = true
 		# Chest reveal (Polished Reflector / Lodestone Charm): close chests glint all the time
 		var revealed := p.chest_reveal > 0.0 and dist < p.chest_reveal
 		twinkle.visible = revealed or fmod(t, 2.4) < 0.35

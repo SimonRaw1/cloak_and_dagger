@@ -11,6 +11,15 @@ var def: Dictionary = {}
 var ult := false
 var empty := false
 var tip: Dictionary = {}   # {"title", "right", "lines": [[text, color], ...]}
+var cooldown := 0.0        # share of the cooldown still to go (1 = just cast)
+
+
+## Sets the cooldown shadow (1 = full shadow, 0 = ready). Redraws only on change.
+func set_cooldown(frac: float) -> void:
+	frac = clampf(frac, 0.0, 1.0)
+	if absf(frac - cooldown) > 0.002 or (frac == 0.0 and cooldown != 0.0):
+		cooldown = frac
+		queue_redraw()
 
 
 static func make(p_id: String, p_def: Dictionary, size_px: float, p_ult := false) -> SpellIcon:
@@ -148,15 +157,36 @@ func _draw() -> void:
 	var steps := 7
 	for i in steps:
 		var f := 1.0 - float(i) / steps
-		draw_circle(size * 0.5, s * 0.62 * f, Color(col.r, col.g, col.b, 0.09).darkened(0.2))
+		draw_circle(size * 0.5, s * 0.5 * f, Color(col.r, col.g, col.b, 0.09).darkened(0.2))
 	draw_set_transform(size * 0.5, 0.0, Vector2(s, s) / 100.0)
 	_glyph(col)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if cooldown > 0.0:
+		_draw_cooldown(r)
 	# Bevelled frame
 	var frame := GOLD if ult else Color(0.62, 0.6, 0.58)
 	draw_rect(r.grow(-1.5), frame, false, 3.0)
 	draw_rect(r.grow(-4.5), Color(0, 0, 0, 0.6), false, 1.5)
 	draw_line(Vector2(3, 3), Vector2(s - 3, 3), Color(1, 1, 1, 0.35), 1.5)
+
+
+## A shadow over the part of the cooldown still to go. It starts as a full
+## shadow and clears clockwise from 12 o'clock as the spell comes back.
+func _draw_cooldown(r: Rect2) -> void:
+	var c := r.get_center()
+	var reach := r.size.length()
+	var start := -PI / 2 + TAU * (1.0 - cooldown)
+	var pie := PackedVector2Array([c])
+	var steps := maxi(2, ceili(cooldown * 48.0))
+	for i in steps + 1:
+		pie.append(c + Vector2.from_angle(start + TAU * cooldown * i / steps) * reach)
+	var box := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	for poly in Geometry2D.intersect_polygons(pie, box):
+		draw_colored_polygon(poly, Color(0, 0, 0, 0.72))
+	# A bright edge where the shadow is clearing
+	var d := Vector2.from_angle(start)
+	var to_edge := minf(r.size.x * 0.5 / maxf(absf(d.x), 0.001), r.size.y * 0.5 / maxf(absf(d.y), 0.001))
+	draw_line(c, c + d * to_edge, Color(1, 0.9, 0.6, 0.55), 1.5)
 
 
 # Glyphs are drawn in a 100x100 box centred on (0,0).
@@ -224,7 +254,7 @@ func _glyph(col: Color) -> void:
 			_blade(Vector2(10, -16), -PI / 5, 34, steel)
 		"fan":
 			for i in 5:
-				_blade(Vector2(0, 30), -PI / 2 + (i - 2) * 0.38, 62, steel)
+				_blade(Vector2(0, 18), -PI / 2 + (i - 2) * 0.38, 56, steel)
 		"step":
 			draw_arc(Vector2.ZERO, 26, 0.5, 5.2, 30, col.lightened(0.3), 6.0)
 			_star(Vector2(22, -14), 12, col.lightened(0.5))

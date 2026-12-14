@@ -35,6 +35,7 @@ var pause_panel: Control
 var over_panel: Control
 var over_label: Label
 var pulse := 0.0
+var cd_icons := {}  # spell id ("ult" for the ultimate) -> its icon in the bottom-left bar
 
 
 func _ready() -> void:
@@ -159,6 +160,8 @@ func _process(delta: float) -> void:
 	var target_a := 0.18 + sin(pulse * 6.0) * 0.08 if p.in_darkness else 0.0
 	dark_overlay.color.a = lerpf(dark_overlay.color.a, target_a, delta * 6.0)
 
+	_update_cooldowns(p)
+
 	toast_t -= delta
 	toast_label.modulate.a = clampf(toast_t, 0.0, 1.0)
 	toast_label.visible = not levelup_panel.visible
@@ -189,6 +192,7 @@ func refresh_slots() -> void:
 	if p == null or skills_row == null:
 		return
 	_hide_tip()
+	cd_icons.clear()
 	for c in skills_row.get_children():
 		c.queue_free()
 	for c in items_row.get_children():
@@ -215,12 +219,31 @@ func refresh_slots() -> void:
 			items_row.add_child(_slot("", {}, {}, "item"))
 
 
+## Cooldown shadows on the spell icons: the share of each cooldown left.
+func _update_cooldowns(p: Player) -> void:
+	var runner: SkillRunner = p.skill_runner
+	if runner == null:
+		return
+	for key in cd_icons:
+		var ic: SpellIcon = cd_icons[key]
+		if not is_instance_valid(ic):
+			continue
+		var v: Dictionary = p.ult_state["v"] if key == "ult" else p.skills[key]["v"] if p.skills.has(key) else {}
+		var left := float(runner.timers.get(key, 0.0))
+		var full := float(v.get("cooldown", 0.0))
+		if key == "ult":
+			full = maxf(3.0, full)
+		ic.set_cooldown(left / maxf(full, left) if left > 0.0 and full > 0.0 else 0.0)
+
+
 ## A spell, ultimate or item slot: its icon, how many upgrade cards it has in
 ## the corner, and a tooltip when you point at it.
 func _slot(id: String, def: Dictionary, state: Dictionary, kind := "skill") -> Control:
 	var ic := SpellIcon.make(id, def, 42, kind == "ult")
 	if def.is_empty():
 		return ic
+	if kind != "item":
+		cd_icons["ult" if kind == "ult" else id] = ic
 	ic.set_tip(SpellIcon.tooltip_for(def, state, kind == "ult", kind == "item"))
 	ic.mouse_entered.connect(_show_tip.bind(ic))
 	ic.mouse_exited.connect(_hide_tip)

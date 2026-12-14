@@ -105,7 +105,10 @@ func _ready() -> void:
 	# Skill and item slots, bottom-left
 	var slots := VBoxContainer.new()
 	slots.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	slots.position = Vector2(16, -128)
+	slots.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	slots.offset_left = 16
+	slots.offset_bottom = -12
+	slots.add_theme_constant_override("separation", 3)
 	root.add_child(slots)
 	slots.add_child(_label(13, "SPELLS"))
 	skills_row = HBoxContainer.new()
@@ -185,6 +188,7 @@ func refresh_slots() -> void:
 	var p: Player = main.player
 	if p == null or skills_row == null:
 		return
+	_hide_tip()
 	for c in skills_row.get_children():
 		c.queue_free()
 	for c in items_row.get_children():
@@ -192,41 +196,47 @@ func refresh_slots() -> void:
 	var ids := p.skills.keys()
 	for i in GameData.MAX_SKILL_SLOTS:
 		if i < ids.size():
-			skills_row.add_child(_slot(GameData.SKILLS[ids[i]], p.skills[ids[i]]["cards"]))
+			skills_row.add_child(_slot(ids[i], GameData.SKILLS[ids[i]], p.skills[ids[i]]))
 		else:
-			skills_row.add_child(_slot({}, 0))
+			skills_row.add_child(_slot("", {}, {}))
 	# The 5th slot: the Ultimate, edged in gold
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(8, 0)
 	skills_row.add_child(gap)
 	if p.ultimate != "":
-		skills_row.add_child(_slot(GameData.ULTIMATES[p.ultimate], p.ult_state["cards"], true))
+		skills_row.add_child(_slot(p.ultimate, GameData.ULTIMATES[p.ultimate], p.ult_state, "ult"))
 	else:
-		skills_row.add_child(_slot({"abbr": "ULT", "color": Color(0.5, 0.42, 0.2)}, 0, true))
+		skills_row.add_child(_slot("", {}, {}, "ult"))
 	ids = p.items.keys()
 	for i in GameData.MAX_ITEM_SLOTS:
 		if i < ids.size():
-			items_row.add_child(_slot(GameData.ITEMS[ids[i]], p.items[ids[i]]["cards"]))
+			items_row.add_child(_slot(ids[i], GameData.ITEMS[ids[i]], p.items[ids[i]], "item"))
 		else:
-			items_row.add_child(_slot({}, 0))
+			items_row.add_child(_slot("", {}, {}, "item"))
 
 
-## A spell or item slot: its short name and how many upgrade cards it has.
-func _slot(def: Dictionary, cards: int, ult := false) -> Control:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(48, 40)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0.45)
-	sb.border_color = Color(0.95, 0.7, 0.1) if ult else def.get("color", Color(0.3, 0.3, 0.3))
-	sb.set_border_width_all(3 if ult else 2)
-	sb.set_corner_radius_all(3)
-	panel.add_theme_stylebox_override("panel", sb)
-	var l := _label(12, "" if def.is_empty() else "%s\n%s" % [def["abbr"], ("+%d" % cards) if cards > 0 else ""])
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_color", def.get("color", Color.WHITE))
-	panel.add_child(l)
-	return panel
+## A spell, ultimate or item slot: its icon, how many upgrade cards it has in
+## the corner, and a tooltip when you point at it.
+func _slot(id: String, def: Dictionary, state: Dictionary, kind := "skill") -> Control:
+	var ic := SpellIcon.make(id, def, 42, kind == "ult")
+	if def.is_empty():
+		return ic
+	ic.set_tip(SpellIcon.tooltip_for(def, state, kind == "ult", kind == "item"))
+	ic.mouse_entered.connect(_show_tip.bind(ic))
+	ic.mouse_exited.connect(_hide_tip)
+	var cards: int = state.get("cards", 0)
+	if cards > 0:
+		var l := _label(12, "+%d" % cards)
+		l.add_theme_color_override("font_color", Color(0.55, 1.0, 0.55))
+		l.add_theme_constant_override("outline_size", 4)
+		l.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		l.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		l.offset_right = -3
+		l.offset_bottom = 1
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.add_child(l)
+	return ic
 
 
 # ------------------------------------------------------------- level up --
@@ -654,7 +664,7 @@ func _show_tip(ic: SpellIcon) -> void:
 		return
 	tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tip_panel.z_index = 10
-	levelup_panel.add_child(tip_panel)
+	(levelup_panel if levelup_panel.visible else levelup_panel.get_parent()).add_child(tip_panel)
 	tip_panel.reset_size()
 	var at := ic.global_position + Vector2(ic.size.x * 0.5 - tip_panel.size.x * 0.5, -tip_panel.size.y - 12)
 	var vp := get_viewport().get_visible_rect().size

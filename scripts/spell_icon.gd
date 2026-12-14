@@ -84,15 +84,18 @@ func make_tooltip() -> Control:
 
 
 ## Tooltip contents for a spell or ultimate the player has.
-static func tooltip_for(p_def: Dictionary, state: Dictionary, is_ult: bool) -> Dictionary:
+static func tooltip_for(p_def: Dictionary, state: Dictionary, is_ult: bool, is_item := false) -> Dictionary:
 	var lines := []
 	var v: Dictionary = state["v"]
-	var reach := "Reaches past your light" if p_def.get("range", "") == "area" else "Only in your light"
-	lines.append([reach, Color(0.9, 0.9, 0.9)])
-	var cd := ""
-	if v.has("cooldown"):
-		cd = "%.1f sec cooldown" % float(v["cooldown"])
-	lines.append(["Ultimate - automatic" if is_ult else "Automatic", Color(0.9, 0.9, 0.9), cd])
+	if is_item:
+		lines.append(["Item - always active", Color(0.9, 0.9, 0.9)])
+	else:
+		var reach := "Reaches past your light" if p_def.get("range", "") == "area" else "Only in your light"
+		lines.append([reach, Color(0.9, 0.9, 0.9)])
+		var cd := ""
+		if v.has("cooldown"):
+			cd = "%.1f sec cooldown" % float(v["cooldown"])
+		lines.append(["Ultimate - automatic" if is_ult else "Automatic", Color(0.9, 0.9, 0.9), cd])
 	lines.append([p_def["desc"], Color(1.0, 0.82, 0.3)])
 	var bonus := []
 	var base: Dictionary = p_def["base"]
@@ -109,6 +112,8 @@ static func tooltip_for(p_def: Dictionary, state: Dictionary, is_ult: bool) -> D
 			bonus.append(str(a.get("name", k)))
 		elif typeof(base[k]) == TYPE_INT:
 			bonus.append("+%d %s" % [int(now - b), nm])
+		elif a.get("op", "mul") == "add":
+			bonus.append("+%d%% %s" % [roundi((now - b) * 100.0), nm])
 		elif b != 0.0 and a.get("op", "mul") == "less":
 			# Shown as on the cards: cooldown "-8%", attack speed "+8%"
 			bonus.append("%s%d%% %s" % [a.get("sign", "-"), roundi((1.0 - now / b) * 100.0), nm])

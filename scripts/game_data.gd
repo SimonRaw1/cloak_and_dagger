@@ -75,6 +75,8 @@ const SOUNDS := {
 	# Each Fan of Knives cast: a quick flurry of blade sounds
 	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -6.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},
+	# Night Cloak: when you vanish and again when you reappear
+	"cloak_whoosh": {"file": "res://sounds/cloak_whoosh.wav", "volume_db": 2.0, "pitch_vary": 0.06},
 }
 
 const HEALTH_ORB_CHANCE := 0.02     # chance per kill for a health orb

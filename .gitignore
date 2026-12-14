@@ -7,3 +7,4 @@
 # in the public repo. The game skips any sound whose file is missing.
 sounds/dagger_hit.wav
 sounds/fan_knives.wav
+sounds/cloak_whoosh.wav

@@ -39,17 +39,17 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
   - Its light keeps the darkness from hurting you, but it **doesn't stop monsters**. You can't hide at a fire; you still have to fight.
   - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes.
 - **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
-- **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss appears every 5 minutes.
+- **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss first appears at 3:00, then every 3 minutes, one more each time.
   - **Bugs** (crawlers) die to 1 Thrown Dagger and **wolves** (hounds) to 2 at the start. Every full minute, all monsters get 25% more health.
   - **Wolves** always run at a fixed 162, slower than every class, so you can just outrun them. Crowds of monsters can't push them any faster.
 - **Spawning is a fixed schedule**, the same every run however fast you kill:
   - **Steady spawns** follow a table of time windows (`SPAWN_WINDOWS`): each window says how many mobs spawn together, how often, and what percent of them are each monster. It starts at 2 Bugs every 2.5 seconds and builds to 20 mobs every 2 seconds from 9:00. The mix is exact, not random (60/40 means 6 of every 10, spread evenly). The Spawning tab of the design sheet holds the same table.
-  - **Timed spawns** arrive all at once at set times: a Bug swarm from 1:30, a Wolf pack from 3:00 (both every minute, growing each time), and a Night Horror every 5 minutes. Add new ones to `SPAWN_EVENTS` in `game_data.gd`.
+  - **Timed spawns** arrive all at once at set times: a Bug swarm from 1:00, a Wolf pack from 2:30 (both every minute, growing each time), and Night Horrors from 3:00, every 3 minutes, one more each time. Add new ones to `SPAWN_EVENTS` in `game_data.gd`.
   - At most 350 monsters are alive at once. Anything past that waits and comes in as soon as there's room, so killing slowly means they pile up.
-- **Health orbs**: every monster has a 2% chance to drop one. It heals 10% of your max health.
+- **Drops** are set per monster (`TYPES` in `enemy.gd`): Bugs 2% health orb, 1% food, 1% fire kit; Wolves 4% orb, 1.5% food, 1% kit, 1% item chest; Brutes 5% orb, 2% food, 1% kit, 10% chest; the Night Horror always drops an orb, food and a chest. A health orb heals 10% of your max health.
 - **Pickup range** starts at 270 px, 10% shorter than your starting torch light. XP gems inside it fly to you.
 - **Level-up**: you get 3 cards from your class's spells: a new spell while you still have a free spell slot, or an **upgrade card** for a spell you have (see below). Once all 4 slots are full, you only get upgrade cards. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 choices for a new random set. You get 3 rerolls per run, shared between spell and item choices (press R or click).
-- **Items** come from **chests**. Twelve are hidden in the darkness at the start, at random spots at least 1200 px apart (two starting-torch diameters) and away from where you start, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
+- **Items** come from **chests**. Twelve are hidden in the darkness at the start, at random spots at least 1200 px apart (two starting-torch diameters) and away from where you start, and monsters can drop more (every Night Horror, 10% of Brutes, 1% of Wolves). Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
 - **The map** follows the design drawing in `docs/map_layout.png`. Thick forest surrounds it. Inside are areas nobody can cross, neither you nor monsters: groves of trees, piles of boulders and a big stone fountain. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
 - **Minimap** (bottom right): shows the shape of the land, the areas you can't cross, and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
 - **Class stats**: each class has its own movement speed, HP, health regen (while in light) and armour (% less damage from monster hits). The Rogue has 170 speed, 100 HP, no regen and 5% armour; the two classes still to come are placeholders at 165 speed, 100 HP, no regen and no armour. Wolves run at a fixed 162, so keep every class faster than that.
@@ -163,7 +163,7 @@ Tips:
 | Monster stats | `scripts/enemy.gd`, in `TYPES` |
 | Wolf speed, wolf spawn rate, health growth per minute, health orb chance, pickup range | `scripts/game_data.gd`, at the top |
 | Spawn rate per time window, monster mix, and timed spawns (swarms, packs, bosses) | `SPAWN_WINDOWS` and `SPAWN_EVENTS` in `scripts/game_data.gd` |
-| Drops | `scripts/main.gd`, in `on_enemy_killed()` |
+| Drop chances and XP per monster | `TYPES` in `scripts/enemy.gd` |
 | The map's shape and its blocked areas | `scripts/map_layout.gd` (points traced from `docs/map_layout.png`) |
 | Number of chests at the start, and how far apart | `WORLD_ITEM_COUNT` and `CHEST_MIN_SPACING` in `scripts/game_data.gd` |
 | Screen layout and cards | `scripts/hud.gd` |

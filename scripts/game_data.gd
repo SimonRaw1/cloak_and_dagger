@@ -40,15 +40,15 @@ const HOUND_SPEED := 162.0
 ##   mix: percent of those mobs that are each monster (should add up to 100).
 ##        The mix is exact, not random: 60/40 means 6 of every 10, spread evenly.
 const SPAWN_WINDOWS := [
-	{"from": 0, "to": 45, "mobs": 2, "every": 2.5, "mix": {"crawler": 100}},
-	{"from": 45, "to": 60, "mobs": 2, "every": 2.0, "mix": {"crawler": 60, "hound": 40}},
-	{"from": 60, "to": 120, "mobs": 7, "every": 5.0, "mix": {"crawler": 60, "hound": 40}},
+	{"from": 0, "to": 30, "mobs": 3, "every": 2.5, "mix": {"crawler": 100}},
+	{"from": 30, "to": 60, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
+	{"from": 60, "to": 120, "mobs": 6, "every": 4.0, "mix": {"crawler": 65, "hound": 35}},
 	{"from": 120, "to": 180, "mobs": 5, "every": 3.0, "mix": {"crawler": 58, "hound": 27, "brute": 15}},
-	{"from": 180, "to": 240, "mobs": 12, "every": 5.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
-	{"from": 240, "to": 300, "mobs": 12, "every": 4.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
-	{"from": 300, "to": 360, "mobs": 7, "every": 4.0, "mix": {"crawler": 30, "hound": 35, "brute": 35}},
-	{"from": 360, "to": 420, "mobs": 14, "every": 4.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
-	{"from": 420, "to": 480, "mobs": 14, "every": 3.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 180, "to": 240, "mobs": 5, "every": 4.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 240, "to": 300, "mobs": 12, "every": 4.0, "mix": {"crawler": 45, "hound": 30, "brute": 25}},
+	{"from": 300, "to": 360, "mobs": 13, "every": 4.0, "mix": {"crawler": 40, "hound": 25, "brute": 35}},
+	{"from": 360, "to": 420, "mobs": 12, "every": 3.0, "mix": {"crawler": 50, "hound": 40, "brute": 10}},
+	{"from": 420, "to": 480, "mobs": 15, "every": 3.0, "mix": {"crawler": 40, "hound": 25, "brute": 35}},
 	{"from": 480, "to": 540, "mobs": 20, "every": 3.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 540, "to": -1, "mobs": 20, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 ]
@@ -56,10 +56,10 @@ const SPAWN_WINDOWS := [
 ##   at: first time (seconds); every: repeat gap (0 = once);
 ##   mobs: how many of each monster; grow: extra per repeat; toast: message shown.
 const SPAWN_EVENTS := [
-	{"name": "Bug swarm", "at": 90.0, "every": 60.0, "mobs": {"crawler": 14}, "grow": {"crawler": 4},
+	{"name": "Bug swarm", "at": 60.0, "every": 60.0, "mobs": {"crawler": 12}, "grow": {"crawler": 4},
 		"toast": "Something skitters in the dark... a swarm!"},
-	{"name": "Wolf pack", "at": 180.0, "every": 60.0, "mobs": {"hound": 6}, "grow": {"hound": 2}, "toast": ""},
-	{"name": "Night Horror", "at": 300.0, "every": 300.0, "mobs": {"horror": 1}, "grow": {},
+	{"name": "Wolf pack", "at": 150.0, "every": 60.0, "mobs": {"hound": 5}, "grow": {"hound": 2}, "toast": ""},
+	{"name": "Night Horror", "at": 180.0, "every": 180.0, "mobs": {"horror": 1}, "grow": {"horror": 1},
 		"toast": "A Night Horror has woken."},
 ]
 # Sound
@@ -79,7 +79,6 @@ const SOUNDS := {
 	"cloak_whoosh": {"file": "res://sounds/cloak_whoosh.wav", "volume_db": 2.0, "pitch_vary": 0.06},
 }
 
-const HEALTH_ORB_CHANCE := 0.02     # chance per kill for a health orb
 const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
 
 # Torch
@@ -103,8 +102,8 @@ const WORLD_ITEM_COUNT := 12        # item chests lying in the dark at the start
 ## Chests are placed at random, at least this far from each other (and from
 ## where you start): 2 starting-torch diameters.
 const CHEST_MIN_SPACING := TORCH_BASE_RADIUS * 2.0 * 2.0
-const FIRE_KIT_DROP_CHANCE := 0.01  # chance per monster killed (the only way to get fire kits)
-const FOOD_DROP_CHANCE := 0.012
+## Drop chances (health orbs, food, fire kits, item chests) are per monster:
+## see Enemy.TYPES in enemy.gd.
 
 # The class picked on the menu. Kept between runs so "Try again" keeps it.
 static var selected_class := "rogue"

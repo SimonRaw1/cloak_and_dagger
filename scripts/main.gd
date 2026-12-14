@@ -285,14 +285,15 @@ func on_enemy_killed(e: Enemy) -> void:
 	_drop("gem", e.xp_value, e.position)
 	if player.kill_fuel > 0.0:  # Whale Oil Flask
 		player.torch_fuel = minf(player.torch_max_fuel, player.torch_fuel + player.kill_fuel)
-	# Fire kits come from here: every kill has a 1% chance to drop one
-	if rng.randf() < GameData.FIRE_KIT_DROP_CHANCE * player.kit_chance_mult:
+	# Drop chances are per monster (Enemy.TYPES). Kills are the only way to get fire kits.
+	var d: Dictionary = Enemy.TYPES[e.kind]
+	if rng.randf() < d["kit"] * player.kit_chance_mult:
 		_drop("kit", 1, e.position + Vector2(10, 0))
-	if e.kind == "horror" or rng.randf() < GameData.FOOD_DROP_CHANCE * player.food_drop_mult:
+	if rng.randf() < d["food"] * player.food_drop_mult:
 		_drop("meat", 1, e.position + Vector2(-10, 0))
-	if rng.randf() < GameData.HEALTH_ORB_CHANCE:
+	if rng.randf() < d["orb"]:
 		_drop("orb", 1, e.position + Vector2(0, -12))
-	if e.kind == "horror":  # every boss drops an item
+	if rng.randf() < d["item"]:
 		_drop("item", 1, e.position + Vector2(0, 16))
 
 

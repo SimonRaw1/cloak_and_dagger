@@ -204,6 +204,7 @@ func _ult_running(delta: float, s: Dictionary) -> void:
 		if storm_tick <= 0.0:
 			storm_tick = 0.15
 			storm_angle += 0.35
+			main.sfx.play("blade_storm")
 			var n := int(s["count"])
 			for i in n:
 				_throw(Vector2.from_angle(storm_angle + TAU * i / n), {"damage": s["damage"], "style": "knife",

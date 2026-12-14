@@ -218,6 +218,8 @@ Near a lit campfire you hear a quiet crackle that loops. It is loudest within 90
 
 Your torch makes a very quiet flame sound all the time. It gets quieter as the fuel runs down and stops when the torch goes out.
 
+Blade Storm uses the same blade sound, quieter, on every volley (every 0.15 seconds) plus an overlapping copy, so it sounds like each blade flying out. It keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
+
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
 Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.

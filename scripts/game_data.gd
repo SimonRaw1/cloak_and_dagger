@@ -90,6 +90,11 @@ const SOUNDS := {
 	# Each Fan of Knives cast: a quick flurry of blade sounds
 	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -6.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},
+	# Blade Storm: the Fan of Knives sound on every volley (every 0.15 s), plus
+	# an overlapping copy, so it sounds like each blade flying out. It keeps at
+	# most 4 going, restarting its own oldest one rather than cutting others.
+	"blade_storm": {"file": "res://sounds/fan_knives.wav", "volume_db": -12.0, "pitch_vary": 0.15,
+		"copies": 2, "gap": [0.03, 0.07], "max_voices": 4, "steal_own": true},
 	# Night Cloak: an airy whoosh when you vanish...
 	"cloak_whoosh": {"file": "res://sounds/cloak_whoosh.wav", "volume_db": 2.0, "pitch_vary": 0.06},
 	# ...and a rustle of cloth when you reappear

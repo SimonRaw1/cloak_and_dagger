@@ -47,7 +47,7 @@ func play(id: String) -> void:
 		for pl in _players:
 			if pl.playing and pl.stream == _streams[id]:
 				n += 1
-		if n >= int(def["max_voices"]):
+		if n >= int(def["max_voices"]) and not def.get("steal_own", false):
 			return
 	_last[id] = now
 	var copies: int = def.get("copies", 1)
@@ -140,17 +140,28 @@ func _play_one(id: String) -> void:
 	started[id] = int(started.get(id, 0)) + 1
 	# Use a free voice; if all are busy, cut the oldest one
 	var p: AudioStreamPlayer = null
+	# "steal_own": once it has max_voices going, restart its own oldest one
+	if def.get("steal_own", false):
+		var mine := []
+		for pl in _players:
+			if pl.playing and pl.stream == _streams[id]:
+				mine.append(pl)
+		if mine.size() >= int(def.get("max_voices", VOICES)):
+			mine.sort_custom(func(x, y): return int(x.get_meta("t", 0)) < int(y.get_meta("t", 0)))
+			p = mine[0]
 	for i in VOICES:
+		if p != null:
+			break
 		var cand := _players[(_next + i) % VOICES]
 		if not cand.playing:
 			p = cand
-			break
 	if p == null:
 		if def.has("max_voices"):
 			return  # a frequent sound never cuts off another one
 		p = _players[_next]
 	_next = (_players.find(p) + 1) % VOICES
 	p.stream = _streams[id]
+	p.set_meta("t", Time.get_ticks_msec())
 	p.volume_db = float(def.get("volume_db", 0.0)) + GameData.SFX_VOLUME_DB
 	var vary: float = def.get("pitch_vary", 0.0)
 	p.pitch_scale = randf_range(1.0 - vary, 1.0 + vary)

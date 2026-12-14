@@ -80,7 +80,7 @@ const SOUNDS := {
 		"min_gap": 0.08, "max_voices": 2},
 	# Smoke Bomb: a burst, then a long hiss whose fade-out is fitted to end
 	# exactly when the smoke does. "head": seconds of burst before the hiss.
-	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -5.0, "pitch_vary": 0.04, "head": 0.75},
+	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -7.0, "pitch_vary": 0.04, "head": 0.75},
 	# Campfires: a quiet crackle that loops and gets louder the closer you are
 	# to a lit fire (full volume within "near" px, silent past "far" px).
 	"fire_crackle": {"file": "res://sounds/fire_crackle.wav", "volume_db": -8.0, "loop": true, "near": 90.0, "far": 320.0},
@@ -213,7 +213,7 @@ const SKILLS := {
 	},
 	"orbit": {
 		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
-		"desc": "Two shadow blades circle you, cutting anything they touch.",
+		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
 		"base": {"damage": 15.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},

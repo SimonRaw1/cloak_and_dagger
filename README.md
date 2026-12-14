@@ -85,7 +85,7 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Spell | Range | What it does |
 |---|---|---|
 | Thrown Daggers | Light | Throws a dagger at the nearest monster in your light. You start with this. |
-| Shadow Blades | Area | Two shadow blades circle you, cutting anything they touch. |
+| Shadow Blades | Area | Two shadow blades circle you, cutting anything between you and their tips, even monsters right on top of you. Their reach is fixed at 82 px: more blades, items and area upgrades never make the circle bigger. |
 | Backstab | Light | Stabs the strongest monster in your light for heavy damage: bosses first, then the highest max health. |
 | Poison Darts | Light | Poisons a monster for 6 seconds. Prefers monsters that aren't poisoned yet. |
 | Fan of Knives | Area | Throws 6 knives out all around you. |

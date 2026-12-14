@@ -298,8 +298,16 @@ func _daggers(delta: float) -> void:
 			"tag": "dagger", "life": reach / 560.0 + 0.25, "cast_sound": sound})
 
 
+## Shadow Blades circle at a fixed distance that nothing changes (more blades,
+## items or upgrades). Each blade cuts along its whole length: anything
+## between you and the blade's tip is hit, even a monster right on top of you.
+const BLADE_RING := 70.0   # where the blades are drawn
+const BLADE_REACH := 82.0  # the blades' outer tips
+const BLADE_WIDTH := 6.0   # half the blade's width, for hits
+
+
 func orbit_radius() -> float:
-	return minf(70.0 + 6.0 * (int(v("orbit")["count"]) - 1), 120.0)
+	return BLADE_RING
 
 
 func _orbit(delta: float) -> void:
@@ -307,14 +315,23 @@ func _orbit(delta: float) -> void:
 	orbit_angle += delta * float(s["spin"])
 	# Shadow Blades keep cutting while you're cloaked
 	var n := int(s["count"])
+	var near: Array = main.query_enemies(player.position, BLADE_REACH + 40.0)
 	for i in n:
 		var a := orbit_angle + TAU * i / n
-		var p := player.position + Vector2(cos(a), sin(a)) * orbit_radius()
-		for e in main.query_enemies(p, 14.0):
+		var dir := Vector2(cos(a), sin(a))
+		var tip := player.position + dir * BLADE_REACH
+		for e in near:
+			if e.dead:
+				continue
+			var closest := Geometry2D.get_closest_point_to_segment(e.position, player.position, tip)
+			if closest.distance_to(e.position) > e.radius + BLADE_WIDTH:
+				continue
 			var id: int = e.get_instance_id()
 			if time - float(orbit_hits.get(id, -10.0)) > 0.45:
 				orbit_hits[id] = time
-				hit(e, s["damage"], Vector2(cos(a), sin(a)) * float(s["knockback"]), "blade")
+				var away: Vector2 = (e.position - player.position)
+				var kb_dir := away.normalized() if away.length() > 1.0 else dir
+				hit(e, s["damage"], kb_dir * float(s["knockback"]), "blade")
 				main.sfx.play("blade_hit")
 	if orbit_hits.size() > 600:
 		orbit_hits.clear()

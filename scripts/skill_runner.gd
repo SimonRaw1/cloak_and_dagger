@@ -16,6 +16,14 @@ var orbit_angle := 0.0
 var orbit_hits := {}  # enemy instance id -> time it was last cut
 var time := 0.0
 var cloak_left := 0.0
+var frenzy_left := 0.0   # Shadow Frenzy time left
+var storm_left := 0.0    # Blade Storm time left
+var storm_tick := 0.0
+var storm_angle := 0.0
+var night_left := 0.0    # Nightfall time left
+var night_tick := 0.0
+var rain_left := 0        # Dagger Rain daggers still to fall
+var rain_tick := 0.0
 
 
 func has(id: String) -> bool:
@@ -60,17 +68,133 @@ func targets_in_light() -> Array:
 
 func _process(delta: float) -> void:
 	time += delta
-	if has("dagger"): _daggers(delta)
-	if has("orbit"): _orbit(delta)
-	if has("backstab"): _backstab(delta)
-	if has("poison"): _poison(delta)
-	if has("fan"): _fan(delta)
-	if has("step"): _step(delta)
-	if has("smoke"): timers["smoke"] = maxf(0.0, float(timers.get("smoke", 0.0)) - delta)
-	if has("cloak"): _cloak(delta)
-	if has("nova"): _nova(delta)
-	if has("bomb"): _bomb(delta)
+	if player.ultimate != "":
+		_ultimate(delta)
+	# Shadow Frenzy: every other spell recharges faster
+	var sd := delta
+	if frenzy_left > 0.0:
+		sd *= float(player.ult_state["v"]["speed"])
+	if has("dagger"): _daggers(sd)
+	if has("orbit"): _orbit(sd)
+	if has("backstab"): _backstab(sd)
+	if has("poison"): _poison(sd)
+	if has("fan"): _fan(sd)
+	if has("step"): _step(sd)
+	if has("smoke"): timers["smoke"] = maxf(0.0, float(timers.get("smoke", 0.0)) - sd)
+	if has("cloak"): _cloak(sd)
+	if has("nova"): _nova(sd)
+	if has("bomb"): _bomb(sd)
 	queue_redraw()
+
+
+# ------------------------------------------------------------ ultimates --
+
+func _ultimate(delta: float) -> void:
+	var id := player.ultimate
+	var s: Dictionary = player.ult_state["v"]
+	_ult_running(delta, s)
+	if not can_attack() or not _ready_timer("ult", delta):
+		return
+	var def: Dictionary = GameData.ULTIMATES[id]
+	# Wait until there is something to use it on
+	if def["range"] == "light":
+		if targets_in_light().is_empty():
+			timers["ult"] = 0.2
+			return
+	elif main.query_enemies(player.position, 350.0).is_empty():
+		timers["ult"] = 0.2
+		return
+	timers["ult"] = maxf(3.0, float(s["cooldown"]))
+	main.hud.toast(def["name"] + "!")
+	match id:
+		"blade_storm":
+			storm_left = float(s["duration"])
+		"assassinate":
+			_assassinate(s)
+		"nightfall":
+			night_left = float(s["duration"])
+			var fx := UltFx.new()
+			fx.main = main
+			fx.runner = self
+			fx.mode = "night"
+			fx.duration = night_left
+			main.ground_fx.add_child(fx)
+		"toxic_cloud":
+			var c := UltFx.new()
+			c.main = main
+			c.runner = self
+			c.mode = "cloud"
+			c.damage = s["damage"]
+			c.radius = s["radius"]
+			c.duration = s["duration"]
+			c.position = player.position
+			main.ground_fx.add_child(c)
+		"dagger_rain":
+			rain_left = int(s["count"])
+		"frenzy":
+			frenzy_left = float(s["duration"])
+
+
+## Ultimates that last a while (storm, nightfall, rain, frenzy).
+func _ult_running(delta: float, s: Dictionary) -> void:
+	if storm_left > 0.0:
+		storm_left -= delta
+		storm_tick -= delta
+		if storm_tick <= 0.0:
+			storm_tick = 0.15
+			storm_angle += 0.35
+			var n := int(s["count"])
+			for i in n:
+				_throw(Vector2.from_angle(storm_angle + TAU * i / n), {"damage": s["damage"], "style": "knife",
+					"tag": "blade", "speed": 480.0, "life": 0.6, "pierce": int(s["pierce"]) + player.extra_pierce})
+	if night_left > 0.0:
+		night_left -= delta
+		night_tick -= delta
+		if night_tick <= 0.0:
+			night_tick = 0.25
+			for e in targets_in_light():
+				e.apply_slow(float(s["slow"]), 0.5)
+				hit(e, float(s["damage"]) * 0.25, Vector2.ZERO, "")
+	if rain_left > 0:
+		rain_tick -= delta
+		while rain_tick <= 0.0 and rain_left > 0:
+			rain_tick += 2.0 / maxf(1.0, float(s["count"]))
+			rain_left -= 1
+			var t: Enemy = main.random_enemy_near(player.position, float(s["radius"]))
+			if t == null:
+				continue
+			var fx := UltFx.new()
+			fx.main = main
+			fx.runner = self
+			fx.mode = "rain"
+			fx.damage = s["damage"]
+			fx.position = t.position
+			main.fx_layer.add_child(fx)
+	if frenzy_left > 0.0:
+		frenzy_left -= delta
+		player.frenzy_move = float(s["move"])
+		if frenzy_left <= 0.0:
+			player.frenzy_move = 1.0
+
+
+func _assassinate(s: Dictionary) -> void:
+	var list := targets_in_light()
+	list.sort_custom(func(a, b):
+		var ab := 1 if a.kind == "horror" else 0
+		var bb := 1 if b.kind == "horror" else 0
+		if ab != bb:
+			return ab > bb
+		return a.max_hp > b.max_hp)
+	for i in mini(int(s["count"]), list.size()):
+		var e: Enemy = list[i]
+		var fx := SlashFx.new()
+		fx.position = e.position + Vector2(0, -e.radius)
+		fx.flip = e.facing
+		main.fx_layer.add_child(fx)
+		hit(e, s["damage"], Vector2.ZERO, "dagger")
+		# Execute (Legendary): finish off weakened monsters, but not bosses
+		if int(s["execute"]) > 0 and is_instance_valid(e) and not e.dead and e.kind != "horror" and e.hp < e.max_hp * 0.25:
+			e.take_damage(e.hp + 1.0, Vector2.ZERO)
 
 
 # ------------------------------------------------------------ the spells --

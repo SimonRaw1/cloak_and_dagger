@@ -85,11 +85,14 @@ var dark_time := 0.0
 # Progress
 var xp := 0
 var level := 1
-var xp_to_next := 5
+var xp_to_next := int(5 * GameData.XP_LEVEL_MULT)
 var kills := 0
 var rerolls := 3  # level-up rerolls left this run
 var skills := {}  # spell id -> state (see Upgrades.new_state)
 var items := {}   # item id -> state
+var ultimate := ""  # ultimate id, once learned
+var ult_state := {}
+var frenzy_move := 1.0  # Shadow Frenzy move speed while it's active
 
 var skill_runner: SkillRunner
 var sprite: Sprite2D
@@ -205,6 +208,7 @@ func _process(delta: float) -> void:
 		spd *= 1.0 + hit_speed
 	if cloaked:
 		spd *= cloak_speed
+	spd *= frenzy_move
 	velocity = input * spd
 	position += velocity * delta
 	var w := GameData.WORLD_HALF
@@ -313,8 +317,8 @@ func add_xp(amount: int) -> void:
 	while xp >= xp_to_next:
 		xp -= xp_to_next
 		level += 1
-		xp_to_next = int(4 + level * 3 + pow(level, 1.3))
-		main.queue_level_up()
+		xp_to_next = int((4 + level * 3 + pow(level, 1.3)) * GameData.XP_LEVEL_MULT)
+		main.queue_level_up(level)
 
 
 # ---------------------------------------------------------------- drawing --

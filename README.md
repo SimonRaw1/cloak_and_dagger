@@ -45,7 +45,8 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 - **Level-up**: you get 3 cards from your class's spells: a new spell while you still have a free spell slot, or an **upgrade card** for a spell you have (see below). Once all 4 slots are full, you only get upgrade cards. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 choices for a new random set. You get 3 rerolls per run, shared between spell and item choices (press R or click).
 - **Items** come from **chests**. Six are hidden in the darkness at the start, spread as far apart from each other as possible, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
 - **Minimap** (bottom right): shows the land you can walk on and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
-- **Slots**: 4 spell slots and 6 item slots.
+- **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
+- **Levelling** is half as fast as it used to be: each level needs twice the XP (10 for level 2, 24 for level 3, and so on). The multiplier is `XP_LEVEL_MULT` in `game_data.gd`.
 
 ### Range: your light is your reach
 
@@ -83,6 +84,21 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Night Cloak | — | Every 10 seconds you vanish for 1 second: your light goes out and monsters wander off. You can't attack while hidden unless you get the Legendary **Cloaked attack**. |
 
 **Shadow Step** is cut for now. Its code is still there (`"step"` in `game_data.gd` and `_step()` in `skill_runner.gd`), so it can come back by adding `"step"` to the Rogue's spell list.
+
+### Rogue ultimates
+
+At **level 6** the level-up offers 3 of these 6 ultimates instead of spells. At **levels 11, 16, 21, 25 and 30** it offers 3 upgrade cards for your ultimate instead (same rarity rules as spells). Ultimates cast on their own when monsters are near; "Light" ones need a monster inside your light.
+
+| Ultimate | Range | What it does | Cooldown |
+|---|---|---|---|
+| Blade Storm | Area | For 4 seconds, knives fly out all around you without stopping. | 30 s |
+| Assassinate | Light | Strikes the 5 strongest monsters in your light for 60 damage each. Legendary **Execute**: monsters left under 25% health die. | 25 s |
+| Nightfall | Light | For 5 seconds, monsters in your light are slowed by 40% and take 10 damage a second. | 30 s |
+| Toxic Cloud | Area | A poison cloud around you for 6 seconds: 8 damage a second to monsters inside. | 28 s |
+| Dagger Rain | Area | Over 2 seconds, 20 daggers fall on monsters near you for 25 damage each. | 28 s |
+| Shadow Frenzy | — | For 6 seconds, all your other spells recharge twice as fast. | 35 s |
+
+The ultimate levels are `ULT_LEARN_LEVEL` and `ULT_UPGRADE_LEVELS` in `game_data.gd`; the ultimates themselves are in `ULTIMATES`.
 
 The Fire Lighter's **Ember Nova** and **Firebomb** are still in the code, waiting for that class to open up. The Survivalist has no spells yet.
 
@@ -127,7 +143,9 @@ Tips:
 | To change | Edit |
 |---|---|
 | Darkness level, torch length, fire counts, how much darkness hurts, how far direct attacks reach | `scripts/game_data.gd`, at the top |
-| Classes, and which spells each class has | `CLASSES` in `scripts/game_data.gd` |
+| Classes, and which spells and ultimates each class has | `CLASSES` in `scripts/game_data.gd` |
+| Ultimates, and the levels that offer them | `ULTIMATES`, `ULT_LEARN_LEVEL`, `ULT_UPGRADE_LEVELS` in `scripts/game_data.gd` |
+| How fast you level up | `XP_LEVEL_MULT` in `scripts/game_data.gd` |
 | Spell and item names, starting numbers and upgrade amounts | `SKILLS` and `ITEMS` in `scripts/game_data.gd` |
 | Rarity chances and multipliers | `RARITIES` and `PCT_MULT` in `scripts/game_data.gd` |
 | How rarities build a card | `scripts/upgrades.gd` |
@@ -157,6 +175,7 @@ scripts/
   pickup.gd            XP gems, fire kits, food, item chests
   dagger.gd            Thrown daggers, knives and poison darts
   slash_fx.gd, blade_trail.gd, smoke_cloud.gd          Rogue spell effects
+  ult_fx.gd            Dagger Rain, Toxic Cloud and Nightfall effects
   firebomb.gd, burn_patch.gd, nova_fx.gd               Fire Lighter spell effects
   glow_eyes.gd         Monster eyes that show up in the dark
   dark_tree.gd, ground_chunk.gd                       Scenery

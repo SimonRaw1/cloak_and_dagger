@@ -273,8 +273,15 @@ func _drop(kind: String, value: int, pos: Vector2) -> void:
 
 # -------------------------------------------------------------- level up --
 
-func queue_level_up() -> void:
-	_queue_choice("level")
+## Called for each new level. Level 6 offers ultimates; the ultimate
+## upgrade levels offer ultimate upgrade cards; the rest offer spells.
+func queue_level_up(lvl: int = 0) -> void:
+	if lvl == GameData.ULT_LEARN_LEVEL:
+		_queue_choice("ult:%d" % lvl)
+	elif lvl in GameData.ULT_UPGRADE_LEVELS:
+		_queue_choice("ultup:%d" % lvl)
+	else:
+		_queue_choice("level")
 
 
 ## Called when the player picks up an item on the ground.
@@ -301,6 +308,10 @@ func _show_next_choice() -> void:
 func _show_current_choice() -> void:
 	if current_choice == "item":
 		hud.show_level_up(_build_item_choices(), "You found an item - choose one")
+	elif current_choice.begins_with("ult:") and player.ultimate == "":
+		hud.show_level_up(_build_ult_choices(), "LEVEL %s - choose your ULTIMATE" % current_choice.get_slice(":", 1))
+	elif current_choice.begins_with("ultup:") and player.ultimate != "":
+		hud.show_level_up(_build_ult_upgrades(), "LEVEL %s - upgrade your ULTIMATE" % current_choice.get_slice(":", 1))
 	else:
 		hud.show_level_up(_build_choices(), "LEVEL UP - choose one")
 
@@ -356,6 +367,32 @@ func _build_choices() -> Array:
 	return out
 
 
+## 3 of your class's ultimates to learn.
+func _build_ult_choices() -> Array:
+	var ids: Array = GameData.CLASSES[GameData.selected_class].get("ultimates", []).duplicate()
+	ids.shuffle()
+	var out := []
+	for id in ids.slice(0, 3):
+		var def: Dictionary = GameData.ULTIMATES[id]
+		out.append({"type": "ultimate", "id": id, "new": true, "tag": "ULTIMATE", "title": def["name"],
+			"color": Color(0.95, 0.7, 0.1),
+			"text": def["desc"] + "\n\n" + ("Range: your light" if def["range"] == "light" else "Range: area (past your light)")})
+	return out
+
+
+## 3 upgrade cards for your ultimate.
+func _build_ult_upgrades() -> Array:
+	var def: Dictionary = GameData.ULTIMATES[player.ultimate]
+	var out := []
+	for i in 3:
+		var c := _upgrade_choice("ultimate", player.ultimate, def, player.ult_state)
+		if not c.is_empty():
+			out.append(c)
+	if out.is_empty():
+		out.append({"type": "heal", "id": "", "tag": "FOOD", "title": "Hot Meal", "text": "Restore 40 health."})
+	return out
+
+
 func _new_choice(type: String, id: String, def: Dictionary) -> Dictionary:
 	var text: String = def["desc"]
 	if type == "skill":
@@ -387,6 +424,13 @@ func choose(c: Dictionary) -> void:
 				for p in Upgrades.apply(player.items[c["id"]], c["card"]):
 					if p["attr"].get("grant", "") == "kits":
 						player.fire_kits += int(p["amount"])
+		"ultimate":
+			if c["new"]:
+				player.ultimate = c["id"]
+				player.ult_state = Upgrades.new_state(GameData.ULTIMATES[c["id"]])
+				player.skill_runner.timers["ult"] = 1.0
+			else:
+				Upgrades.apply(player.ult_state, c["card"])
 		"restoke":
 			player.torch_fuel = player.torch_max_fuel
 		"heal":

@@ -193,6 +193,14 @@ func refresh_slots() -> void:
 			skills_row.add_child(_slot(GameData.SKILLS[ids[i]], p.skills[ids[i]]["cards"]))
 		else:
 			skills_row.add_child(_slot({}, 0))
+	# The 5th slot: the Ultimate, edged in gold
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(8, 0)
+	skills_row.add_child(gap)
+	if p.ultimate != "":
+		skills_row.add_child(_slot(GameData.ULTIMATES[p.ultimate], p.ult_state["cards"], true))
+	else:
+		skills_row.add_child(_slot({"abbr": "ULT", "color": Color(0.5, 0.42, 0.2)}, 0, true))
 	ids = p.items.keys()
 	for i in GameData.MAX_ITEM_SLOTS:
 		if i < ids.size():
@@ -202,13 +210,13 @@ func refresh_slots() -> void:
 
 
 ## A spell or item slot: its short name and how many upgrade cards it has.
-func _slot(def: Dictionary, cards: int) -> Control:
+func _slot(def: Dictionary, cards: int, ult := false) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(48, 40)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0.45)
-	sb.border_color = def.get("color", Color(0.3, 0.3, 0.3))
-	sb.set_border_width_all(2)
+	sb.border_color = Color(0.95, 0.7, 0.1) if ult else def.get("color", Color(0.3, 0.3, 0.3))
+	sb.set_border_width_all(3 if ult else 2)
 	sb.set_corner_radius_all(3)
 	panel.add_theme_stylebox_override("panel", sb)
 	var l := _label(12, "" if def.is_empty() else "%s\n%s" % [def["abbr"], ("+%d" % cards) if cards > 0 else ""])

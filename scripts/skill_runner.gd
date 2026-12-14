@@ -7,7 +7,7 @@ extends Node2D
 ## Range: direct attacks (Thrown Daggers, Backstab, Poison Darts) only target
 ## monsters inside your torch light (player.light_reach()). A bigger light
 ## reaches further, and with no light they can't fire. Area spells (Shadow
-## Blades, Fan of Knives, Shadow Step, Smoke Bomb) reach past your light.
+## Blades, Fan of Knives, Smoke Bomb) reach past your light.
 
 var player: Player
 var main: Node

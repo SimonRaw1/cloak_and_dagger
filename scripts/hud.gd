@@ -8,7 +8,7 @@ const PAPER_HOVER := Color(0.93, 0.87, 0.72)
 const INK := Color(0.1, 0.08, 0.07)
 
 ## Shown on the pause screen and the menu.
-const RANGE_HELP := "RANGE:  Direct attacks (Thrown Daggers, Backstab, Poison Darts) only hit monsters inside your torch light.\nA bigger light reaches further. With your torch out, they can't attack at all.\nArea spells (Shadow Blades, Fan of Knives, Shadow Step, Smoke Bomb) reach past your light."
+const RANGE_HELP := "RANGE:  Direct attacks (Thrown Daggers, Backstab, Poison Darts) only hit monsters inside your torch light.\nA bigger light reaches further. With your torch out, they can't attack at all.\nArea spells (Shadow Blades, Fan of Knives, Smoke Bomb) reach past your light."
 
 var main: Node
 var hp_bar: ProgressBar

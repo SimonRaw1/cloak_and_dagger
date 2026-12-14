@@ -55,7 +55,8 @@ const CLASSES := {
 	"rogue": {
 		"name": "Rogue", "playable": true, "start": "dagger", "color": Color(0.62, 0.6, 0.75),
 		"desc": "Blades, poison and shadows. Strikes fast and slips away.",
-		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak"],
+		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
+		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
 	},
 	"firelighter": {
 		"name": "Fire Lighter", "playable": false, "start": "nova", "color": Color(1.0, 0.55, 0.2),
@@ -151,6 +152,7 @@ const SKILLS := {
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
 		],
 	},
+	# CUT for now (not in the Rogue's spell list). Kept so it can come back.
 	"step": {
 		"name": "Shadow Step", "abbr": "STP", "class": "rogue", "range": "area", "color": Color(0.4, 0.35, 0.6),
 		"desc": "Blink a short way in the direction you move, cutting monsters you pass through.",

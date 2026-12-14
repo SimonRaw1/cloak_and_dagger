@@ -50,7 +50,7 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 ### Range: your light is your reach
 
 - **Direct attacks** aim at one monster: **Thrown Daggers, Backstab and Poison Darts**. They can only target monsters **inside your torch light**, so a bigger light means a longer reach. When your torch is out, they can't fire at all. The exact reach is 85% of the light's radius, the clearly lit part (`LIGHT_REACH` in `game_data.gd`).
-- **Area spells** don't target anyone: **Shadow Blades, Fan of Knives, Shadow Step and Smoke Bomb**. They can reach past the edge of your light.
+- **Area spells** don't target anyone: **Shadow Blades, Fan of Knives and Smoke Bomb**. They can reach past the edge of your light.
 
 ### Upgrade cards and rarity
 
@@ -65,7 +65,7 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Legendary | Rare on two different upgrades | +3 and a Common of another |
 
 - Some counts are **capped at +2 per card** (extra Daggers, Backstab Targets, Darts). Above that, a card stays at +2 and adds another upgrade instead.
-- **"First card" upgrades** (for example Shadow Step's blade trail) switch the effect on the first time you take them. After that, they upgrade by a percent like any other.
+- **"First card" upgrades** (for example Smoke Bomb's damage in smoke) switch the effect on the first time you take them. After that, they upgrade by a percent like any other.
 - **Legendary-only upgrades** (Spreading poison, Cloaked attack, Spreading flame) only show up on Legendary cards, once each.
 - How often each rarity appears is set by `RARITIES` in `game_data.gd`; the Uncommon/Rare multipliers are `PCT_MULT`. The rules are in `scripts/upgrades.gd`.
 - The slots in the corner show how many upgrade cards each spell or item has taken (+3 and so on).
@@ -79,9 +79,10 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Backstab | Light | Stabs the strongest monster in your light for heavy damage: bosses first, then the highest max health. |
 | Poison Darts | Light | Poisons a monster for 6 seconds. Prefers monsters that aren't poisoned yet. |
 | Fan of Knives | Area | Throws 6 knives out all around you. |
-| Shadow Step | Area | Blinks you forward the way you're moving, cutting monsters you pass through. |
 | Smoke Bomb | Area | When you're hit, drops smoke. Monsters in it lose you and run out of it. |
 | Night Cloak | — | Every 10 seconds you vanish for 1 second: your light goes out and monsters wander off. You can't attack while hidden unless you get the Legendary **Cloaked attack**. |
+
+**Shadow Step** is cut for now. Its code is still there (`"step"` in `game_data.gd` and `_step()` in `skill_runner.gd`), so it can come back by adding `"step"` to the Rogue's spell list.
 
 The Fire Lighter's **Ember Nova** and **Firebomb** are still in the code, waiting for that class to open up. The Survivalist has no spells yet.
 

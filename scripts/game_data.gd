@@ -44,12 +44,12 @@ const SPAWN_WINDOWS := [
 	{"from": 30, "to": 60, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
 	{"from": 60, "to": 120, "mobs": 7, "every": 4.0, "mix": {"crawler": 65, "hound": 35}},
 	{"from": 120, "to": 180, "mobs": 6, "every": 3.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
-	{"from": 180, "to": 240, "mobs": 4, "every": 4.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
-	{"from": 240, "to": 300, "mobs": 12, "every": 4.0, "mix": {"crawler": 45, "hound": 30, "brute": 25}},
-	{"from": 300, "to": 360, "mobs": 13, "every": 4.0, "mix": {"crawler": 45, "hound": 20, "brute": 35}},
-	{"from": 360, "to": 420, "mobs": 12, "every": 3.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
-	{"from": 420, "to": 480, "mobs": 15, "every": 3.0, "mix": {"crawler": 40, "hound": 25, "brute": 35}},
-	{"from": 480, "to": 540, "mobs": 20, "every": 3.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 180, "to": 240, "mobs": 4, "every": 4.0, "mix": {"crawler": 65, "hound": 15, "brute": 20}},
+	{"from": 240, "to": 300, "mobs": 12, "every": 4.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 300, "to": 360, "mobs": 13, "every": 4.0, "mix": {"crawler": 60, "hound": 20, "brute": 20}},
+	{"from": 360, "to": 420, "mobs": 12, "every": 3.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 420, "to": 480, "mobs": 15, "every": 3.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
+	{"from": 480, "to": 540, "mobs": 20, "every": 3.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
 	{"from": 540, "to": -1, "mobs": 20, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 ]
 ## Timed spawns: groups that arrive all at once at set times.
@@ -59,7 +59,7 @@ const SPAWN_EVENTS := [
 	{"name": "Bug swarm", "at": 60.0, "every": 60.0, "mobs": {"crawler": 12}, "grow": {"crawler": 4},
 		"toast": "Something skitters in the dark... a swarm!"},
 	{"name": "Wolf pack", "at": 150.0, "every": 60.0, "mobs": {"hound": 5}, "grow": {"hound": 2}, "toast": ""},
-	{"name": "Night Horror", "at": 180.0, "every": 180.0, "mobs": {"horror": 1}, "grow": {"horror": 1},
+	{"name": "Night Horror", "at": 180.0, "every": 180.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},
 ]
 # Sound

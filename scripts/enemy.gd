@@ -11,20 +11,20 @@ const TYPES := {
 	# "hp" is used instead for monsters without "hits".
 	# "speed" is randomised by up to "vary" (0.08 = 8%) either way.
 	# "hp_per_wave": instead of growing every minute, each new wave of this
-	# monster from its timed spawn has this much more health (0.25 = +25%).
+	# monster from its timed spawn has this much more health (0.4 = +40%).
 	# Drop chances per kill (0.02 = 2%): "orb" health orb, "food", "kit" fire
 	# kit, "item" item chest. Items like Lodestone Charm raise food and kits.
-	"crawler": {"hits": 1, "speed": 125.0, "vary": 0.08, "dmg": 5.0, "r": 12.0, "xp": 2,
+	"crawler": {"hits": 1, "speed": 125.0, "vary": 0.08, "dmg": 5.0, "r": 12.0, "xp": 3,
 		"orb": 0.02, "food": 0.01, "kit": 0.01, "item": 0.0, "h": 26.0,
 		"eye": Color(1.0, 0.25, 0.2), "eyes": [Vector2(7, -14), Vector2(11, -13)], "eye_size": 1.6},
 	# Wolves have one fixed speed (GameData.HOUND_SPEED), no random spread
-	"hound": {"hits": 2, "speed": 0.0, "dmg": 10.0, "r": 14.0, "xp": 5,
-		"orb": 0.04, "food": 0.015, "kit": 0.01, "item": 0.01, "h": 34.0,
+	"hound": {"hits": 2, "speed": 0.0, "dmg": 10.0, "r": 14.0, "xp": 6,
+		"orb": 0.04, "food": 0.015, "kit": 0.01, "item": 0.005, "h": 34.0,
 		"eye": Color(1.0, 0.85, 0.25), "eyes": [Vector2(19, -27), Vector2(23, -27)], "eye_size": 1.8},
-	"brute": {"hp": 110.0, "speed": 100.0, "vary": 0.05, "dmg": 18.0, "r": 24.0, "xp": 10,
-		"orb": 0.05, "food": 0.02, "kit": 0.01, "item": 0.05, "h": 60.0,
+	"brute": {"hp": 110.0, "speed": 100.0, "vary": 0.05, "dmg": 18.0, "r": 24.0, "xp": 12,
+		"orb": 0.05, "food": 0.02, "kit": 0.01, "item": 0.02, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
-	"horror": {"hp": 600.0, "hp_per_wave": 0.25, "speed": 125.0, "vary": 0.0, "dmg": 30.0, "r": 40.0, "xp": 60,
+	"horror": {"hp": 900.0, "hp_per_wave": 0.4, "speed": 125.0, "vary": 0.0, "dmg": 30.0, "r": 40.0, "xp": 60,
 		"orb": 1.0, "food": 1.0, "kit": 0.01, "item": 1.0, "h": 110.0,
 		"eye": Color(1.0, 0.3, 0.85), "eyes": [Vector2(-10, -78), Vector2(2, -84), Vector2(14, -78)], "eye_size": 3.4},
 }

@@ -70,6 +70,8 @@ var flee_from := Vector2.ZERO  # Smoke Bomb: run away from this point
 var flee_t := 0.0
 var flee_mult := 1.0
 var wander_dir := Vector2.ZERO  # Night Cloak: wander instead of chasing
+var sep := Vector2.ZERO          # push away from crowding monsters, worked out every SEP_EVERY frames
+const SEP_EVERY := 3
 var path_check_t := randf() * 0.25  # time to the next "can I see the player?" check
 var use_path := false               # something is in the way: follow the path map
 
@@ -148,15 +150,10 @@ func _process(delta: float) -> void:
 		dir = wander_dir
 	else:
 		wander_dir = Vector2.ZERO
-	var sep := Vector2.ZERO
-	for o in main.query_enemies(position, radius * 1.6):
-		if o == self:
-			continue
-		var dd: Vector2 = position - o.position
-		var l := dd.length()
-		var min_l: float = (radius + o.radius) * 0.8
-		if l < min_l and l > 0.01:
-			sep += dd / l * (min_l - l)
+	# Crowding: in a big crowd this is the costliest part, so each monster
+	# only works it out every SEP_EVERY frames (spread out) and keeps it between
+	if (Engine.get_process_frames() + seed_off) % SEP_EVERY == 0:
+		sep = main.crowd_push(self)
 	# Crowding pushes monsters apart, but never makes them faster than their own speed
 	move = (move + sep * 6.0).limit_length(spd * maxf(flee_mult if flee_t > 0.0 else 1.0, 1.0))
 	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
@@ -265,26 +262,90 @@ func _update_effects(delta: float) -> void:
 
 # ---------------------------------------------------------------- drawing --
 
+## Monsters are drawn by hand with many ink strokes, which is slow to draw
+## hundreds of times a frame. So at the start of a run each kind is drawn
+## once into small pictures: BOIL_FRAMES wobbles x ANIM_FRAMES steps of its
+## walk. A monster just shows the right picture (one draw call), switching
+## when the lines "boil", which keeps the stop-motion, hand-drawn look.
+const BOIL_FRAMES := 3
+const ANIM_FRAMES := 8
+const BAKE_SCALE := 2.0  # pictures are drawn at twice the size so they stay sharp
+## Picture box for each kind: half width, top, bottom (px, feet at 0).
+const BOX := {"crawler": [36.0, -34.0, 10.0], "hound": [40.0, -48.0, 10.0], "brute": [42.0, -66.0, 12.0], "horror": [56.0, -128.0, 16.0]}
+static var frames := {}  # kind -> Array of textures
+
+
+## Draws every kind's pictures. Called once when a run starts; `host` keeps
+## the small viewports that hold them.
+static func bake(host: Node) -> void:
+	frames.clear()
+	for k in BOX:
+		var box: Array = BOX[k]
+		var size := Vector2i(int(box[0] * 2.0 * BAKE_SCALE), int((box[2] - box[1]) * BAKE_SCALE))
+		var list := []
+		for b in BOIL_FRAMES:
+			for a in ANIM_FRAMES:
+				var vp := SubViewport.new()
+				vp.size = size
+				vp.transparent_bg = true
+				vp.disable_3d = true
+				vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+				var d := Baker.new()
+				d.kind = k
+				d.s = b * 9173 + 11
+				d.ph = TAU * a / ANIM_FRAMES
+				d.position = Vector2(box[0], -box[1]) * BAKE_SCALE
+				d.scale = Vector2.ONE * BAKE_SCALE
+				vp.add_child(d)
+				host.add_child(vp)
+				list.append(vp.get_texture())
+		frames[k] = list
+
+
+class Baker:
+	extends Node2D
+	var kind := ""
+	var s := 0
+	var ph := 0.0
+
+	func _draw() -> void:
+		Enemy.draw_kind(self, kind, float(Enemy.TYPES[kind]["r"]), s, ph)
+
+
+## One pose of a monster, facing right, with its feet at (0, 0).
+static func draw_kind(ci: CanvasItem, k: String, r: float, s: int, ph: float) -> void:
+	ci.draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, r * 1.1, r * 0.35, 10, 0, 0.0), Color(0, 0, 0, 0.3))
+	match k:
+		"crawler": _draw_crawler(ci, s, ph)
+		"hound": _draw_hound(ci, s, ph)
+		"brute": _draw_brute(ci, s, ph)
+		"horror": _draw_horror(ci, s, ph)
+
+
+func _frame() -> int:
+	var a := int(fposmod(anim_t, TAU) / TAU * ANIM_FRAMES) % ANIM_FRAMES
+	return ((last_seed + seed_off) % BOIL_FRAMES) * ANIM_FRAMES + a
+
+
 func _draw() -> void:
 	if sprite:
 		return
-	var s := last_seed * 31 + seed_off
-	var ph := anim_t
-	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, radius * 1.1, radius * 0.35, 10, 0, 0.0), Color(0, 0, 0, 0.3))
-	draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
-	match kind:
-		"crawler": _draw_crawler(s, ph)
-		"hound": _draw_hound(s, ph)
-		"brute": _draw_brute(s, ph)
-		"horror": _draw_horror(s, ph)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	if frames.has(kind):
+		var box: Array = BOX[kind]
+		draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
+		draw_texture_rect(frames[kind][_frame()], Rect2(-box[0], box[1], box[0] * 2.0, box[2] - box[1]), false)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	else:
+		draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
+		draw_kind(self, kind, radius, last_seed * 31 + seed_off, anim_t)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if kind == "horror":
 		var w := 70.0
 		draw_rect(Rect2(-w / 2, -130, w, 6), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(-w / 2, -130, w * hp / max_hp, 6), Color(0.8, 0.15, 0.3))
 
 
-func _draw_crawler(s: int, ph: float) -> void:
+static func _draw_crawler(ci: CanvasItem, s: int, ph: float) -> void:
 	for i in 3:
 		for side in [-1.0, 1.0]:
 			var lift := maxf(0.0, sin(ph + i * 2.1 + (0.0 if side > 0.0 else PI))) * 4.0
@@ -293,15 +354,15 @@ func _draw_crawler(s: int, ph: float) -> void:
 				Vector2(side * (8.0 + i * 4.0), -16.0 - lift),
 				Vector2(side * (11.0 + i * 4.0), -lift * 0.5),
 			])
-			Scribble.line(self, pts, s + i * 7 + int(side * 2.0), 1.6)
+			Scribble.line(ci, pts, s + i * 7 + int(side * 2.0), 1.6)
 	var bob := sin(ph * 2.0)
-	Scribble.shape(self, Scribble.ellipse(Vector2(0, -11 - bob), 11, 7, 11, s, 0.15), BODY, s)
+	Scribble.shape(ci, Scribble.ellipse(Vector2(0, -11 - bob), 11, 7, 11, s, 0.15), BODY, s)
 	for i in 4:  # spines
 		var x := -7.0 + i * 4.0
-		Scribble.stroke(self, Vector2(x, -16 - bob), Vector2(x - 3, -22 - bob + i % 2 * 2), s + 40 + i, 1.5)
+		Scribble.stroke(ci, Vector2(x, -16 - bob), Vector2(x - 3, -22 - bob + i % 2 * 2), s + 40 + i, 1.5)
 
 
-func _draw_hound(s: int, ph: float) -> void:
+static func _draw_hound(ci: CanvasItem, s: int, ph: float) -> void:
 	var hips := [Vector2(-11, -15), Vector2(-7, -15), Vector2(7, -15), Vector2(11, -15)]
 	for i in 4:
 		var off: float = [0.0, 0.6, PI, PI + 0.6][i]
@@ -309,42 +370,42 @@ func _draw_hound(s: int, ph: float) -> void:
 		var lift := maxf(0.0, sin(ph + off)) * 4.0
 		var foot := hip + Vector2(sin(ph + off) * 7.0, 15.0 - lift)
 		var knee := (hip + foot) * 0.5 + Vector2(-3, 0)
-		Scribble.line(self, PackedVector2Array([hip, knee, foot]), s + i * 5, 2.0)
+		Scribble.line(ci, PackedVector2Array([hip, knee, foot]), s + i * 5, 2.0)
 	var bob := sin(ph * 2.0) * 1.5
-	Scribble.stroke(self, Vector2(-15, -19 + bob), Vector2(-27, -27 + bob), s + 30, 2.0)  # tail
-	Scribble.shape(self, Scribble.ellipse(Vector2(0, -19 + bob), 16, 7, 12, s, 0.12), BODY, s + 1)
-	Scribble.shape(self, PackedVector2Array([
+	Scribble.stroke(ci, Vector2(-15, -19 + bob), Vector2(-27, -27 + bob), s + 30, 2.0)  # tail
+	Scribble.shape(ci, Scribble.ellipse(Vector2(0, -19 + bob), 16, 7, 12, s, 0.12), BODY, s + 1)
+	Scribble.shape(ci, PackedVector2Array([
 		Vector2(12, -30 + bob), Vector2(17, -33 + bob), Vector2(30, -25 + bob), Vector2(17, -20 + bob), Vector2(11, -22 + bob),
 	]), BODY, s + 2)  # head and snout
-	Scribble.shape(self, PackedVector2Array([Vector2(13, -31 + bob), Vector2(14, -39 + bob), Vector2(17, -32 + bob)]), BODY, s + 3, 1.5)
+	Scribble.shape(ci, PackedVector2Array([Vector2(13, -31 + bob), Vector2(14, -39 + bob), Vector2(17, -32 + bob)]), BODY, s + 3, 1.5)
 	var back := PackedVector2Array()  # bristling back
 	for i in 7:
 		back.append(Vector2(-13 + i * 4, -25 + bob - (3.0 if i % 2 == 0 else 0.0)))
-	Scribble.line(self, back, s + 4, 1.6)
+	Scribble.line(ci, back, s + 4, 1.6)
 
 
-func _draw_brute(s: int, ph: float) -> void:
+static func _draw_brute(ci: CanvasItem, s: int, ph: float) -> void:
 	var sw := sin(ph) * 5.0
-	Scribble.stroke(self, Vector2(-10, -14), Vector2(-11 + sw, 0), s + 1, 5.0, BODY)
-	Scribble.stroke(self, Vector2(10, -14), Vector2(9 - sw, 0), s + 2, 5.0, BODY)
-	Scribble.stroke(self, Vector2(-14, -36), Vector2(-22 - sw, -6), s + 3, 6.0, Scribble.INK)
+	Scribble.stroke(ci, Vector2(-10, -14), Vector2(-11 + sw, 0), s + 1, 5.0, BODY)
+	Scribble.stroke(ci, Vector2(10, -14), Vector2(9 - sw, 0), s + 2, 5.0, BODY)
+	Scribble.stroke(ci, Vector2(-14, -36), Vector2(-22 - sw, -6), s + 3, 6.0, Scribble.INK)
 	var bob := absf(sin(ph)) * 2.0
-	Scribble.shape(self, Scribble.ellipse(Vector2(0, -32 - bob), 22, 21, 14, s, 0.1), BODY, s + 4, 3.0)
-	Scribble.shape(self, Scribble.ellipse(Vector2(14, -45 - bob), 9, 8, 10, s + 5, 0.1), BODY, s + 6, 2.5)
-	Scribble.stroke(self, Vector2(14, -36), Vector2(24 + sw, -4), s + 7, 6.0, Scribble.INK)
-	Scribble.line(self, PackedVector2Array([Vector2(12, -40 - bob), Vector2(15, -38 - bob), Vector2(18, -40 - bob), Vector2(21, -38 - bob)]), s + 8, 1.4, Color(0.6, 0.55, 0.45))
+	Scribble.shape(ci, Scribble.ellipse(Vector2(0, -32 - bob), 22, 21, 14, s, 0.1), BODY, s + 4, 3.0)
+	Scribble.shape(ci, Scribble.ellipse(Vector2(14, -45 - bob), 9, 8, 10, s + 5, 0.1), BODY, s + 6, 2.5)
+	Scribble.stroke(ci, Vector2(14, -36), Vector2(24 + sw, -4), s + 7, 6.0, Scribble.INK)
+	Scribble.line(ci, PackedVector2Array([Vector2(12, -40 - bob), Vector2(15, -38 - bob), Vector2(18, -40 - bob), Vector2(21, -38 - bob)]), s + 8, 1.4, Color(0.6, 0.55, 0.45))
 
 
-func _draw_horror(s: int, ph: float) -> void:
+static func _draw_horror(ci: CanvasItem, s: int, ph: float) -> void:
 	for i in 7:
 		var x := -28.0 + i * 9.0
 		var sway := sin(ph + i * 0.9) * 8.0
-		Scribble.line(self, PackedVector2Array([Vector2(x, -40), Vector2(x + sway, -18), Vector2(x - sway * 0.5, 0)]), s + i, 3.0)
-	Scribble.shape(self, Scribble.ellipse(Vector2(0, -65), 34, 38, 18, s, 0.12), BODY, s + 10, 3.5)
+		Scribble.line(ci, PackedVector2Array([Vector2(x, -40), Vector2(x + sway, -18), Vector2(x - sway * 0.5, 0)]), s + i, 3.0)
+	Scribble.shape(ci, Scribble.ellipse(Vector2(0, -65), 34, 38, 18, s, 0.12), BODY, s + 10, 3.5)
 	for i in 5:
 		var x := -16.0 + i * 8.0
-		Scribble.stroke(self, Vector2(x, -98), Vector2(x * 1.3, -116 + absf(x) * 0.3), s + 20 + i, 2.5)
+		Scribble.stroke(ci, Vector2(x, -98), Vector2(x * 1.3, -116 + absf(x) * 0.3), s + 20 + i, 2.5)
 	var mouth := PackedVector2Array()
 	for i in 9:
 		mouth.append(Vector2(-14 + i * 4, -58 + (3.0 if i % 2 == 0 else -2.0)))
-	Scribble.line(self, mouth, s + 30, 1.8, Color(0.7, 0.65, 0.55))
+	Scribble.line(ci, mouth, s + 30, 1.8, Color(0.7, 0.65, 0.55))

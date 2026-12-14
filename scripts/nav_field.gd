@@ -9,12 +9,12 @@ extends RefCounted
 ## square, the field counts how many steps each open square is from the
 ## player, and a monster steps to whichever neighbour is closest. It's
 ## rebuilt when the player moves to a new square (at most REBUILD times a
-## second): about nine thousand squares.
+## second): about five thousand squares.
 
 const CELL := 64.0
 const CLEARANCE := 18.0   # how far a square's centre must be from anything blocked
 const REBUILD := 4.0      # most rebuilds per second
-const SPAN := 96          # squares across the window (about 6,000 px)
+const SPAN := 72          # squares across the window (about 4,600 px)
 const FAR := 1 << 30
 
 var origin := Vector2.ZERO

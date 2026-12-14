@@ -188,7 +188,7 @@ scripts/
   upgrades.gd          Upgrade cards: rolling rarities and applying them
   player.gd            Movement, torch, darkness damage, XP
   skill_runner.gd      The auto-firing spells
-  enemy.gd             Monster behaviour and drawings
+  enemy.gd             Monster behaviour and drawings (each kind is drawn once per run into small pictures, so hundreds of monsters stay fast)
   campfire.gd          World campfires and placed fires
   pickup.gd            XP gems, fire kits, food, item chests
   dagger.gd            Thrown daggers, knives and poison darts

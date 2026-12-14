@@ -47,6 +47,7 @@ func _ready() -> void:
 	dark.color = GameData.DARKNESS
 	add_child(dark)
 
+	Enemy.bake(self)  # monster pictures, drawn once (see Enemy.bake)
 	_make_ground()
 	chunks = WorldChunks.new()
 	chunks.main = self
@@ -207,6 +208,36 @@ func _rebuild_grid() -> void:
 			grid[k].append(e)
 		else:
 			grid[k] = [e]
+
+
+## How hard the monsters crowding `e` push it away (for Enemy's spacing).
+## Looks at the grid squares round it and stops after CROWD_MAX overlaps,
+## which is plenty to keep a crowd spread out.
+const CROWD_MAX := 6
+func crowd_push(e: Enemy) -> Vector2:
+	var push := Vector2.ZERO
+	var found := 0
+	var p := e.position
+	var cx := floori(p.x / CELL)
+	var cy := floori(p.y / CELL)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var cell = grid.get(Vector2i(cx + dx, cy + dy))
+			if cell == null:
+				continue
+			for o in cell:
+				if o == e:
+					continue
+				var dd: Vector2 = p - o.position
+				var min_l: float = (e.radius + o.radius) * 0.8
+				var l2 := dd.length_squared()
+				if l2 < min_l * min_l and l2 > 0.0001:
+					var l := sqrt(l2)
+					push += dd / l * (min_l - l)
+					found += 1
+					if found >= CROWD_MAX:
+						return push
+	return push
 
 
 ## All living monsters touching a circle.

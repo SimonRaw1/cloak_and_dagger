@@ -210,6 +210,8 @@ Thrown Daggers play a stab sound once per cast, when the first dagger hits a mon
 
 Poison Darts play a potion sound the same way: once per cast, when the first dart hits, a little quieter than the dagger.
 
+Shadow Blades play a quiet stab every time a blade cuts a monster. Because that happens so often, it plays at most once every 0.08 seconds and never more than 2 at once, and it never cuts off other sounds.
+
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
 Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.
@@ -222,4 +224,5 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |
 | `sounds/cloak_whoosh.wav` | Swooshes, Whoosh, Airy, Cloth, Movement 01 |
 | `sounds/cloak_end.wav` | Cloth, Movement, Various Jacket Movements |
+| `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact |
 | `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |

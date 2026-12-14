@@ -314,6 +314,7 @@ func _orbit(delta: float) -> void:
 			if time - float(orbit_hits.get(id, -10.0)) > 0.45:
 				orbit_hits[id] = time
 				hit(e, s["damage"], Vector2(cos(a), sin(a)) * float(s["knockback"]), "blade")
+				main.sfx.play("blade_hit")
 	if orbit_hits.size() > 600:
 		orbit_hits.clear()
 

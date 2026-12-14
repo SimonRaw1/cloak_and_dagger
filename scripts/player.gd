@@ -20,7 +20,7 @@ var dodge := 0.0         # chance to dodge a monster's hit
 var food_mult := 1.0
 
 # Movement
-var base_speed := 165.0
+var base_speed := GameData.PLAYER_BASE_SPEED
 var speed_mult := 1.0
 var dark_speed := 1.0    # extra speed while in darkness
 var hit_speed := 0.0     # extra speed for a moment after being hit
@@ -31,8 +31,8 @@ var walk_t := 0.0
 var stride := 0.0
 
 # Pickups
-var base_pickup := 70.0
-var pickup_radius := 70.0
+var base_pickup := GameData.BASE_PICKUP_RANGE
+var pickup_radius := GameData.BASE_PICKUP_RANGE
 var pull_mult := 1.0
 var xp_mult := 1.0
 var xp_part := 0.0

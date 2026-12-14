@@ -7,9 +7,12 @@ extends Node2D
 ## used instead of the drawn placeholder.
 
 const TYPES := {
-	"crawler": {"hp": 9.0, "speed": 95.0, "dmg": 5.0, "r": 12.0, "xp": 1, "h": 26.0,
+	# "hits": how many base Thrown Daggers it takes to kill at the start of a run.
+	# "hp" is used instead for monsters without "hits".
+	"crawler": {"hits": 1, "speed": 95.0, "dmg": 5.0, "r": 12.0, "xp": 1, "h": 26.0,
 		"eye": Color(1.0, 0.25, 0.2), "eyes": [Vector2(7, -14), Vector2(11, -13)], "eye_size": 1.6},
-	"hound": {"hp": 26.0, "speed": 145.0, "dmg": 10.0, "r": 14.0, "xp": 2, "h": 34.0,
+	# Wolves have one fixed speed (GameData.HOUND_SPEED_RATIO), no random spread
+	"hound": {"hits": 2, "speed": 0.0, "dmg": 10.0, "r": 14.0, "xp": 2, "h": 34.0,
 		"eye": Color(1.0, 0.85, 0.25), "eyes": [Vector2(19, -27), Vector2(23, -27)], "eye_size": 1.8},
 	"brute": {"hp": 110.0, "speed": 58.0, "dmg": 18.0, "r": 24.0, "xp": 6, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
@@ -62,9 +65,13 @@ var wander_dir := Vector2.ZERO  # Night Cloak: wander instead of chasing
 func setup(k: String, hp_scale: float) -> void:
 	kind = k
 	var d: Dictionary = TYPES[k]
-	max_hp = d["hp"] * hp_scale
+	var base_hp: float = d["hp"] if d.has("hp") else d["hits"] * float(GameData.SKILLS["dagger"]["base"]["damage"])
+	max_hp = base_hp * hp_scale
 	hp = max_hp
-	speed = d["speed"] * randf_range(0.9, 1.1)
+	if k == "hound":
+		speed = GameData.PLAYER_BASE_SPEED * GameData.HOUND_SPEED_RATIO
+	else:
+		speed = d["speed"] * randf_range(0.9, 1.1)
 	damage = d["dmg"]
 	radius = d["r"]
 	xp_value = d["xp"]
@@ -128,7 +135,8 @@ func _process(delta: float) -> void:
 		var min_l: float = (radius + o.radius) * 0.8
 		if l < min_l and l > 0.01:
 			sep += dd / l * (min_l - l)
-	move += sep * 6.0
+	# Crowding pushes monsters apart, but never makes them faster than their own speed
+	move = (move + sep * 6.0).limit_length(spd * maxf(flee_mult if flee_t > 0.0 else 1.0, 1.0))
 	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
 	position += (move + knock) * delta
 

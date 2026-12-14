@@ -9,6 +9,24 @@ const MAX_SKILL_SLOTS := 4
 const MAX_ITEM_SLOTS := 6
 const MAX_ENEMIES := 350
 
+# Player
+const PLAYER_BASE_SPEED := 165.0
+## Starting pickup range: 10% shorter than the starting torch light's radius.
+const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
+
+# Monsters
+## Monster health is set in Thrown Daggers hits at the start of a run
+## (`hits` in Enemy.TYPES times the dagger's base damage).
+## Every full minute after that, all monsters get this much more health.
+const MONSTER_HP_PER_MINUTE := 0.25
+## Wolves (hounds) run at this share of your starting speed: you can just
+## outrun them, but not get round them easily when they come from in front.
+const HOUND_SPEED_RATIO := 0.98
+## How often wolves spawn compared with before (0.9 = 10% less often).
+const HOUND_SPAWN_MULT := 0.9
+const HEALTH_ORB_CHANCE := 0.02     # chance per kill for a health orb
+const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
+
 # Torch
 const TORCH_MAX_FUEL := 100.0       # seconds of light at base burn rate
 const TORCH_BASE_RADIUS := 300.0

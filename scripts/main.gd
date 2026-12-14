@@ -185,7 +185,7 @@ func _spawn(delta: float) -> void:
 		next_swarm += 60.0
 		hud.toast("Something skitters in the dark... a swarm!")
 		for i in 10 + int(elapsed / 20.0):
-			_spawn_enemy("hound" if elapsed > 180.0 and i % 3 == 0 else "crawler")
+			_spawn_enemy("hound" if elapsed > 180.0 and rng.randf() < GameData.HOUND_SPAWN_MULT / 3.0 else "crawler")
 	if elapsed >= next_horror:
 		next_horror += 300.0
 		hud.toast("A Night Horror has woken.")
@@ -194,9 +194,13 @@ func _spawn(delta: float) -> void:
 
 func _pick_kind() -> String:
 	var r := rng.randf()
-	if elapsed > 120.0 and r < 0.15:
+	var brute := 0.15 if elapsed > 120.0 else 0.0
+	if r < brute:
 		return "brute"
-	if elapsed > 45.0 and r < 0.45:
+	# Wolves were 45% of spawns from 45s on (30% once brutes appear), now
+	# scaled by HOUND_SPAWN_MULT (0.9 = 40.5% and 27%)
+	var hound := (0.45 - brute) * GameData.HOUND_SPAWN_MULT
+	if elapsed > 45.0 and r < brute + hound:
 		return "hound"
 	return "crawler"
 
@@ -207,7 +211,8 @@ func _spawn_enemy(kind: String) -> void:
 		return
 	var e := Enemy.new()
 	e.main = self
-	e.setup(kind, 1.0 + elapsed / 240.0)
+	# Health goes up in steps, once a minute, so the start of a run stays at base difficulty
+	e.setup(kind, 1.0 + floorf(elapsed / 60.0) * GameData.MONSTER_HP_PER_MINUTE)
 	e.position = pos
 	world.add_child(e)
 	enemies.append(e)
@@ -243,6 +248,8 @@ func on_enemy_killed(e: Enemy) -> void:
 		_drop("kit", 1, e.position + Vector2(10, 0))
 	if e.kind == "horror" or rng.randf() < GameData.FOOD_DROP_CHANCE * player.food_drop_mult:
 		_drop("meat", 1, e.position + Vector2(-10, 0))
+	if rng.randf() < GameData.HEALTH_ORB_CHANCE:
+		_drop("orb", 1, e.position + Vector2(0, -12))
 	if e.kind == "horror":  # every boss drops an item
 		_drop("item", 1, e.position + Vector2(0, 16))
 

@@ -4,7 +4,7 @@ extends Node2D
 ## items (old chests) lying in the dark or dropped by bosses.
 
 var main: Node
-var kind := "gem"  # "gem", "kit", "meat" or "item"
+var kind := "gem"  # "gem", "kit", "meat", "orb" (health orb) or "item"
 var value := 1
 var attracted := false
 var speed := 0.0
@@ -65,6 +65,10 @@ func _collect(p: Player) -> void:
 			var heal := 30.0 * p.food_mult
 			p.hp = minf(p.max_hp, p.hp + heal)
 			main.hud.toast("+%d Health" % roundi(heal))
+		"orb":
+			var orb := p.max_hp * GameData.HEALTH_ORB_HEAL
+			p.hp = minf(p.max_hp, p.hp + orb)
+			main.hud.toast("+%d Health" % roundi(orb))
 		"item":
 			main.queue_item_choice()
 	main.pickups.erase(self)
@@ -95,6 +99,10 @@ func _draw() -> void:
 			draw_line(Vector2(-7, 0), Vector2(-7, -20), Scribble.INK, 2.0)
 			draw_line(Vector2(7, 0), Vector2(7, -20), Scribble.INK, 2.0)
 			draw_rect(Rect2(-2.5, -15, 5, 5), Color(0.85, 0.7, 0.3))
+		"orb":  # glowing red health orb
+			draw_circle(Vector2(0, -9), 9.0, Color(1.0, 0.2, 0.25, 0.25))
+			Scribble.shape(self, Scribble.ellipse(Vector2(0, -9), 6, 6, 10, 6, 0.05), Color(0.95, 0.2, 0.25), 7, 1.5, 0.3)
+			draw_circle(Vector2(-2, -11), 1.8, Color(1, 0.8, 0.8))
 		"meat":
 			Scribble.shape(self, Scribble.ellipse(Vector2(-2, -7), 7, 5, 10, 3, 0.1), Color(0.7, 0.3, 0.25), 4, 1.5)
 			Scribble.stroke(self, Vector2(4, -6), Vector2(11, -3), 5, 2.5, Color(0.9, 0.85, 0.75))

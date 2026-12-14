@@ -38,6 +38,10 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
   - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes.
 - **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss appears every 5 minutes.
+  - **Bugs** (crawlers) die to 1 Thrown Dagger and **wolves** (hounds) to 2 at the start. Every full minute, all monsters get 25% more health.
+  - **Wolves** always run at 98% of your starting speed, so you can just outrun them. Crowds of monsters can't push them any faster.
+- **Health orbs**: every monster has a 2% chance to drop one. It heals 10% of your max health.
+- **Pickup range** starts at 270 px, 10% shorter than your starting torch light. XP gems inside it fly to you.
 - **Level-up**: you get 3 cards from your class's spells: a new spell while you still have a free spell slot, or an **upgrade card** for a spell you have (see below). Once all 4 slots are full, you only get upgrade cards. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 choices for a new random set. You get 3 rerolls per run, shared between spell and item choices (press R or click).
 - **Items** come from **chests**. Six are hidden in the darkness at the start, spread as far apart from each other as possible, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
 - **Minimap** (bottom right): shows the land you can walk on and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
@@ -129,6 +133,7 @@ Tips:
 | How spells behave | `scripts/skill_runner.gd` |
 | What items actually do | `scripts/player.gd`, in `recalc()` |
 | Monster stats | `scripts/enemy.gd`, in `TYPES` |
+| Wolf speed, wolf spawn rate, health growth per minute, health orb chance, pickup range | `scripts/game_data.gd`, at the top |
 | Spawn rate, waves, bosses, drops | `scripts/main.gd`, in `_spawn()` and `on_enemy_killed()` |
 | Number of chests at the start | `WORLD_ITEM_COUNT` in `scripts/game_data.gd` |
 | Screen layout and cards | `scripts/hud.gd` |

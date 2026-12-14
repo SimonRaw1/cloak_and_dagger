@@ -98,7 +98,16 @@ var skill_runner: SkillRunner
 var sprite: Sprite2D
 
 
+## The chosen class's base stats (GameData.CLASSES[...]["stats"]).
+func class_stats() -> Dictionary:
+	return GameData.CLASSES[GameData.selected_class]["stats"]
+
+
 func _ready() -> void:
+	var cs := class_stats()
+	base_speed = cs["speed"]
+	max_hp = cs["hp"]
+	hp = max_hp
 	torch_light = GameData.make_light(GameData.TORCH_BASE_RADIUS, Color(1.0, 0.72, 0.42), 1.15)
 	add_child(torch_light)
 	skill_runner = SkillRunner.new()
@@ -161,13 +170,14 @@ func recalc() -> void:
 	dark_speed = _iv("boots", "dark_speed", 1.0)
 	hit_speed = _iv("boots", "hit_speed", 0.0)
 	dodge = _iv("boots", "dodge", 0.0)
-	var new_max := (100.0 + _iv("stew", "hp_bonus", 0.0)) * _iv("stew", "hp_mult", 1.0)
+	var cs := class_stats()
+	var new_max := (float(cs["hp"]) + _iv("stew", "hp_bonus", 0.0)) * _iv("stew", "hp_mult", 1.0)
 	hp += maxf(0.0, new_max - max_hp)
 	max_hp = new_max
 	hp = minf(hp, max_hp)
-	regen = _iv("stew", "regen", 0.0)
+	regen = float(cs["regen"]) + _iv("stew", "regen", 0.0)
 	food_mult = _iv("stew", "food", 1.0)
-	armour = _iv("stew", "armour", 1.0)
+	armour = (1.0 - float(cs["armour"]) / 100.0) * _iv("stew", "armour", 1.0)
 	pickup_radius = base_pickup * _iv("charm", "pickup", 1.0)
 	xp_mult = _iv("charm", "xp", 1.0)
 	pull_mult = _iv("charm", "pull", 1.0)

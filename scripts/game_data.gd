@@ -17,6 +17,8 @@ const ULT_LEARN_LEVEL := 6
 const ULT_UPGRADE_LEVELS := [11, 16, 21, 25, 30]
 
 # Player
+## The Rogue's starting move speed. Wolves run at a share of this
+## (HOUND_SPEED_RATIO). Each class's own stats are in CLASSES.
 const PLAYER_BASE_SPEED := 165.0
 ## Starting pickup range: 10% shorter than the starting torch light's radius.
 const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
@@ -82,6 +84,9 @@ const CLASSES := {
 	"rogue": {
 		"name": "Rogue", "playable": true, "start": "dagger", "color": Color(0.62, 0.6, 0.75),
 		"desc": "Blades, poison and shadows. Strikes fast and slips away.",
+		# Base stats: speed (px/s), hp, regen (health/sec while in light),
+		# armour (percent less damage from monsters)
+		"stats": {"speed": PLAYER_BASE_SPEED, "hp": 100.0, "regen": 0.0, "armour": 0.0},
 		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
@@ -89,11 +94,17 @@ const CLASSES := {
 	"firelighter": {
 		"name": "Fire Lighter", "playable": false, "start": "nova", "color": Color(1.0, 0.55, 0.2),
 		"desc": "Fire that burns monsters and lights the dark.",
+		# Base stats: speed (px/s), hp, regen (health/sec while in light),
+		# armour (percent less damage from monsters)
+		"stats": {"speed": PLAYER_BASE_SPEED, "hp": 100.0, "regen": 0.0, "armour": 0.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
 		"name": "Survivalist", "playable": false, "start": "", "color": Color(0.5, 0.7, 0.4),
 		"desc": "Traps, beasts and living off the land.",
+		# Base stats: speed (px/s), hp, regen (health/sec while in light),
+		# armour (percent less damage from monsters)
+		"stats": {"speed": PLAYER_BASE_SPEED, "hp": 100.0, "regen": 0.0, "armour": 0.0},
 		"spells": [],
 	},
 }

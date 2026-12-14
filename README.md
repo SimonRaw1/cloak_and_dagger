@@ -50,6 +50,7 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 - **Items** come from **chests**. Twelve are hidden in the darkness at the start, at random spots at least 1200 px apart (two starting-torch diameters) and away from where you start, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
 - **The map** follows the design drawing in `docs/map_layout.png`. Thick forest surrounds it. Inside are areas nobody can cross, neither you nor monsters: groves of trees, piles of boulders and a big stone fountain. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
 - **Minimap** (bottom right): shows the shape of the land, the areas you can't cross, and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
+- **Class stats**: each class has its own movement speed, HP, health regen (while in light) and armour (% less damage from monster hits). All three start at 165 speed, 100 HP, no regen and no armour.
 - **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
 - **Levelling** is half as fast as it used to be: each level needs twice the XP (10 for level 2, 24 for level 3, and so on). The multiplier is `XP_LEVEL_MULT` in `game_data.gd`.
 
@@ -148,7 +149,7 @@ Tips:
 | To change | Edit |
 |---|---|
 | Darkness level, torch length, fire counts, how much darkness hurts, how far direct attacks reach | `scripts/game_data.gd`, at the top |
-| Classes, and which spells and ultimates each class has | `CLASSES` in `scripts/game_data.gd` |
+| Classes: base stats (speed, HP, regen, armour), spells and ultimates | `CLASSES` in `scripts/game_data.gd` |
 | Ultimates, and the levels that offer them | `ULTIMATES`, `ULT_LEARN_LEVEL`, `ULT_UPGRADE_LEVELS` in `scripts/game_data.gd` |
 | How fast you level up | `XP_LEVEL_MULT` in `scripts/game_data.gd` |
 | Spell and item names, starting numbers and upgrade amounts | `SKILLS` and `ITEMS` in `scripts/game_data.gd` |

@@ -7,14 +7,26 @@ extends RefCounted
 ## colour changes), with the odd clump of trees or rocks along them, and
 ## every open tile can be reached from the start, in the middle of the map.
 ##
+## What blocks the way is worked out on a finer grid of cells (CELL px, four
+## to a tile side), so clumps of trees and rocks get rounded, uneven edges:
+## a cell is blocked where the blocked tiles round it, blended smoothly, plus
+## a little noise, add up to more than half. Out on open ground some cells
+## are lone trees or rocks (each area's "scatter"). Old camps and ruins are
+## sites dotted inside the areas (GameData.SITES); ruins have broken walls.
+## Cells are only worked out when something first asks about them.
+##
 ## Only the numbers live here. WorldChunks builds what you see, near you.
 
 const TILE := 256.0
 const CHUNK_TILES := 8
 const CHUNK := TILE * CHUNK_TILES
+const CELL := 64.0
+const CELLS_PER_TILE := 4
+const LONE := 16      # flag on a cell: a lone tree or rock, not part of a clump
+const UNKNOWN := 255  # a cell not worked out yet
 
-enum { OPEN, FOREST, ROCKS, RUIN, DEAD, CLIFF, WATER }
-const OBSTACLE_KIND := {"forest": FOREST, "rocks": ROCKS, "ruin": RUIN, "dead": DEAD}
+enum { OPEN, FOREST, ROCKS, RUIN, DEAD, CLIFF, WATER, MOON }
+const OBSTACLE_KIND := {"forest": FOREST, "rocks": ROCKS, "ruin": RUIN, "dead": DEAD, "moon": MOON}
 
 static var n := 0                   # tiles across (and down)
 static var origin := Vector2.ZERO   # world position of tile (0, 0)'s corner
@@ -32,6 +44,12 @@ static var _rt := 1.0
 static var _warp: FastNoiseLite
 static var _ragged: FastNoiseLite
 static var _amp := 0.0
+static var cn := 0                      # cells across (and down)
+static var cells := PackedByteArray()   # terrain of each cell (| LONE), or UNKNOWN
+static var _shape: FastNoiseLite        # makes the edges of clumps uneven
+static var ruin_cells := {}             # cell -> true: a piece of ruin wall
+static var site_tiles := {}             # tile -> true: inside an old camp or ruin site
+static var sites: Array = []            # {"pos", "kind"} for each old camp and ruin
 
 
 ## Makes a new world. walk_minutes sets its size (see GameData.WORLD_WALK_MINUTES).
@@ -151,6 +169,200 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 				terrain[i] = CLIFF
 
 	_connect(c * n + c)
+
+	cn = n * CELLS_PER_TILE
+	cells.resize(cn * cn)
+	cells.fill(UNKNOWN)
+	_shape = _noise(rng, 0.3)
+	_place_sites(rng)
+
+
+# ---------------------------------------------------------------- sites --
+
+## Old camps and ruins: each area rolls for them by its counts (GameData.SITES).
+## A site clears the trees and rocks off its own ground, keeps away from the
+## cliffs and keeps apart from other sites.
+static func _place_sites(rng: RandomNumberGenerator) -> void:
+	sites.clear()
+	site_tiles.clear()
+	ruin_cells.clear()
+	var per_tile := TILE * TILE / (GameData.DENSITY_SQUARE * GameData.DENSITY_SQUARE)
+	var found := []
+	for ty in n:
+		for tx in n:
+			var i := ty * n + tx
+			if terrain[i] != OPEN:
+				continue
+			for kind in GameData.SITES:
+				if rng.randf() < float(GameData.SITES[kind]["count"][area[i]]) * per_tile:
+					found.append([Vector2i(tx, ty), kind])
+	for f in found:
+		var t: Vector2i = f[0]
+		var d: Dictionary = GameData.SITES[f[1]]
+		var r := int(d["size"])
+		var pos := tile_rect(t.x, t.y).get_center()
+		if pos.length() < 2500.0:
+			continue
+		var ok := true
+		var gap := int(d.get("gap", 2))  # tiles kept clear between this and other sites
+		for oy in range(-r - gap, r + gap + 1):
+			for ox in range(-r - gap, r + gap + 1):
+				var tt := t + Vector2i(ox, oy)
+				var raw := _raw(tt.x, tt.y)
+				if site_tiles.has(tt) or (absi(ox) <= r + 1 and absi(oy) <= r + 1 and (raw == CLIFF or raw == WATER)):
+					ok = false
+					break
+			if not ok:
+				break
+		if not ok:
+			continue
+		for oy in range(-r, r + 1):
+			for ox in range(-r, r + 1):
+				site_tiles[t + Vector2i(ox, oy)] = true
+				terrain[(t.y + oy) * n + t.x + ox] = OPEN
+		sites.append({"pos": pos, "kind": f[1], "radius": (r + 0.5) * TILE})
+		if f[1] == "ruin":
+			_make_ruin(rng, t * CELLS_PER_TILE + Vector2i(2, 2), r * CELLS_PER_TILE)
+
+
+## The broken walls of one or two old buildings round cell c. Every wall has
+## a doorway two cells wide, and bits have crumbled away.
+static func _make_ruin(rng: RandomNumberGenerator, c: Vector2i, reach: int) -> void:
+	for room in rng.randi_range(1, 2):
+		var w := rng.randi_range(5, 9)
+		var h := rng.randi_range(4, 7)
+		var x0 := c.x + rng.randi_range(-reach + 2, reach - 2 - w)
+		var y0 := c.y + rng.randi_range(-reach + 2, reach - 2 - h)
+		var sides := [[Vector2i(x0, y0), Vector2i(1, 0), w], [Vector2i(x0, y0 + h), Vector2i(1, 0), w + 1],
+			[Vector2i(x0, y0 + 1), Vector2i(0, 1), h - 1], [Vector2i(x0 + w, y0), Vector2i(0, 1), h]]
+		for sd in sides:
+			var length: int = sd[2]
+			var door := rng.randi_range(1, maxi(1, length - 3))
+			for k in length:
+				if k >= door and k < door + 2:
+					continue
+				if rng.randf() < 0.15:
+					continue
+				ruin_cells[sd[0] + sd[1] * k] = true
+
+
+# ---------------------------------------------------------------- cells --
+
+static func cell_of(p: Vector2) -> Vector2i:
+	return Vector2i(floori((p.x - origin.x) / CELL), floori((p.y - origin.y) / CELL))
+
+
+static func cell_rect(cx: int, cy: int) -> Rect2:
+	return Rect2(origin + Vector2(cx, cy) * CELL, Vector2(CELL, CELL))
+
+
+## A cell's terrain, with LONE added for a lone tree or rock.
+static func cell_at(cx: int, cy: int) -> int:
+	if cx < 0 or cy < 0 or cx >= cn or cy >= cn:
+		return WATER
+	var i := cy * cn + cx
+	var v := cells[i]
+	if v == UNKNOWN:
+		v = _work_cell(cx, cy)
+		cells[i] = v
+	return v
+
+
+static func cell_terrain(cx: int, cy: int) -> int:
+	return cell_at(cx, cy) & 15
+
+
+static func cell_blocked(cx: int, cy: int) -> bool:
+	return (cell_at(cx, cy) & 15) != OPEN
+
+
+static func _obst(tx: int, ty: int) -> int:
+	var t := _raw(tx, ty)
+	return t if t == FOREST or t == ROCKS or t == RUIN or t == DEAD or t == MOON else 0
+
+
+static func _work_cell(cx: int, cy: int) -> int:
+	var tx := cx / CELLS_PER_TILE
+	var ty := cy / CELLS_PER_TILE
+	var t := _raw(tx, ty)
+	if t == WATER or t == CLIFF:
+		return t
+	if ruin_cells.has(Vector2i(cx, cy)):
+		return RUIN
+	# Blend the blocked tiles round this cell (tile centres), then add noise
+	var fx := (cx + 0.5) / CELLS_PER_TILE - 0.5
+	var fy := (cy + 0.5) / CELLS_PER_TILE - 0.5
+	var x0 := floori(fx)
+	var y0 := floori(fy)
+	var ax := fx - x0
+	var ay := fy - y0
+	var corners := [[_obst(x0, y0), (1.0 - ax) * (1.0 - ay)], [_obst(x0 + 1, y0), ax * (1.0 - ay)],
+		[_obst(x0, y0 + 1), (1.0 - ax) * ay], [_obst(x0 + 1, y0 + 1), ax * ay]]
+	var b := 0.0
+	var best := 0
+	var best_w := 0.0
+	for co in corners:
+		if co[0] != 0:
+			b += co[1]
+			if co[1] > best_w:
+				best_w = co[1]
+				best = co[0]
+	if b > 0.0:
+		if b + _shape.get_noise_2d(cx, cy) * SHAPE_NOISE > 0.5 and not _kept_open(cx, cy, tx, ty, t):
+			return best
+		return OPEN
+	# Lone trees and rocks, on a spaced-out lattice so there's always room to pass
+	if cx % 3 != 0 or cy % 3 != 0:
+		return OPEN
+	var a: Dictionary = GameData.AREAS[area[ty * n + tx]]
+	var chance := float(a["scatter"]) * CELL * CELL * 9.0 / (GameData.DENSITY_SQUARE * GameData.DENSITY_SQUARE)
+	if _hash01(cx, cy) >= chance:
+		return OPEN
+	var pos := origin + (Vector2(cx, cy) + Vector2(0.5, 0.5)) * CELL
+	if pos.length() < 700.0:
+		return OPEN
+	# Well clear of clumps, cliffs and sites
+	var t0 := tile_of(pos - Vector2(192, 192))
+	var t1 := tile_of(pos + Vector2(192, 192))
+	for yy in range(t0.y, t1.y + 1):
+		for xx in range(t0.x, t1.x + 1):
+			if _raw(xx, yy) != OPEN or site_tiles.has(Vector2i(xx, yy)):
+				return OPEN
+	return OBSTACLE_KIND[a["scatter_kind"]] | LONE
+
+
+## How strongly noise bends the edges of clumps (0 = blocky, 0.5 = very ragged).
+const SHAPE_NOISE := 0.45
+
+
+## Cells that always stay open, so ragged clumps never cut a way through:
+## the middle of each open tile, and a path two cells wide from there
+## towards each open tile next to it.
+static func _kept_open(cx: int, cy: int, tx: int, ty: int, t: int) -> bool:
+	if t != OPEN:
+		return false
+	var lx := cx - tx * CELLS_PER_TILE
+	var ly := cy - ty * CELLS_PER_TILE
+	var mx := lx == 1 or lx == 2
+	var my := ly == 1 or ly == 2
+	if mx and my:
+		return true
+	if my and lx == 0 and _raw(tx - 1, ty) == OPEN:
+		return true
+	if my and lx == 3 and _raw(tx + 1, ty) == OPEN:
+		return true
+	if mx and ly == 0 and _raw(tx, ty - 1) == OPEN:
+		return true
+	if mx and ly == 3 and _raw(tx, ty + 1) == OPEN:
+		return true
+	return false
+
+
+static func _hash01(cx: int, cy: int) -> float:
+	var h := (cx * 73856093) ^ (cy * 19349663) ^ (world_seed * 83492791)
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float(h & 0xFFFFFF) / 16777216.0
 
 
 ## The area at a point given in tiles (fractions allowed): x is its type
@@ -293,15 +505,15 @@ static func random_point(rng: RandomNumberGenerator) -> Vector2:
 
 ## True if a circle of `margin` at p is fully on open, walkable ground.
 static func is_open(p: Vector2, margin := 0.0) -> bool:
-	var x0 := floori((p.x - margin - origin.x) / TILE)
-	var x1 := floori((p.x + margin - origin.x) / TILE)
-	var y0 := floori((p.y - margin - origin.y) / TILE)
-	var y1 := floori((p.y + margin - origin.y) / TILE)
-	for ty in range(y0, y1 + 1):
-		for tx in range(x0, x1 + 1):
-			if not blocked_tile(tx, ty):
+	var x0 := floori((p.x - margin - origin.x) / CELL)
+	var x1 := floori((p.x + margin - origin.x) / CELL)
+	var y0 := floori((p.y - margin - origin.y) / CELL)
+	var y1 := floori((p.y + margin - origin.y) / CELL)
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			if not cell_blocked(cx, cy):
 				continue
-			var r := tile_rect(tx, ty)
+			var r := cell_rect(cx, cy)
 			if r.has_point(p):
 				return false
 			var cl := p.clamp(r.position, r.end)
@@ -314,30 +526,30 @@ static func is_open(p: Vector2, margin := 0.0) -> bool:
 ## overlap anything blocked. Sliding along walls comes from this.
 static func resolve(p: Vector2, r: float) -> Vector2:
 	for pass_i in 2:
-		var x0 := floori((p.x - r - origin.x) / TILE)
-		var x1 := floori((p.x + r - origin.x) / TILE)
-		var y0 := floori((p.y - r - origin.y) / TILE)
-		var y1 := floori((p.y + r - origin.y) / TILE)
-		for ty in range(y0, y1 + 1):
-			for tx in range(x0, x1 + 1):
-				if not blocked_tile(tx, ty):
+		var x0 := floori((p.x - r - origin.x) / CELL)
+		var x1 := floori((p.x + r - origin.x) / CELL)
+		var y0 := floori((p.y - r - origin.y) / CELL)
+		var y1 := floori((p.y + r - origin.y) / CELL)
+		for cy in range(y0, y1 + 1):
+			for cx in range(x0, x1 + 1):
+				if not cell_blocked(cx, cy):
 					continue
-				var rect := tile_rect(tx, ty)
+				var rect := cell_rect(cx, cy)
 				var c := p.clamp(rect.position, rect.end)
 				if c == p:
-					# Inside the tile: push out through the nearest side that leads somewhere open
+					# Inside the cell: push out through the nearest side that leads somewhere open
 					var best_d := INF
 					var best_p := p
-					if not blocked_tile(tx - 1, ty) and p.x - rect.position.x < best_d:
+					if not cell_blocked(cx - 1, cy) and p.x - rect.position.x < best_d:
 						best_d = p.x - rect.position.x
 						best_p = Vector2(rect.position.x - r, p.y)
-					if not blocked_tile(tx + 1, ty) and rect.end.x - p.x < best_d:
+					if not cell_blocked(cx + 1, cy) and rect.end.x - p.x < best_d:
 						best_d = rect.end.x - p.x
 						best_p = Vector2(rect.end.x + r, p.y)
-					if not blocked_tile(tx, ty - 1) and p.y - rect.position.y < best_d:
+					if not cell_blocked(cx, cy - 1) and p.y - rect.position.y < best_d:
 						best_d = p.y - rect.position.y
 						best_p = Vector2(p.x, rect.position.y - r)
-					if not blocked_tile(tx, ty + 1) and rect.end.y - p.y < best_d:
+					if not cell_blocked(cx, cy + 1) and rect.end.y - p.y < best_d:
 						best_d = rect.end.y - p.y
 						best_p = Vector2(p.x, rect.end.y + r)
 					p = best_p

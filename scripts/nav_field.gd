@@ -5,14 +5,13 @@ extends RefCounted
 ##
 ## It covers a window of SPAN x SPAN squares (CELL px each) centred on the
 ## player; monsters further out than that just walk straight at you. Squares
-## too close to anything blocked are walls. Starting from the player's
+## are the map's cells, so blocked cells are walls. Starting from the player's
 ## square, the field counts how many steps each open square is from the
 ## player, and a monster steps to whichever neighbour is closest. It's
 ## rebuilt when the player moves to a new square (at most REBUILD times a
 ## second): about five thousand squares.
 
 const CELL := 64.0
-const CLEARANCE := 18.0   # how far a square's centre must be from anything blocked
 const REBUILD := 4.0      # most rebuilds per second
 const SPAN := 72          # squares across the window (about 4,600 px)
 const FAR := 1 << 30
@@ -50,21 +49,13 @@ func update(player_pos: Vector2, delta: float) -> void:
 	cooldown = 1.0 / REBUILD
 	# Move the window so the player is in its middle, and mark what's blocked
 	origin = Vector2(g.x - SPAN / 2, g.y - SPAN / 2) * CELL
-	# Squares line up inside map tiles and their centres sit more than
-	# CLEARANCE from a tile's edge, so a square is blocked exactly when its tile is.
-	var tn := MapLayout.n
-	var terr := MapLayout.terrain
-	var per := int(MapLayout.TILE / CELL)
+	# Squares are exactly the map's cells (MapLayout.CELL), so a square is
+	# blocked exactly when its cell is
 	var gx0 := int(round((origin.x - MapLayout.origin.x) / CELL))
 	var gy0 := int(round((origin.y - MapLayout.origin.y) / CELL))
 	for y in h:
-		var ty := floori(float(gy0 + y) / per)
 		for x in w:
-			var tx := floori(float(gx0 + x) / per)
-			var b := 1
-			if tx >= 0 and ty >= 0 and tx < tn and ty < tn and terr[ty * tn + tx] == MapLayout.OPEN:
-				b = 0
-			blocked[y * w + x] = b
+			blocked[y * w + x] = 1 if MapLayout.cell_blocked(gx0 + x, gy0 + y) else 0
 	var c := cell_of(player_pos)
 	var idx := c.y * w + c.x
 	dist.fill(FAR)

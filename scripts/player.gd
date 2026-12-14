@@ -114,7 +114,7 @@ func _ready() -> void:
 	base_speed = cs["speed"]
 	max_hp = cs["hp"]
 	hp = max_hp
-	torch_light = GameData.make_light(GameData.TORCH_BASE_RADIUS, Color(1.0, 0.72, 0.42), 1.15)
+	torch_light = GameData.make_light(float(class_stats().get("torch_radius", GameData.TORCH_BASE_RADIUS)), Color(1.0, 0.72, 0.42), 1.15)
 	add_child(torch_light)
 	skill_runner = SkillRunner.new()
 	skill_runner.player = self
@@ -213,7 +213,7 @@ func get_torch_radius() -> float:
 	if torch_fuel <= 0.0:
 		return 0.0
 	var k := clampf(torch_ratio() / maxf(full_until, 0.01), 0.0, 1.0)
-	return GameData.TORCH_BASE_RADIUS * torch_radius_mult * (0.35 + 0.65 * k)
+	return float(class_stats().get("torch_radius", GameData.TORCH_BASE_RADIUS)) * torch_radius_mult * (0.35 + 0.65 * k)
 
 
 ## How far direct attacks reach: the clearly lit part of your torch light.

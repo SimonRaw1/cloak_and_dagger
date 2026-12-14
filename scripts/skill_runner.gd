@@ -331,7 +331,8 @@ func _orbit(delta: float) -> void:
 				orbit_hits[id] = time
 				var away: Vector2 = (e.position - player.position)
 				var kb_dir := away.normalized() if away.length() > 1.0 else dir
-				hit(e, s["damage"], kb_dir * float(s["knockback"]), "blade")
+				# "knockback" is how far (px) a hit pushes a monster back
+				hit(e, s["damage"], kb_dir * Enemy.knock_speed(float(s["knockback"])), "blade")
 				main.sfx.play("blade_hit")
 	if orbit_hits.size() > 600:
 		orbit_hits.clear()

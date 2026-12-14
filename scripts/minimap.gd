@@ -14,10 +14,56 @@ const MAX_ARROWS := 5
 const GOLD := Color(1.0, 0.82, 0.3)
 
 var main: Node
+const IMG_CELLS := 96        # the ground picture covers this many cells across
+const REDRAW_MOVE := 600.0   # redraw it after moving this far (px)
+var _img: Image
+var _img_tex: ImageTexture
+var _img_mid := Vector2.ZERO
+var _img_origin := Vector2.ZERO
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+func _redraw_ground(at: Vector2) -> void:
+	var c0 := MapLayout.cell_of(at) - Vector2i(IMG_CELLS / 2, IMG_CELLS / 2)
+	_img_origin = MapLayout.cell_rect(c0.x, c0.y).position
+	_img_mid = at
+	if _img == null:
+		_img = Image.create(IMG_CELLS, IMG_CELLS, false, Image.FORMAT_RGB8)
+	var base := Color(0.24, 0.21, 0.15)
+	var tints := []
+	for a in GameData.AREAS:
+		var tint: Color = a["tint"]
+		tints.append(base.lerp(Color(tint.r, tint.g, tint.b), tint.a))
+	for y in IMG_CELLS:
+		for x in IMG_CELLS:
+			var cx := c0.x + x
+			var cy := c0.y + y
+			var v := MapLayout.cell_at(cx, cy)
+			var col: Color
+			match v & 15:
+				MapLayout.WATER: col = Color(0.08, 0.16, 0.24)
+				MapLayout.CLIFF: col = Color(0.32, 0.3, 0.27)
+				MapLayout.FOREST: col = Color(0.1, 0.17, 0.1)
+				MapLayout.DEAD: col = Color(0.17, 0.14, 0.1)
+				MapLayout.ROCKS: col = Color(0.3, 0.3, 0.3)
+				MapLayout.MOON: col = Color(0.3, 0.24, 0.42)
+				MapLayout.RUIN: col = Color(0.5, 0.48, 0.44)
+				_:
+					col = base
+			if (v & 15) == MapLayout.OPEN or (v & MapLayout.LONE) != 0:
+				var tx := cx / MapLayout.CELLS_PER_TILE
+				var ty := cy / MapLayout.CELLS_PER_TILE
+				if tx >= 0 and ty >= 0 and tx < MapLayout.n and ty < MapLayout.n:
+					col = tints[MapLayout.area[ty * MapLayout.n + tx]]
+			_img.set_pixel(x, y, col)
+	if _img_tex == null:
+		_img_tex = ImageTexture.create_from_image(_img)
+	else:
+		_img_tex.update(_img)
 
 
 func _process(_delta: float) -> void:
@@ -35,28 +81,13 @@ func _draw() -> void:
 	var to_map := func(v: Vector2) -> Vector2: return mid + (v - p.position) * sc
 	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.06, 0.09, 0.06, 0.85))
 
-	# The ground: one square per map tile in view
+	# The ground: a small picture of the cells round you, one pixel each,
+	# redrawn when you've moved far enough, shown smoothed
 	var half := VIEW * 0.5
-	var t0 := MapLayout.tile_of(p.position - Vector2(half, half))
-	var t1 := MapLayout.tile_of(p.position + Vector2(half, half))
-	for ty in range(t0.y, t1.y + 1):
-		for tx in range(t0.x, t1.x + 1):
-			var tt := MapLayout.terrain_at_tile(tx, ty)
-			var col := Color(0.24, 0.21, 0.15)
-			match tt:
-				MapLayout.WATER: col = Color(0.08, 0.16, 0.24)
-				MapLayout.CLIFF: col = Color(0.32, 0.3, 0.27)
-				MapLayout.FOREST: col = Color(0.1, 0.17, 0.1)
-				MapLayout.DEAD: col = Color(0.17, 0.14, 0.1)
-				MapLayout.ROCKS: col = Color(0.3, 0.3, 0.3)
-				MapLayout.RUIN: col = Color(0.45, 0.43, 0.4)
-				_:
-					var tint: Color = GameData.AREAS[MapLayout.area[ty * MapLayout.n + tx]]["tint"]
-					col = col.lerp(Color(tint.r, tint.g, tint.b), tint.a)
-			var r: Rect2 = MapLayout.tile_rect(tx, ty)
-			var mr := Rect2(to_map.call(r.position), r.size * sc).intersection(inner)
-			if mr.has_area():
-				draw_rect(mr.grow(0.3), col)
+	if _img_tex == null or p.position.distance_to(_img_mid) > REDRAW_MOVE:
+		_redraw_ground(p.position)
+	var corner := (p.position - Vector2(half, half) - _img_origin) / MapLayout.CELL
+	draw_texture_rect_region(_img_tex, inner, Rect2(corner, Vector2(VIEW, VIEW) / MapLayout.CELL))
 
 	# Fires you built, while they're lit
 	for f in main.fires:

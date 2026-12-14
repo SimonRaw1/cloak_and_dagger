@@ -11,11 +11,13 @@ const KEEP_RANGE := 2  # chunks further away than this are removed
 
 var main: Node
 var fires_at := {}    # chunk -> Array of {"pos", "fuel", "max", "node"}
+var beams_at := {}    # chunk -> Array of {"pos"}: moon beams (Moonlit rocks)
 var chests_at := {}   # chunk -> Array of {"pos", "luck", "seen", "taken", "node", "chunk"}
 var seen_chests: Array = []  # chest records seen in light and not picked up (for the minimap)
 ## Debris and the components beside it, made the first time a chunk is built
 ## (so the whole map never has to be filled in at once), then remembered.
 var debris_at := {}   # chunk -> Array of {"pos", "kind", "seed", "loot": [component records]}
+var debris_made := {}  # chunk -> true once its own debris has been placed
 var seen_rare: Array = []  # rare component records seen in light and not picked up (for the minimap)
 var built := {}       # chunk -> Array of nodes made for it
 var waiting: Array = []
@@ -68,8 +70,16 @@ func populate(rng: RandomNumberGenerator) -> void:
 				var p := corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226))
 				if MapLayout.is_open(p, 90.0) and _near(fires_at, p, GameData.WORLD_FIRE_SPACING) == null:
 					_add_fire(p, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
+			if rng.randf() < float(a.get("beams", 0.0)) * per_tile:
+				var bp := corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226))
+				if MapLayout.is_open(bp, 60.0) and _near(beams_at, bp, GameData.MOONBEAM_SPACING) == null:
+					var bk := chunk_of(bp)
+					if not beams_at.has(bk):
+						beams_at[bk] = []
+					beams_at[bk].append({"pos": bp})
 			if rng.randf() < float(a["chests"]) * per_tile:
 				chest_spots.append([corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226)), float(a["luck"])])
+	_populate_sites(rng)
 	# Chests go in after the fires so they can keep out of campfire light
 	for spot in chest_spots:
 		var p: Vector2 = spot[0]
@@ -78,6 +88,40 @@ func populate(rng: RandomNumberGenerator) -> void:
 		if _near(chests_at, p, GameData.CHEST_MIN_SPACING) != null or _near(fires_at, p, 350.0) != null:
 			continue
 		add_chest(p, spot[1])
+
+
+## What's at each old camp and ruin (GameData.SITES): debris, chests with
+## the site's luck, sometimes a campfire.
+func _populate_sites(rng: RandomNumberGenerator) -> void:
+	for site in MapLayout.sites:
+		var d: Dictionary = GameData.SITES[site["kind"]]
+		var c: Vector2 = site["pos"]
+		var reach: float = site["radius"] * 0.8
+		var spot := func(margin: float) -> Variant:
+			for i in 20:
+				var p := c + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * reach
+				if MapLayout.is_open(p, margin):
+					return p
+			return null
+		if rng.randf() < float(d["fire"]):
+			var fp = spot.call(90.0)
+			if fp != null:
+				_add_fire(fp, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
+		for i in rng.randi_range(int(d["chests"][0]), int(d["chests"][1])):
+			var cp = spot.call(40.0)
+			if cp != null:
+				add_chest(cp, float(d["luck"]))
+		var kinds: Dictionary = d["debris"].duplicate()
+		if rng.randf() < float(d["glint"]):
+			kinds["glint"] = [1, 1]
+		for kind in kinds:
+			for i in rng.randi_range(int(kinds[kind][0]), int(kinds[kind][1])):
+				var dp = spot.call(40.0)
+				if dp != null:
+					var k := chunk_of(dp)
+					if not debris_at.has(k):
+						debris_at[k] = []
+					debris_at[k].append(_debris_record(dp, kind, rng))
 
 
 func _add_fire(p: Vector2, fuel: float) -> void:
@@ -141,15 +185,17 @@ func _spawn_chest(rec: Dictionary) -> void:
 ## components lying beside each piece. Seeded by the chunk, so it's the same
 ## whenever it's made.
 func _make_debris(k: Vector2i) -> void:
-	var list := []
-	debris_at[k] = list
+	debris_made[k] = true
+	if not debris_at.has(k):
+		debris_at[k] = []
+	var list: Array = debris_at[k]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([MapLayout.world_seed, k.x, k.y, "debris"])
 	var per_tile := MapLayout.TILE * MapLayout.TILE / (GameData.DENSITY_SQUARE * GameData.DENSITY_SQUARE)
 	var t0 := k * MapLayout.CHUNK_TILES
 	for ty in range(t0.y, t0.y + MapLayout.CHUNK_TILES):
 		for tx in range(t0.x, t0.x + MapLayout.CHUNK_TILES):
-			if MapLayout.terrain_at_tile(tx, ty) != MapLayout.OPEN:
+			if MapLayout.terrain_at_tile(tx, ty) != MapLayout.OPEN or MapLayout.site_tiles.has(Vector2i(tx, ty)):
 				continue
 			var a := MapLayout.area[ty * MapLayout.n + tx]
 			var corner := MapLayout.origin + Vector2(tx, ty) * MapLayout.TILE
@@ -164,20 +210,29 @@ func _make_debris(k: Vector2i) -> void:
 					continue
 				var crowded := false
 				for o in list:
-					if o["pos"].distance_to(p) < 110.0:
+					if o["pos"].distance_to(p) < 130.0:
 						crowded = true
 						break
 				if crowded:
 					continue
-				var rec := {"pos": p, "kind": kind, "seed": rng.randi() % 100000, "loot": []}
-				for l in d["loot"]:
-					if rng.randf() >= float(l[1]):
-						continue
-					for i in rng.randi_range(int(l[2]), int(l[3])):
-						var lp := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(28.0, 55.0)
-						if MapLayout.is_open(lp, 8.0):
-							rec["loot"].append({"pos": lp, "id": l[0], "seen": false, "taken": false, "node": null})
+				var rec := _debris_record(p, kind, rng)
 				list.append(rec)
+
+
+## One piece of debris, with the components lying beside it (if it has any).
+func _debris_record(p: Vector2, kind: String, rng: RandomNumberGenerator) -> Dictionary:
+	var d: Dictionary = GameData.DEBRIS[kind]
+	var rec := {"pos": p, "kind": kind, "seed": rng.randi() % 100000, "loot": []}
+	if rng.randf() >= float(d.get("find", 1.0)):
+		return rec
+	for l in d["loot"]:
+		if rng.randf() >= float(l[1]):
+			continue
+		for i in rng.randi_range(int(l[2]), int(l[3])):
+			var lp := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(40.0, 70.0)
+			if MapLayout.is_open(lp, 8.0):
+				rec["loot"].append({"pos": lp, "id": l[0], "seen": false, "taken": false, "node": null})
+	return rec
 
 
 func mark_seen_comp(rec: Dictionary) -> void:
@@ -290,7 +345,15 @@ func _build(k: Vector2i) -> void:
 	g.first_tile = t0
 	var px_n := int(MapLayout.CHUNK / ChunkGround.PX)
 	var img := Image.create(px_n + 2, px_n + 2, false, Image.FORMAT_RGBA8)
-	paint_jobs.append([WorkerThreadPool.add_task(ChunkGround.paint.bind(img, t0)), img, g])
+	# The cells' terrain is worked out here (not on the worker thread, which only reads)
+	var c0 := t0 * MapLayout.CELLS_PER_TILE - Vector2i(2, 2)
+	var side := MapLayout.CHUNK_TILES * MapLayout.CELLS_PER_TILE + 4
+	var cell_t := PackedByteArray()
+	cell_t.resize(side * side)
+	for cy in side:
+		for cx in side:
+			cell_t[cy * side + cx] = MapLayout.cell_at(c0.x + cx, c0.y + cy)
+	paint_jobs.append([WorkerThreadPool.add_task(ChunkGround.paint.bind(img, t0, cell_t)), img, g])
 	g.position = base
 	g.z_index = -9
 	pending.append([self, g])
@@ -312,32 +375,56 @@ func _build(k: Vector2i) -> void:
 			pending.append([self, sc])
 			nodes.append(sc)
 
-	# Whatever blocks each tile, drawn as rows of trees, rocks or walls
+	# Whatever blocks each cell: a tree, rock or piece of wall per cell, a
+	# row of cells (ROW_CELLS long) to a node so they sort by height
+	var per_side := MapLayout.CHUNK_TILES * MapLayout.CELLS_PER_TILE
+	var cc0 := t0 * MapLayout.CELLS_PER_TILE
+	for cy in range(cc0.y, cc0.y + per_side):
+		for sx in range(0, per_side, ROW_CELLS):
+			var items := []
+			for cx in range(cc0.x + sx, cc0.x + sx + ROW_CELLS):
+				var v := MapLayout.cell_at(cx, cy)
+				var tt := v & 15
+				if tt == MapLayout.OPEN or tt == MapLayout.WATER:
+					continue
+				items.append(_cell_item(cx - cc0.x - sx, tt, (v & MapLayout.LONE) != 0, rng))
+			if items.is_empty():
+				continue
+			var node := DarkTree.new()
+			node.items = items
+			node.position = MapLayout.cell_rect(cc0.x + sx, cy).position + Vector2(0, MapLayout.CELL - 10.0)
+			pending.append([main.world, node])
+			nodes.append(node)
+
+	for rec in beams_at.get(k, []):
+		var mb := Moonbeam.new()
+		mb.main = main
+		mb.position = rec["pos"]
+		pending.append([main.world, mb])
+		nodes.append(mb)
+	# Twinkles of moonlight on the ground in the Moonlit rocks
+	var sp := Moonbeam.Sparkles.new()
 	for ty in range(t0.y, t0.y + MapLayout.CHUNK_TILES):
 		for tx in range(t0.x, t0.x + MapLayout.CHUNK_TILES):
-			var tt := MapLayout.terrain_at_tile(tx, ty)
-			if tt == MapLayout.OPEN or tt == MapLayout.WATER:
-				if tt == MapLayout.OPEN and rng.randf() < 0.1:
-					# A lone dead tree or stone on open ground (you can walk past these)
-					var p := MapLayout.tile_rect(tx, ty).get_center() + Vector2(rng.randf_range(-90, 90), rng.randf_range(-90, 90))
-					if _near(fires_at, p, 170.0) == null:
-						var tr := DarkTree.new()
-						tr.kind = 1 if rng.randf() < 0.7 else 2
-						tr.tree_seed = rng.randi() % 100000
-						tr.size = rng.randf_range(0.6, 0.95)
-						tr.position = p
-						pending.append([main.world, tr])
-						nodes.append(tr)
+			if MapLayout.terrain_at_tile(tx, ty) == MapLayout.WATER or MapLayout.area[ty * MapLayout.n + tx] != MOONLIT:
 				continue
-			nodes.append_array(_tile_rows(tx, ty, tt, rng))
-
+			for i in 4:
+				var lp := Vector2(tx - t0.x + rng.randf(), ty - t0.y + rng.randf()) * MapLayout.TILE
+				sp.points.append([lp, rng.randf_range(0.6, 1.6), rng.randf() * TAU])
+	if sp.points.is_empty():
+		sp.free()
+	else:
+		sp.position = base
+		sp.z_index = -8
+		pending.append([self, sp])
+		nodes.append(sp)
 	for rec in fires_at.get(k, []):
 		var f: Campfire = main.add_world_fire(rec["pos"], rec["fuel"], rec["max"])
 		rec["node"] = f
 	for rec in chests_at.get(k, []):
 		if not rec["taken"]:
 			_spawn_chest(rec)
-	if not debris_at.has(k):
+	if not debris_made.has(k):
 		_make_debris(k)
 	for drec in debris_at[k]:
 		var db := Debris.new()
@@ -352,50 +439,38 @@ func _build(k: Vector2i) -> void:
 	built[k] = nodes
 
 
-## One blocked tile: a few rows of trees (or rocks, walls), each row one node.
-func _tile_rows(tx: int, ty: int, tt: int, rng: RandomNumberGenerator) -> Array:
-	var out := []
-	var r := MapLayout.tile_rect(tx, ty)
-	var step := 52.0
-	var rows := 4
+const ROW_CELLS := 8
+const MOONLIT := 4  # index of Moonlit rocks in GameData.AREAS
+
+
+## What's drawn for one blocked cell, x cells along its row: [offset, kind,
+## seed, size] for DarkTree. Lone trees and rocks are drawn a bit bigger.
+func _cell_item(x: int, tt: int, lone: bool, rng: RandomNumberGenerator) -> Array:
+	var kind := 0
+	var size := 1.0
 	match tt:
-		MapLayout.DEAD: step = 62.0
-		MapLayout.ROCKS: step = 46.0
+		MapLayout.FOREST:
+			kind = 0 if rng.randf() < 0.9 else 1
+			size = rng.randf_range(1.05, 1.5)
+		MapLayout.DEAD:
+			kind = 1
+			size = rng.randf_range(0.95, 1.35)
+		MapLayout.ROCKS:
+			kind = 2 if rng.randf() < 0.9 else 1
+			size = rng.randf_range(1.1, 1.8)
 		MapLayout.RUIN:
-			step = 66.0
-			rows = 3
-		MapLayout.CLIFF: step = 56.0
-	for row in rows:
-		var y := r.size.y * (row + 1) / rows - 8.0
-		var items := []
-		var x := 14.0 + rng.randf_range(0.0, step * 0.5)
-		while x < r.size.x - 10.0:
-			var kind := 0
-			var size := 1.0
-			match tt:
-				MapLayout.FOREST:
-					kind = 0 if rng.randf() < 0.88 else 1
-					size = rng.randf_range(1.0, 1.45)
-				MapLayout.DEAD:
-					kind = 1
-					size = rng.randf_range(0.9, 1.3)
-				MapLayout.ROCKS:
-					kind = 2 if rng.randf() < 0.85 else 1
-					size = rng.randf_range(1.0, 1.7)
-				MapLayout.RUIN:
-					kind = 3 if rng.randf() < 0.8 else 2
-					size = rng.randf_range(0.9, 1.25)
-				MapLayout.CLIFF:
-					kind = 2
-					size = rng.randf_range(1.3, 1.9)
-			items.append([Vector2(x + rng.randf_range(-8, 8), rng.randf_range(-10, 6)), kind, rng.randi() % 100000, size])
-			x += step * rng.randf_range(0.85, 1.15)
-		var node := DarkTree.new()
-		node.items = items
-		node.position = r.position + Vector2(0, y)
-		pending.append([main.world, node])
-		out.append(node)
-	return out
+			kind = 3
+			size = rng.randf_range(1.0, 1.2)
+		MapLayout.CLIFF:
+			kind = 2
+			size = rng.randf_range(1.3, 1.9)
+		MapLayout.MOON:
+			kind = 4
+			size = rng.randf_range(1.0, 1.6)
+	if lone:
+		size *= 1.15
+	var jit := 4.0 if tt == MapLayout.RUIN else 12.0
+	return [Vector2((x + 0.5) * MapLayout.CELL + rng.randf_range(-jit, jit), rng.randf_range(-jit, jit * 0.5)), kind, rng.randi() % 100000, size]
 
 
 ## The flat ground of one chunk. Its colours (areas, the dark ground under
@@ -406,13 +481,18 @@ func _tile_rows(tx: int, ty: int, tt: int, rng: RandomNumberGenerator) -> Array:
 class ChunkGround:
 	extends Node2D
 	const PX := 32.0
+	const OBST_GROUND := {MapLayout.FOREST: Color(0.11, 0.12, 0.08, 1.0), MapLayout.DEAD: Color(0.14, 0.11, 0.08, 1.0),
+		MapLayout.ROCKS: Color(0.2, 0.19, 0.17, 1.0), MapLayout.MOON: Color(0.12, 0.09, 0.18, 1.0), MapLayout.RUIN: Color(0.33, 0.32, 0.29, 1.0)}
 	var first_tile := Vector2i.ZERO
 	var tex: Texture2D
 
 	## Fills `img` (one pixel more than the chunk all round, so neighbouring
 	## chunks blend into each other without a seam). Runs on a worker thread:
 	## it only reads the map.
-	static func paint(img: Image, first: Vector2i) -> void:
+	static func paint(img: Image, first: Vector2i, cell_t: PackedByteArray) -> void:
+		# cell_t: the chunk's cells with two more all round (for the blending)
+		var side := MapLayout.CHUNK_TILES * MapLayout.CELLS_PER_TILE + 4
+		var k := int(MapLayout.CELL / PX)
 		var per := int(MapLayout.CHUNK / PX)
 		var base := Color(0.3, 0.27, 0.18, 0.0)
 		for py in per + 2:
@@ -420,19 +500,34 @@ class ChunkGround:
 				# Pixel centre, in tiles
 				var fx := first.x + (px - 1 + 0.5) * PX / MapLayout.TILE
 				var fy := first.y + (py - 1 + 0.5) * PX / MapLayout.TILE
-				var tt := MapLayout.terrain_at_tile(floori(fx), floori(fy))
+				var ci := ((py - 1 + k) / k + 1) * side + (px - 1 + k) / k + 1
+				var v := cell_t[ci]
+				var tt := v & 15
+				if tt == MapLayout.WATER:
+					img.set_pixel(px, py, Color(0.07, 0.12, 0.17, 1.0))
+					continue
+				if tt == MapLayout.CLIFF:
+					img.set_pixel(px, py, Color(0.27, 0.25, 0.22, 1.0))
+					continue
 				var c := base
-				match tt:
-					MapLayout.WATER: c = Color(0.07, 0.12, 0.17, 1.0)
-					MapLayout.CLIFF: c = Color(0.27, 0.25, 0.22, 1.0)
-					MapLayout.FOREST: c = Color(0.11, 0.12, 0.08, 1.0)
-					MapLayout.DEAD: c = Color(0.14, 0.11, 0.08, 1.0)
-					MapLayout.ROCKS: c = Color(0.2, 0.19, 0.17, 1.0)
-					MapLayout.RUIN: c = Color(0.33, 0.32, 0.29, 1.0)
-					_:
-						var tint: Color = GameData.AREAS[int(MapLayout.area_f(fx, fy).x)]["tint"]
-						if tint.a > 0.0:
-							c = tint
+				var tint: Color = GameData.AREAS[int(MapLayout.area_f(fx, fy).x)]["tint"]
+				if tint.a > 0.0:
+					c = tint
+				# Dark ground under clumps of trees, rocks and walls, blended over
+				# the cells round this one so it fades out softly (lone trees and
+				# rocks have plain ground round them)
+				var w := 0.0
+				var oc := Color(0, 0, 0, 0)
+				for dy in [-side, 0, side]:
+					for dx in [-1, 0, 1]:
+						var u := cell_t[ci + dy + dx]
+						var ut := u & 15
+						if (u & MapLayout.LONE) != 0 or ut == MapLayout.OPEN or ut == MapLayout.WATER or ut == MapLayout.CLIFF:
+							continue
+						w += 1.0 / 9.0
+						oc = OBST_GROUND.get(ut, oc)
+				if w > 0.0:
+					c = c.lerp(oc, minf(1.0, w * 1.3))
 				img.set_pixel(px, py, c)
 
 	func _draw() -> void:

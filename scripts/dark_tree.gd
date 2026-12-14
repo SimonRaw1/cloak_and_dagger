@@ -5,7 +5,7 @@ extends Node2D
 ## characters. With `items`, one node draws a whole row of them (each
 ## [offset, kind, seed, size]), which keeps big forests cheap.
 
-var kind := 0  # 0 = evergreen, 1 = dead tree, 2 = boulder, 3 = broken stone wall
+var kind := 0  # 0 = evergreen, 1 = dead tree, 2 = boulder, 3 = broken stone wall, 4 = moon rock
 var tree_seed := 0
 var size := 1.0
 var items: Array = []
@@ -29,6 +29,7 @@ func _one(k: int, s: int) -> void:
 		1: _dead(s)
 		2: _boulder(s)
 		3: _ruin(s)
+		4: _moon_rock(s)
 
 
 func _ruin(s: int) -> void:
@@ -78,6 +79,18 @@ func _dead(s: int) -> void:
 		var end := Vector2(side * blen, y - 14.0 * z + Scribble.rnd(i, s) * 6.0)
 		Scribble.stroke(self, Vector2(0, y), end, s + i, 2.6 - i * 0.25, Scribble.INK, 2.0)
 		Scribble.stroke(self, end, end + Vector2(side * 8.0, -9.0) * z, s + i + 20, 1.4, Scribble.INK, 1.0)
+
+
+## A dark purple rock with sharp, crystal-like faces and a pale moonlit edge.
+func _moon_rock(s: int) -> void:
+	var z := size
+	var h := (30.0 + absf(Scribble.rnd(2, s)) * 16.0) * z
+	var pts := PackedVector2Array([Vector2(-20, 0) * z, Vector2(-22 * z, -h * 0.45), Vector2(-8 * z, -h), Vector2(4 * z, -h * 0.8),
+		Vector2(14 * z, -h * 0.95), Vector2(22, -10) * z, Vector2(19, 0) * z])
+	Scribble.shape(self, pts, Color(0.25, 0.19, 0.36), s, 2.2)
+	Scribble.stroke(self, Vector2(-8 * z, -h), Vector2(-4 * z, -h * 0.35), s + 1, 1.3)
+	Scribble.stroke(self, Vector2(-7 * z, -h * 0.94), Vector2(3 * z, -h * 0.78), s + 2, 1.8, Color(0.7, 0.72, 0.95, 0.8))
+	Scribble.stroke(self, Vector2(14 * z, -h * 0.9), Vector2(20, -12) * z, s + 3, 1.5, Color(0.6, 0.62, 0.9, 0.6))
 
 
 func _boulder(s: int) -> void:

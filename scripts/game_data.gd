@@ -107,7 +107,7 @@ const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
 const TORCH_MAX_FUEL := 100.0       # seconds of light at base burn rate
 ## How fast the torch burns before items (1.05 = 5% faster, so a full torch lasts ~95 s).
 const TORCH_BURN_MULT := 1.05
-const TORCH_BASE_RADIUS := 300.0
+const TORCH_BASE_RADIUS := 300.0  # used if a class has no torch_radius stat (CLASSES), and for pickup range
 ## Direct attacks (Thrown Daggers, Backstab, Poison Darts) only reach monsters
 ## inside this share of your torch light's radius: the part that is clearly lit.
 const LIGHT_REACH := 0.85
@@ -127,22 +127,47 @@ const DENSITY_SQUARE := 5000.0
 ## Area types. weight: how common. fires / chests: per density square.
 ## luck: chest rarity luck (1 = normal; each rarity step up gets luck^step
 ## times its normal weight). blocked: % of the area that is obstacles.
-## obstacle: what those obstacles are ("forest", "dead", "rocks", "ruin").
+## obstacle: what those obstacles are ("forest", "dead", "rocks", "moon").
+## scatter: lone trees or rocks per density square, out on open ground;
+## scatter_kind: which ("forest" trees, "dead" trees, "rocks", "moon"
+## rocks or "ruin" broken pillars). beams: moon beams per density square (Moonlit rocks only).
 ## tint: ground colour, mixed over the normal ground.
 const AREAS := [
 	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": 6.0, "luck": 1.0, "blocked": 3.0,
-		"obstacle": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 25.0, "fires": 4.0, "chests": 8.0, "luck": 1.0, "blocked": 5.0,
-		"obstacle": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 25.0, "fires": 3.0, "chests": 9.0, "luck": 1.15, "blocked": 22.0,
-		"obstacle": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 20.0, "fires": 2.5, "chests": 8.0, "luck": 1.25, "blocked": 18.0,
-		"obstacle": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
-	{"name": "Old camps", "weight": 12.0, "fires": 5.0, "chests": 12.0, "luck": 1.1, "blocked": 8.0,
-		"obstacle": "forest", "tint": Color(0.34, 0.24, 0.14, 0.55)},
-	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": 6.0, "luck": 1.6, "blocked": 25.0,
-		"obstacle": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
+		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
+	{"name": "Grassland", "weight": 30.0, "fires": 4.0, "chests": 8.0, "luck": 1.0, "blocked": 6.0,
+		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
+	{"name": "Deadwood", "weight": 30.0, "fires": 3.0, "chests": 9.0, "luck": 1.15, "blocked": 22.0,
+		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
+	{"name": "Rocky flats", "weight": 25.0, "fires": 2.5, "chests": 8.0, "luck": 1.25, "blocked": 18.0,
+		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
+	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
+	# but moon beams (safe from the dark, though they don't refill your torch),
+	# rich chests and Moonsilver.
+	{"name": "Moonlit rocks", "weight": 5.0, "fires": 0.5, "chests": 2.0, "luck": 2.2, "blocked": 16.0,
+		"obstacle": "moon", "scatter": 90.0, "scatter_kind": "moon", "beams": 8.0, "tint": Color(0.2, 0.16, 0.32, 0.75)},
+	# Pale flagstones, piles of fallen stone and the broken walls of old
+	# buildings (ruin sites, see SITES). Few fires, but the best chests.
+	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": 6.0, "luck": 1.6, "blocked": 8.0,
+		"obstacle": "rocks", "scatter": 60.0, "scatter_kind": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
 ]
+const MOONBEAM_RADIUS := 150.0   # px of safe light under a moon beam
+const MOONBEAM_SPACING := 600.0  # moon beams are at least this far apart
+
+## Sites dotted inside the areas, from the Sites table on the Areas tab:
+## old camps inside the other areas, and the ruined buildings that fill the
+## Ruins area.
+## count: how many in each DENSITY_SQUARE of each area (AREAS order). size:
+## tiles from the middle to the edge. gap: tiles kept clear between sites
+## (2 if not given).
+## luck: chest luck there. chests / debris: [least, most] of each. fire:
+## the chance of a campfire. glint: the chance of a Silver glint as well.
+const SITES := {
+	"camp": {"name": "Old camp", "count": [0.6, 1.0, 0.6, 0.4, 0.0, 0.0], "size": 2, "luck": 1.1, "chests": [0, 1], "fire": 0.5, "glint": 0.0,
+		"debris": {"camp": [2, 3], "branches": [2, 4], "grass": [1, 2]}},
+	"ruin": {"name": "Ruined building", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 6.0], "size": 2, "gap": 0, "luck": 1.6, "chests": [0, 1], "fire": 0.0, "glint": 0.1,
+		"debris": {"rubble": [3, 6], "stones": [0, 2]}},
+}
 
 # ----------------------------------------------------- crafting components --
 # From the Crafting Components tab. Picked up during a run (walk over them)
@@ -177,22 +202,23 @@ const CHEST_EMBER_CHANCE := 0.15  # chests with an Ember Stone lying beside them
 const FIRE_ASH := 1               # Ash left where a fire burns out
 
 ## Debris, from the Debris tab. "count": how many in each DENSITY_SQUARE of
-## each area, in AREAS order. "loot": [component, chance, min, max] lying
-## beside it. "dark": only this far (px) or more from any campfire.
+## each area, in AREAS order. "find": the chance a piece has components
+## beside it at all; then "loot": [component, chance, min, max] for each.
+## "dark": only this far (px) or more from any campfire.
 const DEBRIS := {
-	"branches": {"name": "Fallen branches", "count": [6, 6, 8, 2, 4, 1],
+	"branches": {"name": "Fallen branches", "count": [24, 24, 32, 8, 3, 4], "find": 0.25,
 		"loot": [["twig", 1.0, 1, 3], ["fibre", 0.25, 1, 1]]},
-	"grass": {"name": "Grass clump", "count": [5, 10, 1, 1, 3, 1],
+	"grass": {"name": "Grass clump", "count": [20, 40, 4, 4, 2, 4], "find": 0.25,
 		"loot": [["fibre", 1.0, 1, 2], ["twig", 0.15, 1, 1]]},
-	"stones": {"name": "Stone pile", "count": [2, 2, 2, 10, 2, 3],
+	"stones": {"name": "Stone pile", "count": [8, 8, 8, 40, 10, 12], "find": 0.25,
 		"loot": [["stone", 1.0, 1, 3], ["flint", 0.4, 1, 1]]},
-	"stump": {"name": "Dead stump", "count": [0, 0, 7, 1, 1, 0],
+	"stump": {"name": "Dead stump", "count": [0, 0, 28, 4, 0, 0], "find": 0.25,
 		"loot": [["resin", 0.6, 1, 1], ["twig", 0.7, 1, 2]]},
-	"camp": {"name": "Abandoned camp", "count": [0, 0.5, 0, 0, 5, 0],
+	"camp": {"name": "Abandoned camp", "count": [0, 0, 0, 0, 0, 0], "find": 0.25,
 		"loot": [["twig", 1.0, 1, 2], ["fibre", 0.5, 1, 1], ["ash", 0.6, 1, 1], ["leather", 0.5, 1, 1], ["glass", 0.2, 1, 1]]},
-	"rubble": {"name": "Rubble", "count": [0, 0, 0, 1, 0, 8],
+	"rubble": {"name": "Rubble", "count": [0, 0, 0, 4, 2, 24], "find": 0.25,
 		"loot": [["stone", 1.0, 1, 2], ["glass", 0.35, 1, 1], ["iron", 0.3, 1, 1]]},
-	"glint": {"name": "Silver glint", "count": [0.15, 0.15, 0.15, 0.15, 0.15, 0.4], "dark": 1200.0,
+	"glint": {"name": "Silver glint", "count": [0.15, 0.15, 0.15, 0.15, 3.0, 0.4], "find": 1.0, "dark": 1200.0,
 		"loot": [["moonsilver", 1.0, 1, 1]]},
 }
 
@@ -220,8 +246,9 @@ const CLASSES := {
 		"desc": "Blades, poison and shadows. Strikes fast and slips away.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
-		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0},
+		# spell hits that crit), crit_damage (a crit deals this percent of normal
+		# damage), torch_radius (how far the torch lights when full, px)
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 300.0},
 		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
@@ -231,8 +258,9 @@ const CLASSES := {
 		"desc": "Fire that burns monsters and lights the dark.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
-		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0},
+		# spell hits that crit), crit_damage (a crit deals this percent of normal
+		# damage), torch_radius (how far the torch lights when full, px)
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 300.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
@@ -240,8 +268,9 @@ const CLASSES := {
 		"desc": "Traps, beasts and living off the land.",
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
-		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0},
+		# spell hits that crit), crit_damage (a crit deals this percent of normal
+		# damage), torch_radius (how far the torch lights when full, px)
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 300.0},
 		"spells": [],
 	},
 }

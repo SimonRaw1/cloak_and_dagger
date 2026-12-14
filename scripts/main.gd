@@ -14,6 +14,7 @@ var enemies: Array = []
 var fires: Array = []
 var patches: Array = []
 var pickups: Array = []
+var moonbeams: Array = []  # Moonbeam nodes built near you (safe light, but no torch refill)
 var grid := {}
 var nav: NavField  # which way leads to the player round obstacles
 var chunks: WorldChunks  # builds the world near you, remembers campfires and chests
@@ -121,7 +122,7 @@ func _fire_sound(delta: float) -> void:
 	sfx.set_loop_level("torch_loop", torch)
 
 
-## True if a point is lit by the torch, a fire or a burning patch.
+## True if a point is lit by the torch, a fire, a burning patch or a moon beam.
 func is_point_lit(p: Vector2) -> bool:
 	if player.torch_fuel > 0.0 and p.distance_to(player.position) < player.get_torch_radius() * 0.85:
 		return true
@@ -130,6 +131,9 @@ func is_point_lit(p: Vector2) -> bool:
 			return true
 	for b in patches:
 		if p.distance_to(b.position) < b.light_radius * 0.7:
+			return true
+	for m in moonbeams:
+		if p.distance_to(m.position) < GameData.MOONBEAM_RADIUS:
 			return true
 	return false
 

@@ -19,9 +19,16 @@ func _ready() -> void:
 		add_child(glint)
 
 
+## How much bigger than its basic drawing each kind is shown, so debris
+## stands out on the ground.
+const SCALE := {"branches": 1.5, "grass": 1.5, "stones": 1.6, "stump": 1.7, "camp": 1.7, "rubble": 1.9, "glint": 1.0}
+
+
 func _draw() -> void:
 	var s := dseed
 	var ink := Scribble.INK
+	var z: float = SCALE.get(kind, 1.0)
+	draw_set_transform(Vector2.ZERO, 0, Vector2(z, z))
 	match kind:
 		"branches":
 			var wood := Color(0.36, 0.25, 0.15)
@@ -57,6 +64,15 @@ func _draw() -> void:
 			draw_colored_polygon(Scribble.ellipse(Vector2(0, -1), 10, 4, 8, s, 0.2), Color(0.22, 0.22, 0.22))
 			Scribble.shape(self, PackedVector2Array([Vector2(26, -10), Vector2(58, -14), Vector2(62, 4), Vector2(30, 8)]), Color(0.38, 0.3, 0.22), s + 30, 2.0, 0.6)
 			Scribble.stroke(self, Vector2(34, -4), Vector2(56, -6), s + 31, 1.2, ink)
+			# A sagging lean-to of sticks and torn cloth behind the fire
+			var cloth := Color(0.5, 0.42, 0.3)
+			Scribble.shape(self, PackedVector2Array([Vector2(-46, -6), Vector2(-20, -40), Vector2(4, -12), Vector2(-14, -8)]), cloth, s + 40, 2.0, 0.7)
+			Scribble.stroke(self, Vector2(-50, -2), Vector2(-18, -46), s + 41, 2.6, Color(0.36, 0.25, 0.15))
+			Scribble.stroke(self, Vector2(-20, -44), Vector2(8, -8), s + 42, 2.6, Color(0.36, 0.25, 0.15))
+			Scribble.stroke(self, Vector2(-30, -22), Vector2(-14, -14), s + 43, 1.0, ink)
+			# A broken crate
+			Scribble.shape(self, PackedVector2Array([Vector2(-58, 10), Vector2(-40, 10), Vector2(-40, -6), Vector2(-58, -5)]), Color(0.45, 0.32, 0.18), s + 44, 1.8, 0.5)
+			Scribble.stroke(self, Vector2(-58, 2), Vector2(-40, 2), s + 45, 1.0, ink)
 		"rubble":
 			draw_colored_polygon(Scribble.ellipse(Vector2(0, 0), 26, 8, 10, 0, 0.0), Color(0, 0, 0, 0.3))
 			var blocks := [Rect2(-22, -12, 16, 11), Rect2(-4, -9, 14, 9), Rect2(8, -16, 15, 14), Rect2(-12, -20, 12, 9)]
@@ -64,5 +80,9 @@ func _draw() -> void:
 				var r: Rect2 = blocks[i]
 				var pts := PackedVector2Array([r.position, r.position + Vector2(r.size.x, 2), r.end, r.position + Vector2(-1, r.size.y)])
 				Scribble.shape(self, pts, Color(0.46, 0.44, 0.4), s + i, 1.8, 0.6)
+			# The stump of a broken pillar
+			Scribble.shape(self, PackedVector2Array([Vector2(-34, -2), Vector2(-20, -2), Vector2(-21, -30), Vector2(-26, -36), Vector2(-33, -28)]), Color(0.52, 0.5, 0.46), s + 9, 2.0, 0.5)
+			Scribble.stroke(self, Vector2(-31, -20), Vector2(-23, -20), s + 10, 1.0, ink)
 		"glint":
 			draw_colored_polygon(Scribble.ellipse(Vector2(0, 0), 8, 3, 8, 0, 0.0), Color(0, 0, 0, 0.3))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

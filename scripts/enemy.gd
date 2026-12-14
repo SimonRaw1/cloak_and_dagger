@@ -156,7 +156,9 @@ func _process(delta: float) -> void:
 		sep = main.crowd_push(self)
 	# Crowding pushes monsters apart, but never makes them faster than their own speed
 	move = (move + sep * 6.0).limit_length(spd * maxf(flee_mult if flee_t > 0.0 else 1.0, 1.0))
-	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
+	# While being knocked back a monster barely moves on its own, so the push shows
+	move *= clampf(1.0 - knock.length() / 150.0, 0.15, 1.0)
+	knock = knock.move_toward(Vector2.ZERO, KNOCK_SLOW * delta)
 	position = MapLayout.resolve(position + (move + knock) * delta, radius)
 
 	if absf(dir.x) > 0.2:
@@ -196,6 +198,14 @@ func _process(delta: float) -> void:
 	# Monsters left far behind are moved back near the player
 	if dist > 1900.0:
 		main.relocate_enemy(self)
+
+
+const KNOCK_SLOW := 600.0  # how fast a knockback dies away (px/s each second)
+
+
+## The push speed that knocks a monster back `dist` px in all.
+static func knock_speed(dist: float) -> float:
+	return sqrt(2.0 * KNOCK_SLOW * maxf(dist, 0.0))
 
 
 func take_damage(amount: float, kb: Vector2) -> void:

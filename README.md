@@ -48,7 +48,7 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 - **Pickup range** starts at 270 px, 10% shorter than your starting torch light. XP gems inside it fly to you.
 - **Level-up**: you get 3 cards from your class's spells: a new spell while you still have a free spell slot, or an **upgrade card** for a spell you have (see below). Once all 4 slots are full, you only get upgrade cards. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 choices for a new random set. You get 3 rerolls per run, shared between spell and item choices (press R or click).
 - **Items** come from **chests**. Twelve are hidden in the darkness at the start, at random spots at least 1200 px apart (two starting-torch diameters) and away from where you start, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
-- **The map** follows the design drawing in `docs/map_layout.png`. Thick forest surrounds it. Inside are areas nobody can cross, neither you nor monsters: groves of trees, piles of boulders and a big stone fountain. Monsters slide along them and try to walk round, so you can use them to slow a chase. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
+- **The map** follows the design drawing in `docs/map_layout.png`. Thick forest surrounds it. Inside are areas nobody can cross, neither you nor monsters: groves of trees, piles of boulders and a big stone fountain. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
 - **Minimap** (bottom right): shows the shape of the land, the areas you can't cross, and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
 - **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
 - **Levelling** is half as fast as it used to be: each level needs twice the XP (10 for level 2, 24 for level 3, and so on). The multiplier is `XP_LEVEL_MULT` in `game_data.gd`.
@@ -186,6 +186,7 @@ scripts/
   firebomb.gd, burn_patch.gd, nova_fx.gd               Fire Lighter spell effects
   glow_eyes.gd         Monster eyes that show up in the dark
   map_layout.gd        The map's outline and blocked areas, and collision with them
+  nav_field.gd         Path map that leads monsters round obstacles to you
   fountain.gd          The stone fountain
   dark_tree.gd, ground_chunk.gd                       Scenery
   scribble.gd          Hand-inked drawing helpers

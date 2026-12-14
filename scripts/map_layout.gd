@@ -148,3 +148,28 @@ static func resolve(p: Vector2, r: float) -> Vector2:
 		elif p.distance_to(e) < r:
 			p = e + (p - e).normalized() * r
 	return p
+
+
+## True if a circle of radius `margin` can travel in a straight line from a
+## to b without touching anything blocked (used to decide whether a monster
+## can charge straight at you or has to path round).
+static func segment_clear(a: Vector2, b: Vector2, margin := 0.0) -> bool:
+	_build()
+	var n := _outline.size()
+	for i in n:
+		if Geometry2D.segment_intersects_segment(a, b, _outline[i], _outline[(i + 1) % n]) != null:
+			return false
+	for o in _obstacles:
+		if o.has("rect"):
+			var r: Rect2 = (o["rect"] as Rect2).grow(margin)
+			if r.has_point(a) or r.has_point(b):
+				return false
+			var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+			for k in 4:
+				if Geometry2D.segment_intersects_segment(a, b, c[k], c[(k + 1) % 4]) != null:
+					return false
+		else:
+			var ctr: Vector2 = o["center"]
+			if ctr.distance_to(Geometry2D.get_closest_point_to_segment(ctr, a, b)) < o["radius"] + margin:
+				return false
+	return true

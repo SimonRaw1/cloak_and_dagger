@@ -60,9 +60,8 @@ var flee_from := Vector2.ZERO  # Smoke Bomb: run away from this point
 var flee_t := 0.0
 var flee_mult := 1.0
 var wander_dir := Vector2.ZERO  # Night Cloak: wander instead of chasing
-var detour_t := 0.0             # walking round an obstacle that blocked the way
-var detour_dir := Vector2.ZERO
-var detour_side := 1.0 if randf() < 0.5 else -1.0
+var path_check_t := randf() * 0.25  # time to the next "can I see the player?" check
+var use_path := false               # something is in the way: follow the path map
 
 
 func setup(k: String, hp_scale: float) -> void:
@@ -117,6 +116,15 @@ func _process(delta: float) -> void:
 
 	# Chase the player, but don't stack on top of other monsters.
 	# Smoke makes monsters run out of it; Night Cloak makes them wander.
+	# Something in the way? Follow the path map round it instead of walking into it
+	path_check_t -= delta
+	if path_check_t <= 0.0:
+		path_check_t = 0.25
+		use_path = not MapLayout.segment_clear(position, p.position, radius * 0.8)
+	if use_path:
+		var nd: Vector2 = main.nav.direction(position)
+		if nd != Vector2.ZERO:
+			dir = nd
 	var move := dir * spd
 	if flee_t > 0.0:
 		var away := position - flee_from
@@ -138,19 +146,10 @@ func _process(delta: float) -> void:
 		var min_l: float = (radius + o.radius) * 0.8
 		if l < min_l and l > 0.01:
 			sep += dd / l * (min_l - l)
-	# Blocked by a grove, rocks or the forest edge: walk along it for a moment
-	if detour_t > 0.0:
-		detour_t -= delta
-		move = detour_dir * spd
 	# Crowding pushes monsters apart, but never makes them faster than their own speed
 	move = (move + sep * 6.0).limit_length(spd * maxf(flee_mult if flee_t > 0.0 else 1.0, 1.0))
 	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
-	var want := position + (move + knock) * delta
-	position = MapLayout.resolve(want, radius)
-	# Barely moved although it tried to: it's stuck on something, so go round
-	if detour_t <= 0.0 and move.length() > 10.0 and position.distance_to(want) > move.length() * delta * 0.6:
-		detour_t = randf_range(0.6, 1.2)
-		detour_dir = move.normalized().orthogonal() * detour_side
+	position = MapLayout.resolve(position + (move + knock) * delta, radius)
 
 	if absf(dir.x) > 0.2:
 		facing = signf(dir.x)

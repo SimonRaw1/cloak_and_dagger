@@ -15,6 +15,7 @@ var fires: Array = []
 var patches: Array = []
 var pickups: Array = []
 var grid := {}
+var nav: NavField  # which way leads to the player round obstacles
 
 var elapsed := 0.0
 var spawn_timer := 1.5
@@ -63,6 +64,7 @@ func _ready() -> void:
 	cam.position_smoothing_speed = 7.0
 	player.add_child(cam)
 
+	nav = NavField.new()
 	_make_fires()
 	_place_items()
 	_make_scenery()
@@ -82,6 +84,7 @@ func _process(delta: float) -> void:
 		boil_timer = 0.0
 		boil_seed += 1
 	_rebuild_grid()
+	nav.update(player.position, delta)
 	_spawn(delta)
 	if Input.is_action_just_pressed("place_fire"):
 		try_place_fire()

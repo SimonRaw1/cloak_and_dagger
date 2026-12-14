@@ -244,6 +244,7 @@ func _daggers(delta: float) -> void:
 	cd_full["dagger"] = timers["dagger"]
 	var reach := player.light_reach()
 	var n := int(s["count"])
+	var sound := {"id": "dagger_hit", "played": false}  # one hit sound per cast
 	for i in n:
 		# Each dagger goes for a different monster while there are enough
 		var t: Enemy = targets[mini(i, targets.size() - 1)]
@@ -251,7 +252,7 @@ func _daggers(delta: float) -> void:
 		if i >= targets.size():
 			dir = dir.rotated((float(i - targets.size() + 1)) * 0.18 * (1.0 if i % 2 == 0 else -1.0))
 		_throw(dir, {"damage": s["damage"], "pierce": int(s["pierce"]) + player.extra_pierce,
-			"tag": "dagger", "life": reach / 560.0 + 0.25})
+			"tag": "dagger", "life": reach / 560.0 + 0.25, "cast_sound": sound})
 
 
 func orbit_radius() -> float:

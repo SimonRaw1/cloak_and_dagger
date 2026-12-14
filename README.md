@@ -154,6 +154,7 @@ Tips:
 | Classes: base stats (speed, HP, regen, armour), spells and ultimates | `CLASSES` in `scripts/game_data.gd` |
 | Ultimates, and the levels that offer them | `ULTIMATES`, `ULT_LEARN_LEVEL`, `ULT_UPGRADE_LEVELS` in `scripts/game_data.gd` |
 | How fast you level up | `XP_LEVEL_MULT` in `scripts/game_data.gd` |
+| Sound effects: files, volume, pitch variation | `SOUNDS` and `SFX_VOLUME_DB` in `scripts/game_data.gd` (files go in `sounds/`) |
 | Spell and item names, starting numbers and upgrade amounts | `SKILLS` and `ITEMS` in `scripts/game_data.gd` |
 | Rarity chances and multipliers | `RARITIES` and `PCT_MULT` in `scripts/game_data.gd` |
 | How rarities build a card | `scripts/upgrades.gd` |
@@ -189,6 +190,7 @@ scripts/
   firebomb.gd, burn_patch.gd, nova_fx.gd               Fire Lighter spell effects
   glow_eyes.gd         Monster eyes that show up in the dark
   spell_icon.gd        Icons for spells, ultimates and items (drawn in code), and their tooltips
+  sfx.gd               Plays sound effects listed in GameData.SOUNDS
   map_layout.gd        The map's outline and blocked areas, and collision with them
   nav_field.gd         Path map that leads monsters round obstacles to you
   fountain.gd          The stone fountain
@@ -198,3 +200,9 @@ scripts/
   minimap.gd           The corner map
 art/                   Put your PNGs here (see above)
 ```
+
+## Sound
+
+Thrown Daggers play a stab sound once per cast, when the first dagger hits a monster (casting 2 or more daggers still plays it once). Its pitch varies a little each time.
+
+The sound comes from Epidemic Sound and is licensed to the project owner, so `sounds/dagger_hit.wav` is **not in this public repo** (see `.gitignore`). Without it the game runs silently. To add it on another computer, download "Kitchen Knife, Stab Body 07" from Epidemic Sound with the owner's account, save it as uncompressed 16-bit PCM WAV, and put it at `sounds/dagger_hit.wav`.

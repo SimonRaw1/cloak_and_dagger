@@ -16,6 +16,7 @@ var patches: Array = []
 var pickups: Array = []
 var grid := {}
 var nav: NavField  # which way leads to the player round obstacles
+var sfx: Sfx       # sound effects
 
 var elapsed := 0.0
 var spawn_timer := 1.5
@@ -64,6 +65,8 @@ func _ready() -> void:
 	player.add_child(cam)
 
 	nav = NavField.new()
+	sfx = Sfx.new()
+	add_child(sfx)
 	_make_fires()
 	_place_items()
 	_make_scenery()

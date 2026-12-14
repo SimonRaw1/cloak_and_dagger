@@ -62,6 +62,16 @@ const SPAWN_EVENTS := [
 	{"name": "Night Horror", "at": 300.0, "every": 300.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},
 ]
+# Sound
+## Loudness of all sound effects, in decibels (0 = as recorded, -6 = about half).
+const SFX_VOLUME_DB := 0.0
+## Each sound: its file, its own volume (dB) and how much its pitch varies
+## each time it plays (0.08 = up to 8% higher or lower).
+const SOUNDS := {
+	# Once per Thrown Daggers cast, when its first dagger hits a monster
+	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -4.0, "pitch_vary": 0.08},
+}
+
 const HEALTH_ORB_CHANCE := 0.02     # chance per kill for a health orb
 const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
 

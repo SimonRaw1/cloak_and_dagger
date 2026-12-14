@@ -3,3 +3,6 @@
 # Export output
 /export/
 *.tmp
+# Licensed sound files (Epidemic Sound): kept on this computer only, not shared
+# in the public repo. The game skips any sound whose file is missing.
+sounds/dagger_hit.wav

@@ -16,6 +16,9 @@ var poison_dps := 0.0
 var poison_dur := 0.0
 var poison_spread := false
 var hit := {}
+## Shared by every dagger of one cast: {"id": sound, "played": bool}. The
+## first of them to hit a monster plays the sound; the rest stay quiet.
+var cast_sound: Dictionary = {}
 
 
 func _process(delta: float) -> void:
@@ -33,6 +36,9 @@ func _process(delta: float) -> void:
 			e.apply_poison(poison_dps, poison_dur, poison_spread)
 		if damage > 0.0:
 			runner.hit(e, damage, dir * 90.0, tag)
+		if not cast_sound.is_empty() and not cast_sound["played"]:
+			cast_sound["played"] = true
+			main.sfx.play(cast_sound["id"])
 		if pierce <= 0:
 			queue_free()
 			return

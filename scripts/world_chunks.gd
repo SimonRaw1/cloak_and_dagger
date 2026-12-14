@@ -13,6 +13,10 @@ var main: Node
 var fires_at := {}    # chunk -> Array of {"pos", "fuel", "max", "node"}
 var chests_at := {}   # chunk -> Array of {"pos", "luck", "seen", "taken", "node", "chunk"}
 var seen_chests: Array = []  # chest records seen in light and not picked up (for the minimap)
+## Debris and the components beside it, made the first time a chunk is built
+## (so the whole map never has to be filled in at once), then remembered.
+var debris_at := {}   # chunk -> Array of {"pos", "kind", "seed", "loot": [component records]}
+var seen_rare: Array = []  # rare component records seen in light and not picked up (for the minimap)
 var built := {}       # chunk -> Array of nodes made for it
 var waiting: Array = []
 var pending: Array = []  # [parent, node] not added yet: added a few at a time so nothing stutters
@@ -131,6 +135,75 @@ func _spawn_chest(rec: Dictionary) -> void:
 	rec["node"] = pk
 
 
+# ------------------------------------------------- debris, components --
+
+## Places a chunk's debris, by each area's counts (GameData.DEBRIS), with the
+## components lying beside each piece. Seeded by the chunk, so it's the same
+## whenever it's made.
+func _make_debris(k: Vector2i) -> void:
+	var list := []
+	debris_at[k] = list
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([MapLayout.world_seed, k.x, k.y, "debris"])
+	var per_tile := MapLayout.TILE * MapLayout.TILE / (GameData.DENSITY_SQUARE * GameData.DENSITY_SQUARE)
+	var t0 := k * MapLayout.CHUNK_TILES
+	for ty in range(t0.y, t0.y + MapLayout.CHUNK_TILES):
+		for tx in range(t0.x, t0.x + MapLayout.CHUNK_TILES):
+			if MapLayout.terrain_at_tile(tx, ty) != MapLayout.OPEN:
+				continue
+			var a := MapLayout.area[ty * MapLayout.n + tx]
+			var corner := MapLayout.origin + Vector2(tx, ty) * MapLayout.TILE
+			for kind in GameData.DEBRIS:
+				var d: Dictionary = GameData.DEBRIS[kind]
+				if rng.randf() >= float(d["count"][a]) * per_tile:
+					continue
+				var p := corner + Vector2(rng.randf_range(40, 216), rng.randf_range(40, 216))
+				if not MapLayout.is_open(p, 45.0) or p.length() < 260.0:
+					continue
+				if _near(fires_at, p, float(d.get("dark", 160.0))) != null:
+					continue
+				var crowded := false
+				for o in list:
+					if o["pos"].distance_to(p) < 110.0:
+						crowded = true
+						break
+				if crowded:
+					continue
+				var rec := {"pos": p, "kind": kind, "seed": rng.randi() % 100000, "loot": []}
+				for l in d["loot"]:
+					if rng.randf() >= float(l[1]):
+						continue
+					for i in rng.randi_range(int(l[2]), int(l[3])):
+						var lp := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(28.0, 55.0)
+						if MapLayout.is_open(lp, 8.0):
+							rec["loot"].append({"pos": lp, "id": l[0], "seen": false, "taken": false, "node": null})
+				list.append(rec)
+
+
+func mark_seen_comp(rec: Dictionary) -> void:
+	if not rec["seen"]:
+		rec["seen"] = true
+		seen_rare.append(rec)
+
+
+func mark_comp_taken(rec: Dictionary) -> void:
+	rec["taken"] = true
+	rec["node"] = null
+	seen_rare.erase(rec)
+
+
+func _spawn_comp(rec: Dictionary) -> void:
+	var pk := Pickup.new()
+	pk.main = main
+	pk.kind = "comp"
+	pk.comp = rec["id"]
+	pk.position = rec["pos"]
+	pk.record = rec
+	pk.seen = rec["seen"]
+	main.ground_fx.add_child(pk)
+	rec["node"] = pk
+
+
 # ------------------------------------------------------ building chunks --
 
 ## Call every frame: builds chunks coming into range (one per frame, nearest
@@ -198,6 +271,12 @@ func _remove(k: Vector2i) -> void:
 			main.pickups.erase(pk)
 			pk.queue_free()
 		rec["node"] = null
+	for drec in debris_at.get(k, []):
+		for rec in drec["loot"]:
+			var pk = rec["node"]
+			if pk != null and is_instance_valid(pk):
+				pk.queue_free()
+			rec["node"] = null
 
 
 func _build(k: Vector2i) -> void:
@@ -258,6 +337,18 @@ func _build(k: Vector2i) -> void:
 	for rec in chests_at.get(k, []):
 		if not rec["taken"]:
 			_spawn_chest(rec)
+	if not debris_at.has(k):
+		_make_debris(k)
+	for drec in debris_at[k]:
+		var db := Debris.new()
+		db.kind = drec["kind"]
+		db.dseed = drec["seed"]
+		db.position = drec["pos"]
+		pending.append([main.world, db])
+		nodes.append(db)
+		for rec in drec["loot"]:
+			if not rec["taken"]:
+				_spawn_comp(rec)
 	built[k] = nodes
 
 

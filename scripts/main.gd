@@ -48,6 +48,7 @@ func _ready() -> void:
 	add_child(dark)
 
 	Enemy.bake(self)  # monster pictures, drawn once (see Enemy.bake)
+	Stash.start_run()
 	_make_ground()
 	chunks = WorldChunks.new()
 	chunks.main = self
@@ -376,6 +377,11 @@ func relocate_enemy(e: Enemy) -> void:
 		e.position = pos
 
 
+## The monster pictures are kept in a static list: let them go with the run.
+func _exit_tree() -> void:
+	Enemy.frames.clear()
+
+
 func on_enemy_killed(e: Enemy) -> void:
 	enemies.erase(e)
 	player.kills += 1
@@ -392,6 +398,21 @@ func on_enemy_killed(e: Enemy) -> void:
 		_drop("orb", 1, e.position + Vector2(0, -12))
 	if rng.randf() < d["item"] * player.chest_drop_mult:
 		_drop("item", 1, e.position + Vector2(0, 16))
+	# Crafting components (Crafting Components tab)
+	var comps: Dictionary = GameData.MONSTER_COMPONENTS.get(e.kind, {})
+	for id in comps:
+		if rng.randf() < comps[id]:
+			drop_component(id, e.position + Vector2(rng.randf_range(-16, 16), rng.randf_range(4, 14)))
+
+
+## A crafting component lying on the ground (from a monster, chest or burnt-out fire).
+func drop_component(id: String, pos: Vector2) -> void:
+	var pk := Pickup.new()
+	pk.main = self
+	pk.kind = "comp"
+	pk.comp = id
+	pk.position = pos
+	ground_fx.add_child(pk)
 
 
 func _drop(kind: String, value: int, pos: Vector2) -> void:

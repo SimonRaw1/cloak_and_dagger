@@ -186,6 +186,19 @@ func _process(delta: float) -> void:
 		get_tree().paused = pause_panel.visible
 
 
+## "+1 Twig (12)": what you picked up and how many you now have in all.
+## Picking up several of the same thing quickly adds them up in one message.
+var _comp_last := ""
+var _comp_n := 0
+func comp_toast(id: String) -> void:
+	if id == _comp_last and toast_t > 0.0:
+		_comp_n += 1
+	else:
+		_comp_last = id
+		_comp_n = 1
+	toast("+%d %s  (%d)" % [_comp_n, GameData.COMPONENTS[id]["name"], Stash.counts.get(id, 0)])
+
+
 func toast(text: String) -> void:
 	toast_label.text = text
 	toast_t = 2.5
@@ -828,6 +841,8 @@ func show_game_over() -> void:
 	var p: Player = main.player
 	var secs := int(main.elapsed)
 	over_label.text = "The darkness took you.\n\nSurvived %d:%02d     Level %d     %d monsters slain" % [secs / 60, secs % 60, p.level, p.kills]
+	var got := Stash.run_text()
+	over_label.text += "\n\nKept for crafting:\n" + (got if got != "" else "nothing this time")
 	over_panel.visible = true
 
 

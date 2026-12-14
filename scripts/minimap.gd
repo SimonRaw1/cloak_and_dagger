@@ -3,7 +3,8 @@ extends Control
 ## A small map in the corner showing the land around you (VIEW px across),
 ## moving with you. It shows what blocks the way, the cliffs and water, fires
 ## you built while they burn, and chests you have seen in any light until
-## you pick them up. Chests off the edge of the minimap get a gold arrow on
+## you pick them up (and rare crafting components the same way, as small
+## coloured dots). Chests off the edge of the minimap get a gold arrow on
 ## the edge pointing at them (the nearest MAX_ARROWS). Campfires and
 ## monsters are never shown, so you still have to explore.
 
@@ -63,6 +64,14 @@ func _draw() -> void:
 			var fp: Vector2 = to_map.call(f.position)
 			draw_circle(fp, 3.5, Color(0, 0, 0, 0.6))
 			draw_circle(fp, 2.5, Color(1.0, 0.5, 0.15))
+
+	# Rare crafting components you've seen, until you pick them up
+	for rec in main.chunks.seen_rare:
+		var d2: Vector2 = rec["pos"] - p.position
+		if absf(d2.x) < half and absf(d2.y) < half:
+			var rp: Vector2 = to_map.call(rec["pos"])
+			draw_circle(rp, 3.2, Color(0, 0, 0, 0.6))
+			draw_circle(rp, 2.2, GameData.COMPONENTS[rec["id"]]["color"])
 
 	# Chests you've seen: a gold square if in view, otherwise an arrow on the edge
 	var off := []

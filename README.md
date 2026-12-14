@@ -54,6 +54,7 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
   - It is split into **areas** of about 4 screens across. Areas meet along soft, uneven edges where the ground colour changes, with the odd clump of trees or rocks along them (12% of the edges; `WORLD_BORDER_CLUMPS`). Every area can be reached. Each area type looks different and has its own amount of campfires and chests, its own chest luck and its own obstacles: **Clearing** (you always start in one), **Grassland**, **Deadwood** (clumps of dead trees), **Rocky flats** (boulder piles), **Old camps** and **Ruins** (broken stone walls; few fires, but the best chests). All of this is set in `AREAS` in `scripts/game_data.gd`, from the Areas tab of the design sheet.
   - Only the part near you is built at any time, and it is built a little at a time as you walk, so the huge map stays fast. Whatever happened to campfires and chests far away is remembered.
   - Nobody can cross the obstacles, neither you nor monsters. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
+- **Crafting components** (for permanent upgrades between runs; crafting itself comes later): twigs, stones, plant fibre, flint, resin, glass, iron and so on lie on the ground beside **debris**: fallen branches, grass clumps, stone piles, dead stumps, abandoned camps, rubble, and rare silver glints far from any campfire. Each area has its own mix (Rubble in Ruins, Stumps in Deadwood, Stone piles in Rocky flats, Camps in Old camps). Walk over a component to pick it up; a soft pale ring under each one marks it. Monsters drop some (Bug Chitin, Wolf Fang, Brute Bone, Shadow Essence from the Night Horror), 15% of chests have an Ember Stone beside them, and every fire leaves Ash when it burns out. Everything you pick up is saved straight away and kept even if you die; the game over screen lists what you gathered that run. Rare ones (Ember Stone, Moonsilver, Shadow Essence) glint in the dark and show on the minimap once seen. Debris and loot are set in `DEBRIS`, `COMPONENTS` and `MONSTER_COMPONENTS` in `game_data.gd`, from the Debris and Crafting Components tabs of the design sheet.
 - **Minimap** (bottom right): shows the land around you, about 4,000 px across, and moves as you move: area colours, what you can't cross, the cliffs and the water. Fires you build show as orange dots until they go out. A chest is marked with a gold square once any light has shone on it, and stays marked until you pick it up, so you can come back for ones you missed. When a chest you've seen is off the minimap, a gold arrow on its edge points the way (the nearest 5). Campfires and monsters are never shown, so you still have to explore.
 - **Class stats**: each class has its own movement speed, HP, health regen (while in light), armour (% less damage from monster hits), crit chance (% of spell hits that crit) and crit damage (% of normal damage a crit deals). The Rogue has 170 speed, 100 HP, no regen, 5% armour, 10% crit chance and 160% crit damage. The two classes still to come are placeholders at 165 speed, 100 HP and no regen; the Fire Lighter has no armour and 0% crit chance, the Survivalist 20% armour and 5% crit chance, both with 150% crit damage. Light Armour adds armour on top. Whetstone adds crit chance on top, and its Crit damage cards raise the class's crit damage. Wolves run at a fixed 155, so keep every class faster than that.
 - **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
@@ -172,6 +173,7 @@ Tips:
 | Drop chances and XP per monster | `TYPES` in `scripts/enemy.gd` |
 | Map size, area size, clumps along area edges | `WORLD_WALK_MINUTES`, `WORLD_AREA_SIZE` and `WORLD_BORDER_CLUMPS` in `scripts/game_data.gd` |
 | Each area type: how common, campfires, chests, chest luck, obstacles, colour | `AREAS` in `scripts/game_data.gd` (Areas tab in the sheet) |
+| Debris per area and what lies beside it; component drops from monsters, chests and fires | `DEBRIS`, `MONSTER_COMPONENTS`, `CHEST_EMBER_CHANCE`, `FIRE_ASH` in `scripts/game_data.gd` (Debris tab) |
 | How far apart chests and campfires are | `CHEST_MIN_SPACING` and `WORLD_FIRE_SPACING` in `scripts/game_data.gd` |
 | Screen layout and cards | `scripts/hud.gd` |
 
@@ -190,7 +192,9 @@ scripts/
   skill_runner.gd      The auto-firing spells
   enemy.gd             Monster behaviour and drawings (each kind is drawn once per run into small pictures, so hundreds of monsters stay fast)
   campfire.gd          World campfires and placed fires
-  pickup.gd            XP gems, fire kits, food, item chests
+  pickup.gd            XP gems, fire kits, food, item chests, crafting components
+  debris.gd            Debris on the ground (branches, stone piles, rubble...) that components lie beside
+  stash.gd             Crafting components you own, saved between runs
   dagger.gd            Thrown daggers, knives and poison darts
   slash_fx.gd, blade_trail.gd, smoke_cloud.gd          Rogue spell effects
   ult_fx.gd            Dagger Rain, Toxic Cloud and Nightfall effects
@@ -199,7 +203,7 @@ scripts/
   spell_icon.gd        Icons for spells, ultimates and items (drawn in code), and their tooltips
   sfx.gd               Plays sound effects listed in GameData.SOUNDS
   map_layout.gd        Makes the random world (areas, obstacles, cliffs, water) and handles collision with it
-  world_chunks.gd      Builds the world near you as you walk; remembers campfires and chests
+  world_chunks.gd      Builds the world near you as you walk; remembers campfires, chests, debris and components
   nav_field.gd         Path map that leads monsters round obstacles to you
   fountain.gd          A stone fountain (from the old hand-drawn map; not used for now)
   dark_tree.gd, ground_chunk.gd                       Scenery

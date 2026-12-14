@@ -1,10 +1,12 @@
 class_name Pickup
 extends Node2D
 ## Things to pick up: XP gems, fire kits and food dropped by monsters, and
-## items (old chests) lying in the dark or dropped by bosses.
+## items (old chests) lying in the dark or dropped by bosses, and crafting
+## components ("comp": lying beside debris, or dropped by monsters).
 
 var main: Node
-var kind := "gem"  # "gem", "kit", "meat", "orb" (health orb) or "item"
+var kind := "gem"  # "gem", "kit", "meat", "orb" (health orb), "item" or "comp"
+var comp := ""     # components: which one (GameData.COMPONENTS)
 var value := 1
 var attracted := false
 var seen := false  # chests: once lit by any light, shown on the minimap until picked up
@@ -25,6 +27,15 @@ func _ready() -> void:
 		twinkle.size = 1.6
 		add_child(twinkle)
 		return
+	if kind == "comp":
+		if GameData.COMPONENTS[comp]["rarity"] == "rare":
+			# Rare ones glint in the dark like chests
+			twinkle = GlowEyes.new()
+			twinkle.color = GameData.COMPONENTS[comp]["color"].lightened(0.3)
+			twinkle.points = [Vector2(0, -6)]
+			twinkle.size = 1.8
+			add_child(twinkle)
+		return
 	if kind != "gem":
 		# Rare drops glimmer a little so they can be spotted in the dark
 		var m := CanvasItemMaterial.new()
@@ -36,6 +47,17 @@ func _process(delta: float) -> void:
 	var p: Player = main.player
 	var d := p.position - position
 	var dist := d.length()
+	if kind == "comp":  # no magnet either
+		if twinkle != null:
+			t += delta
+			twinkle.visible = fmod(t, 2.0) < 0.4
+			if not seen and main.is_point_lit(position):
+				seen = true
+				if record != null:
+					main.chunks.mark_seen_comp(record)
+		if dist < 24.0:
+			_collect(p)
+		return
 	if kind == "item":  # no magnet: you have to walk over it
 		t += delta
 		if not seen and main.is_point_lit(position):
@@ -62,6 +84,8 @@ func _process(delta: float) -> void:
 
 
 func _collect(p: Player) -> void:
+	if is_queued_for_deletion():  # already picked up this frame
+		return
 	match kind:
 		"gem":
 			p.add_xp(value)
@@ -80,6 +104,13 @@ func _collect(p: Player) -> void:
 			if record != null:
 				main.chunks.mark_taken(record)
 			main.queue_item_choice(luck)
+			if randf() < GameData.CHEST_EMBER_CHANCE:
+				main.drop_component("ember", position + Vector2(22, 6))
+		"comp":
+			if record != null:
+				main.chunks.mark_comp_taken(record)
+			Stash.add(comp, 1)
+			main.hud.comp_toast(comp)
 	main.pickups.erase(self)
 	queue_free()
 
@@ -112,6 +143,58 @@ func _draw() -> void:
 			draw_circle(Vector2(0, -9), 9.0, Color(1.0, 0.2, 0.25, 0.25))
 			Scribble.shape(self, Scribble.ellipse(Vector2(0, -9), 6, 6, 10, 6, 0.05), Color(0.95, 0.2, 0.25), 7, 1.5, 0.3)
 			draw_circle(Vector2(-2, -11), 1.8, Color(1, 0.8, 0.8))
+		"comp":
+			_draw_comp()
 		"meat":
 			Scribble.shape(self, Scribble.ellipse(Vector2(-2, -7), 7, 5, 10, 3, 0.1), Color(0.7, 0.3, 0.25), 4, 1.5)
 			Scribble.stroke(self, Vector2(4, -6), Vector2(11, -3), 5, 2.5, Color(0.9, 0.85, 0.75))
+
+
+## A small crafting component on the ground, by its look (GameData.COMPONENTS).
+func _draw_comp() -> void:
+	var d: Dictionary = GameData.COMPONENTS[comp]
+	var c: Color = d["color"]
+	var s := int(position.x * 7.0 + position.y)
+	# A soft pale ring under it, so it stands out from the twigs and pebbles
+	# drawn on the ground, then the thing itself a bit bigger than life
+	draw_colored_polygon(Scribble.ellipse(Vector2(0, -2), 17, 8, 14, 0, 0.0), Color(1.0, 0.95, 0.75, 0.13))
+	draw_arc(Vector2(0, -2), 15.0, 0.0, TAU, 20, Color(1.0, 0.95, 0.75, 0.25), 1.2)
+	draw_set_transform(Vector2.ZERO, 0, Vector2(1.4, 1.4))
+	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 8, 3, 8, 0, 0.0), Color(0, 0, 0, 0.3))
+	match d["look"]:
+		"stick":
+			Scribble.stroke(self, Vector2(-9, -1), Vector2(9, -5), s, 2.4, c)
+			Scribble.stroke(self, Vector2(2, -3), Vector2(6, -9), s + 1, 1.4, c)
+		"stone":
+			Scribble.shape(self, Scribble.ellipse(Vector2(0, -4), 6, 4.5, 8, s, 0.2), c, s, 1.5, 0.5)
+		"fibre":
+			for i in 4:
+				Scribble.stroke(self, Vector2(-8, -2 - i * 2), Vector2(8, -4 - i * 2 + i % 2 * 2), s + i, 1.3, c)
+		"shard":
+			Scribble.shape(self, PackedVector2Array([Vector2(-6, -1), Vector2(-1, -12), Vector2(6, -3), Vector2(1, 0)]), c, s, 1.4, 0.4)
+		"pile":
+			draw_colored_polygon(Scribble.ellipse(Vector2(0, -2), 8, 4, 8, s, 0.25), c)
+		"plate":
+			Scribble.shape(self, Scribble.ellipse(Vector2(0, -4), 8, 5, 8, s, 0.1), c, s, 1.5, 0.5)
+			Scribble.stroke(self, Vector2(-6, -4), Vector2(6, -4), s + 1, 1.0, c.lightened(0.3))
+		"fang":
+			Scribble.shape(self, PackedVector2Array([Vector2(-4, -2), Vector2(4, -2), Vector2(1, -13)]), c, s, 1.3, 0.4)
+		"patch":
+			Scribble.shape(self, PackedVector2Array([Vector2(-8, -1), Vector2(7, -2), Vector2(8, -9), Vector2(-6, -10)]), c, s, 1.5, 0.5)
+		"bone":
+			Scribble.stroke(self, Vector2(-8, -3), Vector2(8, -6), s, 3.4, c)
+			for e in [Vector2(-8, -3), Vector2(8, -6)]:
+				draw_circle(e + Vector2(0, -2), 2.4, c)
+				draw_circle(e + Vector2(0, 2), 2.4, c)
+		"blob":
+			Scribble.shape(self, Scribble.ellipse(Vector2(0, -4), 5, 4, 8, s, 0.25), c, s, 1.3, 0.4)
+			draw_circle(Vector2(-2, -6), 1.2, Color(1, 0.9, 0.6))
+		"bar":
+			Scribble.shape(self, PackedVector2Array([Vector2(-9, -2), Vector2(0, -5), Vector2(9, -1), Vector2(9, -4), Vector2(0, -8), Vector2(-9, -5)]), c, s, 1.3, 0.4)
+		"nugget":
+			draw_circle(Vector2(0, -5), 9.0, Color(c.r, c.g, c.b, 0.2))
+			Scribble.shape(self, Scribble.ellipse(Vector2(0, -5), 5, 4, 7, s, 0.3), c, s, 1.4, 0.4)
+		"wisp":
+			draw_circle(Vector2(0, -7), 9.0, Color(c.r, c.g, c.b, 0.25))
+			Scribble.shape(self, Scribble.ellipse(Vector2(0, -7), 5, 6, 8, s, 0.35), c, s, 1.2, 0.3)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

@@ -144,6 +144,58 @@ const AREAS := [
 		"obstacle": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
 ]
 
+# ----------------------------------------------------- crafting components --
+# From the Crafting Components tab. Picked up during a run (walk over them)
+# and kept for good, even if you die (Stash). Rare ones show on the minimap
+# once seen in light. "look" is how it's drawn on the ground (Pickup).
+const COMPONENTS := {
+	"twig": {"name": "Twig", "rarity": "common", "look": "stick", "color": Color(0.45, 0.32, 0.18)},
+	"stone": {"name": "Stone", "rarity": "common", "look": "stone", "color": Color(0.5, 0.49, 0.46)},
+	"fibre": {"name": "Plant Fibre", "rarity": "common", "look": "fibre", "color": Color(0.55, 0.6, 0.3)},
+	"flint": {"name": "Flint", "rarity": "common", "look": "shard", "color": Color(0.3, 0.3, 0.33)},
+	"ash": {"name": "Ash", "rarity": "common", "look": "pile", "color": Color(0.6, 0.6, 0.6)},
+	"chitin": {"name": "Bug Chitin", "rarity": "uncommon", "look": "plate", "color": Color(0.32, 0.22, 0.35)},
+	"fang": {"name": "Wolf Fang", "rarity": "uncommon", "look": "fang", "color": Color(0.92, 0.9, 0.82)},
+	"leather": {"name": "Leather Scrap", "rarity": "uncommon", "look": "patch", "color": Color(0.5, 0.33, 0.2)},
+	"bone": {"name": "Brute Bone", "rarity": "uncommon", "look": "bone", "color": Color(0.85, 0.82, 0.72)},
+	"resin": {"name": "Resin", "rarity": "uncommon", "look": "blob", "color": Color(0.9, 0.6, 0.15)},
+	"glass": {"name": "Glass Shard", "rarity": "uncommon", "look": "shard", "color": Color(0.65, 0.85, 0.9)},
+	"iron": {"name": "Iron Scrap", "rarity": "uncommon", "look": "bar", "color": Color(0.42, 0.4, 0.42)},
+	"ember": {"name": "Ember Stone", "rarity": "rare", "look": "nugget", "color": Color(1.0, 0.45, 0.15)},
+	"moonsilver": {"name": "Moonsilver", "rarity": "rare", "look": "nugget", "color": Color(0.85, 0.9, 1.0)},
+	"essence": {"name": "Shadow Essence", "rarity": "rare", "look": "wisp", "color": Color(0.6, 0.3, 0.9)},
+}
+
+## Monster drop chances per kill (0.01 = 1%), from the Crafting Components tab.
+const MONSTER_COMPONENTS := {
+	"crawler": {"chitin": 0.0025},
+	"hound": {"fang": 0.01, "leather": 0.0025},
+	"brute": {"bone": 0.02, "iron": 0.01},
+	"horror": {"essence": 0.15},
+}
+const CHEST_EMBER_CHANCE := 0.15  # chests with an Ember Stone lying beside them
+const FIRE_ASH := 1               # Ash left where a fire burns out
+
+## Debris, from the Debris tab. "count": how many in each DENSITY_SQUARE of
+## each area, in AREAS order. "loot": [component, chance, min, max] lying
+## beside it. "dark": only this far (px) or more from any campfire.
+const DEBRIS := {
+	"branches": {"name": "Fallen branches", "count": [6, 6, 8, 2, 4, 1],
+		"loot": [["twig", 1.0, 1, 3], ["fibre", 0.25, 1, 1]]},
+	"grass": {"name": "Grass clump", "count": [5, 10, 1, 1, 3, 1],
+		"loot": [["fibre", 1.0, 1, 2], ["twig", 0.15, 1, 1]]},
+	"stones": {"name": "Stone pile", "count": [2, 2, 2, 10, 2, 3],
+		"loot": [["stone", 1.0, 1, 3], ["flint", 0.4, 1, 1]]},
+	"stump": {"name": "Dead stump", "count": [0, 0, 7, 1, 1, 0],
+		"loot": [["resin", 0.6, 1, 1], ["twig", 0.7, 1, 2]]},
+	"camp": {"name": "Abandoned camp", "count": [0, 0.5, 0, 0, 5, 0],
+		"loot": [["twig", 1.0, 1, 2], ["fibre", 0.5, 1, 1], ["ash", 0.6, 1, 1], ["leather", 0.5, 1, 1], ["glass", 0.2, 1, 1]]},
+	"rubble": {"name": "Rubble", "count": [0, 0, 0, 1, 0, 8],
+		"loot": [["stone", 1.0, 1, 2], ["glass", 0.35, 1, 1], ["iron", 0.3, 1, 1]]},
+	"glint": {"name": "Silver glint", "count": [0.15, 0.15, 0.15, 0.15, 0.15, 0.4], "dark": 1200.0,
+		"loot": [["moonsilver", 1.0, 1, 1]]},
+}
+
 # Fires
 const WORLD_FIRE_SPACING := 750.0   # campfires are at least this far apart
 const WORLD_FIRE_FUEL_MIN := 300.0  # seconds

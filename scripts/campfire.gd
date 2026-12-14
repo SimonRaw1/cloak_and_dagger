@@ -65,6 +65,8 @@ func _burn_out() -> void:
 	fuel = 0.0
 	light.visible = false
 	main.fires.erase(self)
+	for i in GameData.FIRE_ASH:  # Ash, for crafting
+		main.drop_component("ash", position + Vector2(18 + i * 10, 12))
 	if placed:
 		var tw := create_tween()
 		tw.tween_interval(8.0)

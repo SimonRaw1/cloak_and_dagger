@@ -11,6 +11,7 @@ var _streams := {}
 var _next := 0
 var started := {}  # sound id -> how many times it has started (for testing)
 var _last := {}    # sound id -> when it last started (msec)
+var _loops := {}   # looping sound id -> its own AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -22,6 +23,8 @@ func _ready() -> void:
 		var path: String = GameData.SOUNDS[id]["file"]
 		if ResourceLoader.exists(path):
 			_streams[id] = load(path)
+			if GameData.SOUNDS[id].get("loop", false):
+				_make_loop(id)
 		else:
 			push_warning("Sound file missing: " + path)
 
@@ -54,6 +57,82 @@ func play(id: String) -> void:
 	for i in copies - 1:
 		at += randf_range(gap[0], gap[1])
 		get_tree().create_timer(at, false).timeout.connect(_play_one.bind(id))
+
+
+## Looping sounds (like the campfire crackle) get their own player that is
+## always running; set_loop_level turns them up and down.
+func _make_loop(id: String) -> void:
+	var st = _streams[id]
+	if st is AudioStreamWAV:
+		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		st.loop_begin = 0
+		st.loop_end = int(st.get_length() * st.mix_rate)
+	var p := AudioStreamPlayer.new()
+	p.stream = st
+	p.volume_db = -80.0
+	add_child(p)
+	_loops[id] = p
+
+
+## 0 = silent, 1 = full volume. Starts the loop the first time it's heard.
+func set_loop_level(id: String, level: float) -> void:
+	if not _loops.has(id):
+		return
+	var p: AudioStreamPlayer = _loops[id]
+	if level <= 0.01:
+		p.volume_db = -80.0
+		return
+	p.volume_db = float(GameData.SOUNDS[id].get("volume_db", 0.0)) + GameData.SFX_VOLUME_DB + linear_to_db(level)
+	if not p.playing:
+		p.play(randf() * p.stream.get_length())
+
+
+## Plays a sound with a long tail so that it ends after exactly `total`
+## seconds: the first "head" seconds play as normal, then the tail jumps ahead
+## (crossfading) so its natural fade-out lands at the end. If `total` is
+## longer than the whole sound, the tail is slowed down to stretch it instead.
+func play_fitted(id: String, total: float) -> void:
+	if not _streams.has(id):
+		return
+	var def: Dictionary = GameData.SOUNDS[id]
+	started[id] = int(started.get(id, 0)) + 1
+	var vol := float(def.get("volume_db", 0.0)) + GameData.SFX_VOLUME_DB
+	var length: float = _streams[id].get_length()
+	var head: float = minf(float(def.get("head", 0.5)), total)
+	var a := _fitted_player(id, vol)
+	a.pitch_scale = 1.0 + randf_range(-1.0, 1.0) * float(def.get("pitch_vary", 0.0))
+	a.play()
+	var left := total - head  # time the tail has to fill
+	var tail := length - head
+	var tw := a.create_tween()
+	tw.tween_interval(head)
+	if left <= 0.0:
+		pass
+	elif left < tail:
+		# Crossfade into a later part of the tail so it ends with the smoke
+		var b := _fitted_player(id, -80.0)
+		tw.tween_callback(func(): b.play(length - left))
+		var fade := minf(0.3, left * 0.5)
+		tw.parallel().tween_property(b, "volume_db", vol, fade).set_delay(head)
+		tw.parallel().tween_property(a, "volume_db", -80.0, fade).set_delay(head)
+		var tb := b.create_tween()
+		tb.tween_interval(total)
+		tb.tween_callback(b.queue_free)
+	else:
+		# Smoke lasts longer than the sound: stretch the tail
+		tw.tween_callback(func(): a.pitch_scale = maxf(0.5, tail / left))
+	var end := a.create_tween()
+	end.tween_interval(maxf(0.0, total - 0.25))
+	end.tween_property(a, "volume_db", -80.0, 0.25)
+	end.tween_callback(a.queue_free)
+
+
+func _fitted_player(id: String, vol: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = _streams[id]
+	p.volume_db = vol
+	add_child(p)
+	return p
 
 
 func _play_one(id: String) -> void:

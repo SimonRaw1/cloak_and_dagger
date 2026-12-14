@@ -212,6 +212,12 @@ Poison Darts play a potion sound the same way: once per cast, when the first dar
 
 Shadow Blades play a quiet stab every time a blade cuts a monster. Because that happens so often, it plays at most once every 0.08 seconds and never more than 2 at once, and it never cuts off other sounds.
 
+Smoke Bomb plays a smoke grenade: the burst as it drops, then its long hiss, fitted so the hiss fades out exactly when the smoke clears (it skips ahead in the hiss for short smoke, and stretches it if the smoke ever lasts longer than the recording).
+
+Near a lit campfire you hear a quiet crackle that loops. It is loudest within 90 px of the fire and fades out by 320 px (`near` and `far` in `SOUNDS`).
+
+Your torch makes a very quiet flame sound all the time. It gets quieter as the fuel runs down and stops when the torch goes out.
+
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
 Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.
@@ -225,4 +231,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/cloak_whoosh.wav` | Swooshes, Whoosh, Airy, Cloth, Movement 01 |
 | `sounds/cloak_end.wav` | Cloth, Movement, Various Jacket Movements |
 | `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact |
+| `sounds/smoke_bomb.wav` | Explosions, Designed, Smoke Grenade |
+| `sounds/fire_crackle.wav` | Fire, Crackle, Burning In The Stove, Silent Fire 01 (made to loop) |
+| `sounds/torch_loop.wav` | Fire, Torch, Fire Up Torch, Flame, Detailed (the clip is under a second, so its flame part was blended into an 8-second loop) |
 | `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |

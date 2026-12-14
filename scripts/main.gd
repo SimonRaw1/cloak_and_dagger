@@ -90,12 +90,29 @@ func _process(delta: float) -> void:
 	_rebuild_grid()
 	nav.update(player.position, delta)
 	_spawn(delta)
+	_fire_sound(delta)
 	if Input.is_action_just_pressed("place_fire") and placing_t < 0.0:
 		try_place_fire()
 	_build_fire(delta)
 
 
 # ----------------------------------------------------------------- light --
+
+## Campfire crackle: louder the closer you are to the nearest lit fire.
+var fire_level := 0.0
+func _fire_sound(delta: float) -> void:
+	var def: Dictionary = GameData.SOUNDS["fire_crackle"]
+	var best := INF
+	for f in fires:
+		if f.is_lit():
+			best = minf(best, f.position.distance_to(player.position))
+	var target := clampf(1.0 - (best - float(def["near"])) / (float(def["far"]) - float(def["near"])), 0.0, 1.0)
+	fire_level = move_toward(fire_level, target, delta * 2.0)  # smooth, no jumps
+	sfx.set_loop_level("fire_crackle", fire_level)
+	# Torch: quieter as the fuel runs down, silent when it's out
+	var torch := 0.0 if player.torch_fuel <= 0.0 or player.dead else 0.35 + 0.65 * player.torch_ratio()
+	sfx.set_loop_level("torch_loop", torch)
+
 
 ## True if a point is lit by the torch, a fire or a burning patch.
 func is_point_lit(p: Vector2) -> bool:

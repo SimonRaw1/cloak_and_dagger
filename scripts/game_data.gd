@@ -78,6 +78,15 @@ const SOUNDS := {
 	# at most one every 0.08 s and 2 at once.
 	"blade_hit": {"file": "res://sounds/blade_hit.wav", "volume_db": -17.0, "pitch_vary": 0.12,
 		"min_gap": 0.08, "max_voices": 2},
+	# Smoke Bomb: a burst, then a long hiss whose fade-out is fitted to end
+	# exactly when the smoke does. "head": seconds of burst before the hiss.
+	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -2.0, "pitch_vary": 0.04, "head": 0.75},
+	# Campfires: a quiet crackle that loops and gets louder the closer you are
+	# to a lit fire (full volume within "near" px, silent past "far" px).
+	"fire_crackle": {"file": "res://sounds/fire_crackle.wav", "volume_db": -14.0, "loop": true, "near": 90.0, "far": 320.0},
+	# Your torch: a very quiet flame that loops, quieter as the fuel runs down
+	# and silent when it's out.
+	"torch_loop": {"file": "res://sounds/torch_loop.wav", "volume_db": -24.0, "loop": true},
 	# Each Fan of Knives cast: a quick flurry of blade sounds
 	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -6.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},

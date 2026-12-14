@@ -71,24 +71,24 @@ const SFX_VOLUME_DB := -8.0
 ## after the one before.
 const SOUNDS := {
 	# Once per Thrown Daggers cast, when its first dagger hits a monster
-	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -7.0, "pitch_vary": 0.08},
-	# Once per Poison Darts cast, when its first dart hits (a little quieter than the dagger)
-	"poison_hit": {"file": "res://sounds/poison_hit.wav", "volume_db": -9.0, "pitch_vary": 0.08},
+	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -10.0, "pitch_vary": 0.08},
+	# Once per Poison Darts cast, when its first dart hits
+	"poison_hit": {"file": "res://sounds/poison_hit.wav", "volume_db": -10.0, "pitch_vary": 0.08},
 	# Every time a Shadow Blade cuts a monster. It happens a lot, so it is quiet,
 	# at most one every 0.08 s and 2 at once.
-	"blade_hit": {"file": "res://sounds/blade_hit.wav", "volume_db": -17.0, "pitch_vary": 0.12,
+	"blade_hit": {"file": "res://sounds/blade_hit.wav", "volume_db": -18.0, "pitch_vary": 0.12,
 		"min_gap": 0.08, "max_voices": 2},
 	# Smoke Bomb: a burst, then a long hiss whose fade-out is fitted to end
 	# exactly when the smoke does. "head": seconds of burst before the hiss.
-	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -2.0, "pitch_vary": 0.04, "head": 0.75},
+	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -5.0, "pitch_vary": 0.04, "head": 0.75},
 	# Campfires: a quiet crackle that loops and gets louder the closer you are
 	# to a lit fire (full volume within "near" px, silent past "far" px).
-	"fire_crackle": {"file": "res://sounds/fire_crackle.wav", "volume_db": -14.0, "loop": true, "near": 90.0, "far": 320.0},
+	"fire_crackle": {"file": "res://sounds/fire_crackle.wav", "volume_db": -8.0, "loop": true, "near": 90.0, "far": 320.0},
 	# Your torch: a very quiet flame that loops, quieter as the fuel runs down
 	# and silent when it's out.
-	"torch_loop": {"file": "res://sounds/torch_loop.wav", "volume_db": -24.0, "loop": true},
+	"torch_loop": {"file": "res://sounds/torch_loop.wav", "volume_db": -35.0, "loop": true},
 	# Each Fan of Knives cast: a quick flurry of blade sounds
-	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -6.0, "pitch_vary": 0.12,
+	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -8.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},
 	# Blade Storm: the Fan of Knives sound on every volley (every 0.15 s), plus
 	# an overlapping copy, so it sounds like each blade flying out. It keeps at
@@ -96,7 +96,7 @@ const SOUNDS := {
 	"blade_storm": {"file": "res://sounds/fan_knives.wav", "volume_db": -12.0, "pitch_vary": 0.15,
 		"copies": 2, "gap": [0.03, 0.07], "max_voices": 4, "steal_own": true},
 	# Night Cloak: an airy whoosh when you vanish...
-	"cloak_whoosh": {"file": "res://sounds/cloak_whoosh.wav", "volume_db": 2.0, "pitch_vary": 0.06},
+	"cloak_whoosh": {"file": "res://sounds/cloak_whoosh.wav", "volume_db": -2.0, "pitch_vary": 0.06},
 	# ...and a rustle of cloth when you reappear
 	"cloak_end": {"file": "res://sounds/cloak_end.wav", "volume_db": 0.0, "pitch_vary": 0.06},
 }

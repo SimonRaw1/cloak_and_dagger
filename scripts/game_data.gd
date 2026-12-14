@@ -76,7 +76,7 @@ const SOUNDS := {
 	"poison_hit": {"file": "res://sounds/poison_hit.wav", "volume_db": -10.0, "pitch_vary": 0.08},
 	# Every time a Shadow Blade cuts a monster. It happens a lot, so it is quiet,
 	# at most one every 0.08 s and 2 at once.
-	"blade_hit": {"file": "res://sounds/blade_hit.wav", "volume_db": -18.0, "pitch_vary": 0.12,
+	"blade_hit": {"file": "res://sounds/blade_hit.wav", "volume_db": -22.0, "pitch_vary": 0.12,
 		"min_gap": 0.08, "max_voices": 2},
 	# Smoke Bomb: a burst, then a long hiss whose fade-out is fitted to end
 	# exactly when the smoke does. "head": seconds of burst before the hiss.
@@ -86,9 +86,9 @@ const SOUNDS := {
 	"fire_crackle": {"file": "res://sounds/fire_crackle.wav", "volume_db": -8.0, "loop": true, "near": 90.0, "far": 320.0},
 	# Your torch: a very quiet flame that loops, quieter as the fuel runs down
 	# and silent when it's out.
-	"torch_loop": {"file": "res://sounds/torch_loop.wav", "volume_db": -35.0, "loop": true},
+	"torch_loop": {"file": "res://sounds/torch_loop.wav", "volume_db": -30.0, "loop": true},
 	# Each Fan of Knives cast: a quick flurry of blade sounds
-	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -8.0, "pitch_vary": 0.12,
+	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -10.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},
 	# Blade Storm: the Fan of Knives sound on every volley (every 0.15 s), plus
 	# an overlapping copy, so it sounds like each blade flying out. It keeps at

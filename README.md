@@ -232,7 +232,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |
 | `sounds/cloak_whoosh.wav` | Swooshes, Whoosh, Airy, Cloth, Movement 01 |
 | `sounds/cloak_end.wav` | Cloth, Movement, Various Jacket Movements |
-| `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact |
+| `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact (only its first half, with a 0.02 s fade at the cut) |
 | `sounds/smoke_bomb.wav` | Explosions, Designed, Smoke Grenade |
 | `sounds/fire_crackle.wav` | Fire, Crackle, Burning In The Stove, Silent Fire 01 (made to loop) |
 | `sounds/torch_loop.wav` | Fire, Torch, Fire Up Torch, Flame, Detailed (the clip is under a second, so its flame part was blended into an 8-second loop) |

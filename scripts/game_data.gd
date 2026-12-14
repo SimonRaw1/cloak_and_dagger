@@ -64,7 +64,7 @@ const SPAWN_EVENTS := [
 ]
 # Sound
 ## Loudness of all sound effects, in decibels (0 = as recorded, -6 = about half).
-const SFX_VOLUME_DB := -6.0
+const SFX_VOLUME_DB := -6.5
 ## Each sound: its file, its own volume (dB) and how much its pitch varies
 ## each time it plays (0.08 = up to 8% higher or lower). Optional "copies"
 ## plays it several times overlapping, each starting "gap" [min, max] seconds
@@ -75,8 +75,10 @@ const SOUNDS := {
 	# Each Fan of Knives cast: a quick flurry of blade sounds
 	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -6.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},
-	# Night Cloak: when you vanish and again when you reappear
+	# Night Cloak: an airy whoosh when you vanish...
 	"cloak_whoosh": {"file": "res://sounds/cloak_whoosh.wav", "volume_db": 2.0, "pitch_vary": 0.06},
+	# ...and a rustle of cloth when you reappear
+	"cloak_end": {"file": "res://sounds/cloak_end.wav", "volume_db": 0.0, "pitch_vary": 0.06},
 }
 
 const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals

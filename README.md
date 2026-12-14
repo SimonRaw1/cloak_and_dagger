@@ -207,7 +207,7 @@ Thrown Daggers play a stab sound once per cast, when the first dagger hits a mon
 
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
-Night Cloak plays a cloth whoosh when you vanish and again when you reappear.
+Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.
 
 The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
 
@@ -216,3 +216,4 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/dagger_hit.wav` | Kitchen Knife, Stab Body 07 |
 | `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |
 | `sounds/cloak_whoosh.wav` | Swooshes, Whoosh, Airy, Cloth, Movement 01 |
+| `sounds/cloak_end.wav` | Cloth, Movement, Various Jacket Movements |

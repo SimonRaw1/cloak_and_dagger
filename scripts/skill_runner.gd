@@ -402,7 +402,7 @@ func _cloak(delta: float) -> void:
 		cloak_left -= delta
 		if cloak_left <= 0.0:
 			player.cloaked = false
-			main.sfx.play("cloak_whoosh")  # reappear
+			main.sfx.play("cloak_end")  # reappear
 			timers["cloak"] = float(s["cooldown"])
 			cd_full["cloak"] = timers["cloak"]
 		return

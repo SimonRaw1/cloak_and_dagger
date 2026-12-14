@@ -1,6 +1,6 @@
 class_name GameData
 extends RefCounted
-## Tunable numbers and the definitions of every skill and item.
+## Tunable numbers and the definitions of every class, spell and item.
 ## Change values here to rebalance the game.
 
 const WORLD_HALF := 2600.0          # world goes from -WORLD_HALF to +WORLD_HALF
@@ -12,6 +12,9 @@ const MAX_ENEMIES := 350
 # Torch
 const TORCH_MAX_FUEL := 100.0       # seconds of light at base burn rate
 const TORCH_BASE_RADIUS := 300.0
+## Direct attacks (Thrown Daggers, Backstab, Poison Darts) only reach monsters
+## inside this share of your torch light's radius: the part that is clearly lit.
+const LIGHT_REACH := 0.85
 
 # Darkness
 const DARK_DPS := 5.0               # health lost per second in darkness...
@@ -21,83 +24,301 @@ const DARK_DPS_GROWTH := 0.5        # ...plus this much more for every second yo
 const WORLD_FIRE_COUNT := 13
 const WORLD_FIRE_FUEL_MIN := 300.0  # seconds
 const WORLD_FIRE_FUEL_MAX := 600.0
-const PLACED_FIRE_FUEL := 75.0      # seconds, before Ember Pouch bonuses
+const PLACED_FIRE_FUEL := 75.0      # seconds, before item bonuses
+const PLACED_FIRE_RADIUS := 220.0
 const WORLD_ITEM_COUNT := 6         # items lying in the dark at the start
 const FIRE_KIT_DROP_CHANCE := 0.01  # chance per monster killed (the only way to get fire kits)
+const FOOD_DROP_CHANCE := 0.012
 
-# Skills: active abilities that fire automatically. "desc" lists what each level gives.
-const SKILLS := {
-	"dagger": {
-		"name": "Thrown Daggers", "abbr": "DGR", "max": 5, "color": Color(0.75, 0.78, 0.85),
-		"desc": [
-			"Hurl a dagger at the nearest monster.",
-			"+4 damage and throw faster.",
-			"Throw an extra dagger.",
-			"Daggers pierce one more monster.",
-			"Another dagger and +4 damage.",
-		],
+# The class picked on the menu. Kept between runs so "Try again" keeps it.
+static var selected_class := "rogue"
+
+const CLASSES := {
+	"rogue": {
+		"name": "Rogue", "playable": true, "start": "dagger", "color": Color(0.62, 0.6, 0.75),
+		"desc": "Blades, poison and shadows. Strikes fast and slips away.",
+		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak"],
 	},
-	"orbit": {
-		"name": "Shadow Blades", "abbr": "BLD", "max": 5, "color": Color(0.55, 0.45, 0.75),
-		"desc": [
-			"Two blades of shadow circle you, cutting what they touch.",
-			"+1 blade, +3 damage.",
-			"+1 blade, +3 damage, wider circle.",
-			"+1 blade, +3 damage, spin faster.",
-			"+1 blade, +3 damage.",
-		],
+	"firelighter": {
+		"name": "Fire Lighter", "playable": false, "start": "nova", "color": Color(1.0, 0.55, 0.2),
+		"desc": "Fire that burns monsters and lights the dark.",
+		"spells": ["nova", "bomb"],
 	},
-	"nova": {
-		"name": "Ember Nova", "abbr": "NOV", "max": 5, "color": Color(1.0, 0.55, 0.2),
-		"desc": [
-			"Every few seconds a ring of embers bursts from you, lighting the dark.",
-			"Bigger, stronger and more often.",
-			"Bigger, stronger and more often.",
-			"Bigger, stronger and more often.",
-			"Bigger, stronger and more often.",
-		],
-	},
-	"bomb": {
-		"name": "Firebomb", "abbr": "BMB", "max": 5, "color": Color(0.95, 0.35, 0.15),
-		"desc": [
-			"Lob a flask of oil. It explodes and leaves a burning, glowing patch.",
-			"+8 damage, burns longer.",
-			"+8 damage, burns longer.",
-			"+8 damage, burns longer.",
-			"+8 damage, burns longer.",
-		],
+	"survivalist": {
+		"name": "Survivalist", "playable": false, "start": "", "color": Color(0.5, 0.7, 0.4),
+		"desc": "Traps, beasts and living off the land.",
+		"spells": [],
 	},
 }
 
-# Items: passive upgrades. You can hold 6 different items.
+# ------------------------------------------------------------- rarities --
+# Every upgrade card has a rarity. How each rarity builds a card is in
+# upgrades.gd; the weights here set how often each one turns up.
+const RARITIES := [
+	{"name": "Common", "color": Color(0.55, 0.52, 0.47), "weight": 50.0},
+	{"name": "Uncommon", "color": Color(0.2, 0.6, 0.25), "weight": 27.0},
+	{"name": "Rare", "color": Color(0.2, 0.42, 0.85), "weight": 14.0},
+	{"name": "Epic", "color": Color(0.58, 0.25, 0.78), "weight": 7.0},
+	{"name": "Legendary", "color": Color(0.95, 0.55, 0.05), "weight": 2.0},
+]
+# Percent upgrades: Common rolls the range from the sheet, then these multiply it.
+const PCT_MULT := [1.0, 1.5, 2.0]
+
+# ---------------------------------------------------------------- spells --
+# "base" holds the spell's starting numbers. Each entry in "upgrades" is one
+# upgrade card type:
+#   pct:       stat changes by lo-hi % (op "mul" raises it, "less" lowers it,
+#              "add" adds lo-hi percentage points)
+#   count:     stat goes up by a whole number; "cap" limits one card
+#   unlock:    the first card turns the effect on at "unlock" (and says
+#              "text"); after that it is a pct upgrade
+#   legendary: only on Legendary cards, and only once
+# "range" is "light" for direct attacks that only reach monsters in your
+# torch light, or "area" for spells that reach past it.
+const SKILLS := {
+	"dagger": {
+		"name": "Thrown Daggers", "abbr": "DGR", "class": "rogue", "range": "light", "color": Color(0.75, 0.78, 0.85),
+		"desc": "Hurl a dagger at the nearest monster in your light.",
+		"base": {"damage": 10.0, "cooldown": 1.0, "count": 1, "pierce": 0},
+		"upgrades": [
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 4, "hi": 8},
+			{"id": "speed", "name": "Attack speed", "type": "pct", "stat": "cooldown", "op": "less", "sign": "+", "lo": 2, "hi": 6},
+			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "cap": 2},
+			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
+		],
+	},
+	"orbit": {
+		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
+		"desc": "A shadow blade circles you, cutting anything it touches.",
+		"base": {"damage": 8.0, "count": 1, "spin": 2.6, "knockback": 80.0},
+		"upgrades": [
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 4, "hi": 8},
+			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
+			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 5, "hi": 8},
+			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 5, "hi": 5},
+		],
+	},
+	"backstab": {
+		"name": "Backstab", "abbr": "BST", "class": "rogue", "range": "light", "color": Color(0.8, 0.3, 0.3),
+		"desc": "Strike the strongest monster in your light from behind for heavy damage. Bosses first.",
+		"base": {"damage": 30.0, "cooldown": 3.0, "count": 1},
+		"upgrades": [
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 4, "hi": 8},
+			{"id": "cooldown", "name": "Cooldown", "type": "pct", "stat": "cooldown", "op": "less", "lo": 2, "hi": 6},
+			{"id": "count", "name": "Targets", "type": "count", "stat": "count", "cap": 2},
+		],
+	},
+	"poison": {
+		"name": "Poison Darts", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
+		"desc": "Fire a dart that poisons a monster in your light for 6 seconds.",
+		"base": {"damage": 4.0, "duration": 6.0, "cooldown": 1.2, "count": 1, "spread": 0},
+		"upgrades": [
+			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 4, "hi": 8},
+			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 5, "hi": 10},
+			{"id": "count", "name": "Darts", "type": "count", "stat": "count", "cap": 2},
+			{"id": "cooldown", "name": "Cooldown", "type": "pct", "stat": "cooldown", "op": "less", "lo": 2, "hi": 6},
+			{"id": "spread", "name": "Spreading poison", "type": "legendary", "stat": "spread", "value": 1,
+				"text": "When a poisoned monster dies, the poison spreads to the nearest monster."},
+		],
+	},
+	"fan": {
+		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
+		"desc": "Throw 6 knives out all around you.",
+		"base": {"damage": 6.0, "cooldown": 3.5, "count": 6, "pierce": 0, "radius": 260.0},
+		"upgrades": [
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 4, "hi": 8},
+			{"id": "count", "name": "Knives", "type": "count", "stat": "count"},
+			{"id": "cooldown", "name": "Cooldown", "type": "pct", "stat": "cooldown", "op": "less", "lo": 2, "hi": 6},
+			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+		],
+	},
+	"step": {
+		"name": "Shadow Step", "abbr": "STP", "class": "rogue", "range": "area", "color": Color(0.4, 0.35, 0.6),
+		"desc": "Blink a short way in the direction you move, cutting monsters you pass through.",
+		"base": {"damage": 15.0, "cooldown": 6.0, "distance": 170.0, "slow": 0.0, "trail": 0.0},
+		"upgrades": [
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 4, "hi": 8},
+			{"id": "cooldown", "name": "Cooldown", "type": "pct", "stat": "cooldown", "op": "less", "lo": 2, "hi": 6},
+			{"id": "slow", "name": "Slow", "type": "unlock", "stat": "slow", "unlock": 0.10, "lo": 6, "hi": 12,
+				"text": "Monsters you cut are slowed by 10% for 1.5 seconds."},
+			{"id": "trail", "name": "Blade trail duration", "type": "unlock", "stat": "trail", "unlock": 2.0, "lo": 6, "hi": 12,
+				"text": "Leave a trail of blades that deals 15% of the damage each second, for 2 seconds."},
+		],
+	},
+	"smoke": {
+		"name": "Smoke Bomb", "abbr": "SMK", "class": "rogue", "range": "area", "color": Color(0.6, 0.62, 0.66),
+		"desc": "When you are hit, drop smoke. Monsters inside lose track of you for 2 seconds and try to run out of it.",
+		"base": {"cooldown": 12.0, "duration": 2.0, "radius": 130.0, "flee": 1.0, "touch": 0.0},
+		"upgrades": [
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 5, "hi": 10},
+			{"id": "cooldown", "name": "Cooldown", "type": "pct", "stat": "cooldown", "op": "less", "lo": 2, "hi": 6},
+			{"id": "flee", "name": "Run-out speed", "type": "unlock", "stat": "flee", "unlock": 1.10, "lo": 6, "hi": 10,
+				"text": "Monsters run out of the smoke 10% faster."},
+			{"id": "touch", "name": "Damage in smoke", "type": "unlock", "stat": "touch", "unlock": 5.0, "lo": 4, "hi": 8,
+				"text": "Any monster that touches the smoke takes 5 damage."},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+		],
+	},
+	"cloak": {
+		"name": "Night Cloak", "abbr": "CLK", "class": "rogue", "range": "area", "color": Color(0.3, 0.3, 0.45),
+		"desc": "Every few seconds, vanish for 1 second. Monsters lose you and wander off, and your light is hidden. You can't attack while hidden.",
+		"base": {"cooldown": 10.0, "duration": 1.0, "move": 1.0, "attack": 0},
+		"upgrades": [
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 5, "hi": 10},
+			{"id": "cooldown", "name": "Cooldown", "type": "pct", "stat": "cooldown", "op": "less", "lo": 2, "hi": 6},
+			{"id": "move", "name": "Move speed while hidden", "type": "unlock", "stat": "move", "unlock": 1.10, "lo": 4, "hi": 8,
+				"text": "Run 10% faster while hidden."},
+			{"id": "attack", "name": "Cloaked attack", "type": "legendary", "stat": "attack", "value": 1,
+				"text": "Your spells keep attacking while you are cloaked."},
+		],
+	},
+	# Fire Lighter spells: kept for when that class opens up. Not offered yet.
+	"nova": {
+		"name": "Ember Nova", "abbr": "NOV", "class": "firelighter", "range": "area", "color": Color(1.0, 0.55, 0.2),
+		"desc": "Every few seconds a ring of embers bursts from you, lighting the dark.",
+		"base": {"damage": 14.0, "cooldown": 4.0, "radius": 110.0},
+		"upgrades": [],
+	},
+	"bomb": {
+		"name": "Firebomb", "abbr": "BMB", "class": "firelighter", "range": "area", "color": Color(0.95, 0.35, 0.15),
+		"desc": "Lob a flask of oil. It explodes and leaves a burning, glowing patch.",
+		"base": {"damage": 18.0, "cooldown": 4.5, "patch_time": 3.0, "patch_dps": 10.0},
+		"upgrades": [],
+	},
+}
+
+# ----------------------------------------------------------------- items --
+# Passive items from chests. Same card system as spells. "class" is "any" or
+# the one class that can find it.
 const ITEMS := {
 	"oil": {
-		"name": "Whale Oil Flask", "abbr": "OIL", "max": 3, "color": Color(0.85, 0.7, 0.35),
-		"desc": ["Your torch burns 20% slower.", "Torch burns another 20% slower.", "Torch burns another 20% slower."],
+		"name": "Whale Oil Flask", "abbr": "OIL", "class": "any", "color": Color(0.85, 0.7, 0.35),
+		"desc": "Your torch burns 20% slower.",
+		"base": {"burn_time": 1.25, "max_fuel": 1.0, "kill_fuel": 0.0, "restoke": 1.0, "dark_resist": 1.0},
+		"upgrades": [
+			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 10},
+			{"id": "fuel", "name": "Max fuel", "type": "pct", "stat": "max_fuel", "lo": 5, "hi": 10},
+			{"id": "kill", "name": "Fuel per kill", "type": "unlock", "stat": "kill_fuel", "unlock": 0.25, "lo": 10, "hi": 20,
+				"text": "Each kill adds 0.25 seconds of torch fuel."},
+			{"id": "restoke", "name": "Restoke range", "type": "pct", "stat": "restoke", "lo": 10, "hi": 15},
+			{"id": "dark", "name": "Darkness damage", "type": "pct", "stat": "dark_resist", "op": "less", "lo": 4, "hi": 8},
+		],
 	},
 	"lens": {
-		"name": "Polished Reflector", "abbr": "LNS", "max": 3, "color": Color(0.9, 0.9, 0.7),
-		"desc": ["Your torch light reaches 20% further.", "Torch light +20% further.", "Torch light +20% further."],
+		"name": "Polished Reflector", "abbr": "LNS", "class": "any", "color": Color(0.9, 0.9, 0.7),
+		"desc": "Your torch light reaches 20% further.",
+		"base": {"radius": 1.2, "brightness": 1.0, "fire_radius": 1.0, "chest_reveal": 0.0, "eyes": 1.0},
+		"upgrades": [
+			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 4, "hi": 8},
+			{"id": "bright", "name": "Brightness", "type": "pct", "stat": "brightness", "lo": 5, "hi": 10},
+			{"id": "fire", "name": "Placed fire light", "type": "pct", "stat": "fire_radius", "lo": 8, "hi": 15},
+			{"id": "chest", "name": "Chest reveal range", "type": "unlock", "stat": "chest_reveal", "unlock": 350.0, "lo": 10, "hi": 20,
+				"text": "Chests within 350 px glint brightly and never stop."},
+			{"id": "eyes", "name": "Monster eye glow", "type": "pct", "stat": "eyes", "lo": 10, "hi": 20},
+		],
 	},
 	"wick": {
-		"name": "Brimstone Wick", "abbr": "WCK", "max": 3, "color": Color(1.0, 0.4, 0.2),
-		"desc": ["Monsters close to your torch burn (6 damage/sec).", "Torch burn 12 damage/sec.", "Torch burn 20 damage/sec."],
+		"name": "Brimstone Wick", "abbr": "WCK", "class": "any", "color": Color(1.0, 0.4, 0.2),
+		"desc": "Monsters close to your torch burn (6 damage/sec).",
+		"base": {"dps": 6.0, "radius": 1.0, "afterburn": 0.0, "tick": 0.5, "spread": 0},
+		"upgrades": [
+			{"id": "damage", "name": "Burn damage", "type": "pct", "stat": "dps", "lo": 5, "hi": 10},
+			{"id": "radius", "name": "Burn radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+			{"id": "after", "name": "Burn duration", "type": "unlock", "stat": "afterburn", "unlock": 1.0, "lo": 10, "hi": 20,
+				"text": "Monsters keep burning for 1 second after leaving your torch."},
+			{"id": "tick", "name": "Tick rate", "type": "pct", "stat": "tick", "op": "less", "sign": "+", "lo": 5, "hi": 10},
+			{"id": "spread", "name": "Spreading flame", "type": "legendary", "stat": "spread", "value": 1,
+				"text": "When a burning monster dies, the fire spreads to the nearest monster."},
+		],
 	},
 	"pouch": {
-		"name": "Ember Pouch", "abbr": "PCH", "max": 3, "color": Color(0.8, 0.45, 0.3),
-		"desc": ["Fires you place last 40% longer.", "Placed fires last another 40% longer.", "Placed fires last another 40% longer."],
+		"name": "Ember Pouch", "abbr": "PCH", "class": "any", "color": Color(0.8, 0.45, 0.3),
+		"desc": "Fires you place last 40% longer.",
+		"base": {"fire_time": 1.4, "fire_size": 1.0, "kit_chance": 1.0, "fire_heal": 0.0, "fire_aura": 0.0},
+		"upgrades": [
+			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 8, "hi": 15},
+			{"id": "size", "name": "Placed fire size", "type": "pct", "stat": "fire_size", "lo": 5, "hi": 10},
+			{"id": "kits", "name": "Fire kit drop chance", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 20},
+			{"id": "heal", "name": "Healing at fires", "type": "unlock", "stat": "fire_heal", "unlock": 1.0, "lo": 10, "hi": 20,
+				"text": "Heal 1 health per second near any lit fire."},
+			{"id": "aura", "name": "Fire damage aura", "type": "unlock", "stat": "fire_aura", "unlock": 5.0, "lo": 10, "hi": 20,
+				"text": "Fires you place burn nearby monsters for 5 damage per second."},
+		],
 	},
 	"boots": {
-		"name": "Quiet Boots", "abbr": "BTS", "max": 3, "color": Color(0.55, 0.45, 0.35),
-		"desc": ["Move 12% faster.", "Move another 12% faster.", "Move another 12% faster."],
+		"name": "Quiet Boots", "abbr": "BTS", "class": "any", "color": Color(0.55, 0.45, 0.35),
+		"desc": "Move 12% faster.",
+		"base": {"speed": 1.12, "dark_speed": 1.0, "hit_speed": 0.0, "dodge": 0.0},
+		"upgrades": [
+			{"id": "speed", "name": "Move speed", "type": "pct", "stat": "speed", "lo": 3, "hi": 6},
+			{"id": "dark", "name": "Speed in darkness", "type": "pct", "stat": "dark_speed", "lo": 5, "hi": 10},
+			{"id": "hit", "name": "Speed after being hit", "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "lo": 10, "hi": 20,
+				"text": "Move 20% faster for 1.5 seconds after you are hit."},
+			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "lo": 1, "hi": 2,
+				"text": "5% chance to dodge a monster's hit."},
+		],
 	},
 	"stew": {
-		"name": "Hearty Stew", "abbr": "STW", "max": 3, "color": Color(0.75, 0.4, 0.35),
-		"desc": ["+25 max health, regenerate 0.5/sec while in light.", "+25 max health, more regen.", "+25 max health, more regen."],
+		"name": "Hearty Stew", "abbr": "STW", "class": "any", "color": Color(0.75, 0.4, 0.35),
+		"desc": "+25 max health, regenerate 0.5/sec while in light.",
+		"base": {"hp_bonus": 25.0, "hp_mult": 1.0, "regen": 0.5, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
+		"upgrades": [
+			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 6, "hi": 10},
+			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 10, "hi": 20},
+			{"id": "food", "name": "Food healing", "type": "pct", "stat": "food", "lo": 10, "hi": 20},
+			{"id": "armour", "name": "Damage taken", "type": "unlock", "stat": "armour", "unlock": 0.95, "op": "less", "lo": 2, "hi": 4,
+				"text": "Take 5% less damage from monsters."},
+			{"id": "dark", "name": "Darkness damage", "type": "pct", "stat": "dark_resist", "op": "less", "lo": 4, "hi": 8},
+		],
 	},
 	"charm": {
-		"name": "Lodestone Charm", "abbr": "CHM", "max": 3, "color": Color(0.5, 0.65, 0.8),
-		"desc": ["Pick things up from 40% further away.", "Pickup range +40%.", "Pickup range +40%."],
+		"name": "Lodestone Charm", "abbr": "CHM", "class": "any", "color": Color(0.5, 0.65, 0.8),
+		"desc": "Pick things up from 40% further away.",
+		"base": {"pickup": 1.4, "xp": 1.0, "pull": 1.0, "food_drop": 1.0, "chest_reveal": 0.0},
+		"upgrades": [
+			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 8, "hi": 15},
+			{"id": "xp", "name": "XP gain", "type": "pct", "stat": "xp", "lo": 4, "hi": 8},
+			{"id": "pull", "name": "Pull speed", "type": "pct", "stat": "pull", "lo": 10, "hi": 20},
+			{"id": "food", "name": "Food drop chance", "type": "pct", "stat": "food_drop", "lo": 10, "hi": 20},
+			{"id": "chest", "name": "Chest reveal range", "type": "unlock", "stat": "chest_reveal", "unlock": 350.0, "lo": 10, "hi": 20,
+				"text": "Chests within 350 px glint brightly and never stop."},
+		],
+	},
+	"flint": {
+		"name": "Flint and Steel", "abbr": "FLT", "class": "any", "color": Color(0.7, 0.7, 0.75),
+		"desc": "Gain a fire kit now, and fire kits drop more often.",
+		"base": {"kits": 1, "kit_chance": 1.25, "fire_time": 1.0},
+		"upgrades": [
+			{"id": "kits", "name": "Fire kits", "type": "count", "stat": "kits", "grant": "kits"},
+			{"id": "chance", "name": "Fire kit drop chance", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 20},
+			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 8, "hi": 15},
+		],
+	},
+	"lantern": {
+		"name": "Glass Lantern", "abbr": "LTN", "class": "any", "color": Color(0.85, 0.9, 0.95),
+		"desc": "Your torch light stays full size until it is down to 50% fuel.",
+		"base": {"full_until": 0.5, "radius": 1.0, "burn_time": 1.0, "brightness": 1.0, "dark_resist": 1.0},
+		"upgrades": [
+			{"id": "full", "name": "Full-size time", "type": "pct", "stat": "full_until", "op": "less", "sign": "+", "lo": 5, "hi": 10},
+			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 4, "hi": 8},
+			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 10},
+			{"id": "bright", "name": "Brightness", "type": "pct", "stat": "brightness", "lo": 5, "hi": 10},
+			{"id": "dark", "name": "Darkness damage", "type": "pct", "stat": "dark_resist", "op": "less", "lo": 4, "hi": 8},
+		],
+	},
+	"whetstone": {
+		"name": "Whetstone", "abbr": "WHT", "class": "rogue", "color": Color(0.6, 0.65, 0.7),
+		"desc": "Blade and dagger spells deal 10% more damage.",
+		"base": {"blade": 1.10, "dagger": 1.10, "crit": 0.0, "crit_dmg": 1.5, "pierce": 0},
+		"upgrades": [
+			{"id": "blade", "name": "Blade damage", "type": "pct", "stat": "blade", "lo": 4, "hi": 8},
+			{"id": "dagger", "name": "Dagger damage", "type": "pct", "stat": "dagger", "lo": 4, "hi": 8},
+			{"id": "crit", "name": "Crit chance", "type": "unlock", "stat": "crit", "unlock": 0.05, "op": "add", "lo": 1, "hi": 3,
+				"text": "Spells have a 5% chance to crit for 150% damage."},
+			{"id": "critdmg", "name": "Crit damage", "type": "pct", "stat": "crit_dmg", "lo": 10, "hi": 20},
+			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
+		],
 	},
 }
 

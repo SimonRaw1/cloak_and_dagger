@@ -1,68 +1,123 @@
 class_name SkillRunner
 extends Node2D
-## Fires the player's skills automatically. Each skill's numbers per level
-## live here; the names and descriptions are in GameData.SKILLS.
+## Fires the player's spells automatically. Spell names, starting numbers and
+## upgrades are in GameData.SKILLS; the current numbers of each spell you own
+## are in player.skills[id]["v"].
+##
+## Range: direct attacks (Thrown Daggers, Backstab, Poison Darts) only target
+## monsters inside your torch light (player.light_reach()). A bigger light
+## reaches further, and with no light they can't fire. Area spells (Shadow
+## Blades, Fan of Knives, Shadow Step, Smoke Bomb) reach past your light.
 
 var player: Player
 var main: Node
-var timers := {"dagger": 0.5, "nova": 2.0, "bomb": 2.5}
+var timers := {}
 var orbit_angle := 0.0
 var orbit_hits := {}  # enemy instance id -> time it was last cut
 var time := 0.0
+var cloak_left := 0.0
 
 
-func lvl(id: String) -> int:
-	return int(player.skills.get(id, 0))
+func has(id: String) -> bool:
+	return player.skills.has(id)
+
+
+## The current numbers of a spell you own.
+func v(id: String) -> Dictionary:
+	return player.skills[id]["v"]
+
+
+## False while Night Cloak hides you, unless you have Cloaked attack.
+func can_attack() -> bool:
+	return not player.cloaked or (has("cloak") and int(v("cloak")["attack"]) > 0)
+
+
+func _ready_timer(id: String, delta: float) -> bool:
+	timers[id] = float(timers.get(id, 0.5)) - delta
+	return timers[id] <= 0.0
+
+
+## Deals spell damage: adds Whetstone bonuses and critical hits.
+func hit(e: Enemy, dmg: float, kb: Vector2, tag: String) -> void:
+	if tag == "blade":
+		dmg *= player.blade_mult
+	elif tag == "dagger":
+		dmg *= player.dagger_mult
+	if player.crit_chance > 0.0 and randf() < player.crit_chance:
+		dmg *= player.crit_mult
+	e.take_damage(dmg, kb)
+
+
+## Living monsters inside your light, nearest first.
+func targets_in_light() -> Array:
+	var r := player.light_reach()
+	if r <= 0.0:
+		return []
+	var list: Array = main.query_enemies(player.position, r)
+	list.sort_custom(func(a, b): return a.position.distance_squared_to(player.position) < b.position.distance_squared_to(player.position))
+	return list
 
 
 func _process(delta: float) -> void:
 	time += delta
-	_daggers(delta)
-	_orbit(delta)
-	_nova(delta)
-	_bomb(delta)
+	if has("dagger"): _daggers(delta)
+	if has("orbit"): _orbit(delta)
+	if has("backstab"): _backstab(delta)
+	if has("poison"): _poison(delta)
+	if has("fan"): _fan(delta)
+	if has("step"): _step(delta)
+	if has("smoke"): timers["smoke"] = maxf(0.0, float(timers.get("smoke", 0.0)) - delta)
+	if has("cloak"): _cloak(delta)
+	if has("nova"): _nova(delta)
+	if has("bomb"): _bomb(delta)
 	queue_redraw()
 
 
+# ------------------------------------------------------------ the spells --
+
+func _throw(dir: Vector2, s: Dictionary) -> Dagger:
+	var d := Dagger.new()
+	d.main = main
+	d.runner = self
+	d.dir = dir
+	d.position = player.position
+	for k in s:
+		d.set(k, s[k])
+	main.fx_layer.add_child(d)
+	return d
+
+
 func _daggers(delta: float) -> void:
-	var L := lvl("dagger")
-	if L == 0:
+	if not can_attack() or not _ready_timer("dagger", delta):
 		return
-	timers["dagger"] -= delta
-	if timers["dagger"] > 0.0:
-		return
-	var target: Enemy = main.nearest_enemy(player.position, 520.0)
-	if target == null:
+	var s := v("dagger")
+	var targets := targets_in_light()
+	if targets.is_empty():
 		timers["dagger"] = 0.1
 		return
-	timers["dagger"] = 0.9 - 0.08 * (L - 1)
-	var count := 1 + (1 if L >= 3 else 0) + (1 if L >= 5 else 0)
-	var base_dir := (target.position - player.position).normalized()
-	for i in count:
-		var d := Dagger.new()
-		d.main = main
-		d.dir = base_dir.rotated((float(i) - float(count - 1) / 2.0) * 0.2)
-		d.damage = 10.0 + 4.0 * (L - 1) + (4.0 if L >= 5 else 0.0)
-		d.pierce = 1 if L >= 4 else 0
-		d.position = player.position
-		main.fx_layer.add_child(d)
-
-
-func orbit_count() -> int:
-	return 1 + lvl("orbit")
+	timers["dagger"] = maxf(0.15, float(s["cooldown"]))
+	var reach := player.light_reach()
+	var n := int(s["count"])
+	for i in n:
+		# Each dagger goes for a different monster while there are enough
+		var t: Enemy = targets[mini(i, targets.size() - 1)]
+		var dir := (t.position - player.position).normalized()
+		if i >= targets.size():
+			dir = dir.rotated((float(i - targets.size() + 1)) * 0.18 * (1.0 if i % 2 == 0 else -1.0))
+		_throw(dir, {"damage": s["damage"], "pierce": int(s["pierce"]) + player.extra_pierce,
+			"tag": "dagger", "life": reach / 560.0 + 0.25})
 
 
 func orbit_radius() -> float:
-	return 70.0 + (20.0 if lvl("orbit") >= 3 else 0.0)
+	return minf(70.0 + 6.0 * (int(v("orbit")["count"]) - 1), 120.0)
 
 
 func _orbit(delta: float) -> void:
-	var L := lvl("orbit")
-	if L == 0:
+	var s := v("orbit")
+	orbit_angle += delta * float(s["spin"])
+	if not can_attack():
 		return
-	orbit_angle += delta * (2.6 if L < 4 else 3.6)
-	var n := orbit_count()
-	var dmg := 8.0 + 3.0 * (L - 1)
+	var n := int(s["count"])
 	for i in n:
 		var a := orbit_angle + TAU * i / n
 		var p := player.position + Vector2(cos(a), sin(a)) * orbit_radius()
@@ -70,23 +125,148 @@ func _orbit(delta: float) -> void:
 			var id: int = e.get_instance_id()
 			if time - float(orbit_hits.get(id, -10.0)) > 0.45:
 				orbit_hits[id] = time
-				e.take_damage(dmg, Vector2(cos(a), sin(a)) * 80.0)
+				hit(e, s["damage"], Vector2(cos(a), sin(a)) * float(s["knockback"]), "blade")
 	if orbit_hits.size() > 600:
 		orbit_hits.clear()
 
 
+func _backstab(delta: float) -> void:
+	if not can_attack() or not _ready_timer("backstab", delta):
+		return
+	var s := v("backstab")
+	var list := targets_in_light()
+	if list.is_empty():
+		timers["backstab"] = 0.1
+		return
+	timers["backstab"] = maxf(0.3, float(s["cooldown"]))
+	# Strongest first: bosses, then the highest max health
+	list.sort_custom(func(a, b):
+		var ab := 1 if a.kind == "horror" else 0
+		var bb := 1 if b.kind == "horror" else 0
+		if ab != bb:
+			return ab > bb
+		return a.max_hp > b.max_hp)
+	for i in mini(int(s["count"]), list.size()):
+		var e: Enemy = list[i]
+		hit(e, s["damage"], Vector2.ZERO, "dagger")
+		var fx := SlashFx.new()
+		fx.position = e.position + Vector2(-e.facing * e.radius * 0.6, -e.radius)
+		fx.flip = e.facing
+		main.fx_layer.add_child(fx)
+
+
+func _poison(delta: float) -> void:
+	if not can_attack() or not _ready_timer("poison", delta):
+		return
+	var s := v("poison")
+	var targets := targets_in_light()
+	if targets.is_empty():
+		timers["poison"] = 0.1
+		return
+	timers["poison"] = maxf(0.2, float(s["cooldown"]))
+	# Unpoisoned monsters first, so darts spread the poison around
+	targets.sort_custom(func(a, b): return (a.poison_t <= 0.0) and not (b.poison_t <= 0.0))
+	var reach := player.light_reach()
+	for i in mini(int(s["count"]), targets.size()):
+		var t: Enemy = targets[i]
+		_throw((t.position - player.position).normalized(), {
+			"damage": 0.0, "style": "dart", "speed": 620.0, "life": reach / 620.0 + 0.25,
+			"poison_dps": float(s["damage"]) * player.dagger_mult, "poison_dur": s["duration"],
+			"poison_spread": int(s["spread"]) > 0})
+
+
+func _fan(delta: float) -> void:
+	if not can_attack() or not _ready_timer("fan", delta):
+		return
+	var s := v("fan")
+	timers["fan"] = maxf(0.4, float(s["cooldown"]))
+	var n := int(s["count"])
+	var off := randf() * TAU
+	for i in n:
+		_throw(Vector2.from_angle(off + TAU * i / n), {"damage": s["damage"], "style": "knife", "tag": "blade",
+			"speed": 480.0, "life": float(s["radius"]) / 480.0, "pierce": int(s["pierce"]) + player.extra_pierce})
+
+
+func _step(delta: float) -> void:
+	timers["step"] = maxf(0.0, float(timers.get("step", 1.0)) - delta)
+	if timers["step"] > 0.0 or player.velocity.length() < 10.0:
+		return
+	var s := v("step")
+	timers["step"] = maxf(0.5, float(s["cooldown"]))
+	var from := player.position
+	var w := GameData.WORLD_HALF
+	var to := (from + player.velocity.normalized() * float(s["distance"])).clamp(Vector2(-w, -w), Vector2(w, w))
+	# Cut everything along the path
+	var cut := {}
+	var steps := int(ceil(from.distance_to(to) / 18.0))
+	for k in steps + 1:
+		var p := from.lerp(to, float(k) / maxf(1.0, float(steps)))
+		for e in main.query_enemies(p, 22.0):
+			cut[e.get_instance_id()] = e
+	for e in cut.values():
+		if is_instance_valid(e) and not e.dead:
+			hit(e, s["damage"], Vector2.ZERO, "blade")
+			if float(s["slow"]) > 0.0 and is_instance_valid(e):
+				e.apply_slow(float(s["slow"]), 1.5)
+	if float(s["trail"]) > 0.0:
+		var tr := BladeTrail.new()
+		tr.main = main
+		tr.runner = self
+		tr.a = from
+		tr.b = to
+		tr.dps = float(s["damage"]) * 0.15
+		tr.duration = float(s["trail"])
+		tr.slow = float(s["slow"])
+		main.ground_fx.add_child(tr)
+	var fx := SlashFx.new()
+	fx.mode = "step"
+	fx.a = from
+	fx.b = to
+	main.fx_layer.add_child(fx)
+	player.position = to
+	player.invuln = maxf(player.invuln, 0.25)
+
+
+## Called by the player when a monster hits them.
+func on_player_hit() -> void:
+	if not has("smoke") or float(timers.get("smoke", 0.0)) > 0.0:
+		return
+	var s := v("smoke")
+	timers["smoke"] = float(s["cooldown"])
+	var c := SmokeCloud.new()
+	c.main = main
+	c.radius = s["radius"]
+	c.duration = s["duration"]
+	c.flee = s["flee"]
+	c.touch = s["touch"]
+	c.position = player.position
+	main.ground_fx.add_child(c)
+
+
+func _cloak(delta: float) -> void:
+	var s := v("cloak")
+	if cloak_left > 0.0:
+		cloak_left -= delta
+		if cloak_left <= 0.0:
+			player.cloaked = false
+			timers["cloak"] = float(s["cooldown"])
+		return
+	if _ready_timer("cloak", delta):
+		cloak_left = float(s["duration"])
+		player.cloaked = true
+		player.cloak_speed = float(s["move"])
+
+
+# --------------------------------------------- Fire Lighter (not offered yet) --
+
 func _nova(delta: float) -> void:
-	var L := lvl("nova")
-	if L == 0:
+	if not can_attack() or not _ready_timer("nova", delta):
 		return
-	timers["nova"] -= delta
-	if timers["nova"] > 0.0:
-		return
-	timers["nova"] = 4.0 - 0.4 * (L - 1)
-	var r := 110.0 + 18.0 * (L - 1)
-	var dmg := 14.0 + 7.0 * (L - 1)
+	var s := v("nova")
+	timers["nova"] = float(s["cooldown"])
+	var r := float(s["radius"])
 	for e in main.query_enemies(player.position, r):
-		e.take_damage(dmg, (e.position - player.position).normalized() * 160.0)
+		hit(e, s["damage"], (e.position - player.position).normalized() * 160.0, "")
 	var fx := NovaFx.new()
 	fx.max_r = r
 	fx.position = player.position
@@ -94,37 +274,34 @@ func _nova(delta: float) -> void:
 
 
 func _bomb(delta: float) -> void:
-	var L := lvl("bomb")
-	if L == 0:
+	if not can_attack() or not _ready_timer("bomb", delta):
 		return
-	timers["bomb"] -= delta
-	if timers["bomb"] > 0.0:
-		return
+	var s := v("bomb")
 	var target: Enemy = main.random_enemy_near(player.position, 420.0)
 	if target == null:
 		timers["bomb"] = 0.3
 		return
-	timers["bomb"] = 4.5 - 0.4 * (L - 1)
+	timers["bomb"] = float(s["cooldown"])
 	var b := Firebomb.new()
 	b.main = main
 	b.start = player.position + Vector2(0, -30)
 	b.target = target.position
-	b.damage = 18.0 + 8.0 * (L - 1)
-	b.patch_time = 3.0 + (L - 1)
-	b.patch_dps = 10.0 + 3.0 * (L - 1)
+	b.damage = s["damage"]
+	b.patch_time = s["patch_time"]
+	b.patch_dps = s["patch_dps"]
 	main.fx_layer.add_child(b)
 
 
 func _draw() -> void:
-	var L := lvl("orbit")
-	if L == 0:
+	if not has("orbit"):
 		return
-	var n := orbit_count()
+	var n := int(v("orbit")["count"])
+	var alpha := 1.0 if can_attack() else 0.3
 	for i in n:
 		var a := orbit_angle + TAU * i / n
 		var p := Vector2(cos(a), sin(a)) * orbit_radius() + Vector2(0, -16)
 		draw_set_transform(p, a + PI * 0.5, Vector2.ONE)
 		var blade := PackedVector2Array([Vector2(0, -12), Vector2(5, -2), Vector2(2, 10), Vector2(-2, 10), Vector2(-5, -2)])
-		Scribble.shape(self, blade, Color(0.32, 0.22, 0.45), main.boil_seed + i, 1.8, 0.6)
-		draw_line(Vector2(0, -10), Vector2(0, 8), Color(0.8, 0.7, 1.0, 0.8), 1.2)
+		Scribble.shape(self, blade, Color(0.32, 0.22, 0.45, alpha), main.boil_seed + i, 1.8, 0.6)
+		draw_line(Vector2(0, -10), Vector2(0, 8), Color(0.8, 0.7, 1.0, 0.8 * alpha), 1.2)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

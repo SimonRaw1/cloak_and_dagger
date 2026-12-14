@@ -14,6 +14,7 @@ var base_radius := 280.0
 var light: PointLight2D
 var t := 0.0
 var last_seed := -1
+var aura_tick := 0.0
 
 
 func _ready() -> void:
@@ -47,6 +48,13 @@ func _process(delta: float) -> void:
 		else:
 			var flick := 1.0 + sin(t * 11.0) * 0.03 + sin(t * 5.3) * 0.03
 			light.texture_scale = get_light_radius() * flick / 128.0
+			# Ember Pouch: fires you place burn monsters near them
+			if placed and main.player.fire_aura > 0.0:
+				aura_tick -= delta
+				if aura_tick <= 0.0:
+					aura_tick = 0.5
+					for e in main.query_enemies(position, 90.0):
+						e.take_damage(main.player.fire_aura * 0.5, Vector2.ZERO)
 	if main.boil_seed != last_seed:
 		last_seed = main.boil_seed
 		queue_redraw()

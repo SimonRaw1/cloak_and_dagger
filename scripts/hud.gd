@@ -7,6 +7,9 @@ const PAPER := Color(0.84, 0.77, 0.62)
 const PAPER_HOVER := Color(0.93, 0.87, 0.72)
 const INK := Color(0.1, 0.08, 0.07)
 
+## Shown on the pause screen and the menu.
+const RANGE_HELP := "RANGE:  Direct attacks (Thrown Daggers, Backstab, Poison Darts) only hit monsters inside your torch light.\nA bigger light reaches further. With your torch out, they can't attack at all.\nArea spells (Shadow Blades, Fan of Knives, Shadow Step, Smoke Bomb) reach past your light."
+
 var main: Node
 var hp_bar: ProgressBar
 var torch_bar: ProgressBar
@@ -187,18 +190,19 @@ func refresh_slots() -> void:
 	var ids := p.skills.keys()
 	for i in GameData.MAX_SKILL_SLOTS:
 		if i < ids.size():
-			skills_row.add_child(_slot(GameData.SKILLS[ids[i]], p.skills[ids[i]]))
+			skills_row.add_child(_slot(GameData.SKILLS[ids[i]], p.skills[ids[i]]["cards"]))
 		else:
 			skills_row.add_child(_slot({}, 0))
 	ids = p.items.keys()
 	for i in GameData.MAX_ITEM_SLOTS:
 		if i < ids.size():
-			items_row.add_child(_slot(GameData.ITEMS[ids[i]], p.items[ids[i]]))
+			items_row.add_child(_slot(GameData.ITEMS[ids[i]], p.items[ids[i]]["cards"]))
 		else:
 			items_row.add_child(_slot({}, 0))
 
 
-func _slot(def: Dictionary, level: int) -> Control:
+## A spell or item slot: its short name and how many upgrade cards it has.
+func _slot(def: Dictionary, cards: int) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(48, 40)
 	var sb := StyleBoxFlat.new()
@@ -207,7 +211,7 @@ func _slot(def: Dictionary, level: int) -> Control:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(3)
 	panel.add_theme_stylebox_override("panel", sb)
-	var l := _label(12, "" if def.is_empty() else "%s\n%s" % [def["abbr"], "*".repeat(level)])
+	var l := _label(12, "" if def.is_empty() else "%s\n%s" % [def["abbr"], ("+%d" % cards) if cards > 0 else ""])
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", def.get("color", Color.WHITE))
@@ -287,11 +291,12 @@ func _card(c: Dictionary, index: int) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	var restoke: bool = c["type"] == "restoke"
 	var bg := Color(0.98, 0.72, 0.42) if restoke else PAPER
+	var edge: Color = c.get("color", INK)  # upgrade cards are edged in their rarity's colour
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = bg.lightened(0.12) if state == "hover" or state == "focus" else bg
-		sb.border_color = INK if state != "focus" else Color(0.9, 0.5, 0.1)
-		sb.set_border_width_all(3 if state != "focus" else 5)
+		sb.border_color = edge if state != "focus" else Color(0.9, 0.5, 0.1)
+		sb.set_border_width_all((5 if c.has("color") else 3) if state != "focus" else 6)
 		sb.set_corner_radius_all(4)
 		b.add_theme_stylebox_override(state, sb)
 	var v := VBoxContainer.new()
@@ -304,7 +309,7 @@ func _card(c: Dictionary, index: int) -> Button:
 	v.add_theme_constant_override("separation", 8)
 	b.add_child(v)
 	var key := _card_label(13, "[%d]  %s" % [index + 1, c["tag"]])
-	key.add_theme_color_override("font_color", Color(0.45, 0.2, 0.1))
+	key.add_theme_color_override("font_color", c["color"].darkened(0.2) if c.has("color") else Color(0.45, 0.2, 0.1))
 	v.add_child(key)
 	v.add_child(_card_label(20, c["title"]))
 	v.add_child(_card_label(15, c["text"]))
@@ -337,12 +342,24 @@ func _build_pause(root: Control) -> void:
 	pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_panel.visible = false
 	root.add_child(pause_panel)
-	var l := _label(30, "PAUSED\n\nWASD / arrows: move     E / Space: place a fire     Esc: resume\n\nGo near a stone campfire to restoke your torch to full.\nFires keep the darkness away, but not the monsters.")
-	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_panel.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 22)
+	center.add_child(v)
+	var l := _label(20, "PAUSED\n\nWASD / arrows: move     E / Space: place a fire     Esc: resume\n\n"
+		+ "Go near a stone campfire to restoke your torch to full.\nFires keep the darkness away, but not the monsters.\n\n"
+		+ RANGE_HELP)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 20)
-	pause_panel.add_child(l)
+	v.add_child(l)
+	var b := Button.new()
+	b.text = "Main menu"
+	b.custom_minimum_size = Vector2(220, 46)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 18)
+	b.pressed.connect(func(): main.go_to_menu())
+	v.add_child(b)
 
 
 func _build_game_over(root: Control) -> void:
@@ -366,6 +383,12 @@ func _build_game_over(root: Control) -> void:
 	b.add_theme_font_size_override("font_size", 22)
 	b.pressed.connect(_restart)
 	v.add_child(b)
+	var m := Button.new()
+	m.text = "Main menu"
+	m.custom_minimum_size = Vector2(240, 46)
+	m.add_theme_font_size_override("font_size", 18)
+	m.pressed.connect(func(): main.go_to_menu())
+	v.add_child(m)
 
 
 func show_game_over() -> void:

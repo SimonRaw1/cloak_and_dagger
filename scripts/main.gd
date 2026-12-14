@@ -50,7 +50,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.main = self
 	player.position = Vector2(0, 110)
-	player.skills["dagger"] = 1
+	player.add_skill(GameData.CLASSES[GameData.selected_class]["start"])
 	world.add_child(player)
 	var cam := Camera2D.new()
 	cam.position_smoothing_enabled = true
@@ -64,7 +64,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.main = self
 	add_child(hud)
-	hud.toast("Keep your torch lit. Stand by a campfire to restoke it.")
+	hud.toast("Keep your torch lit. Daggers only reach monsters inside your light.")
 
 
 func _process(delta: float) -> void:
@@ -105,17 +105,18 @@ func try_place_fire() -> void:
 			hud.toast("Too close to another fire.")
 			return
 	player.fire_kits -= 1
-	_add_fire(player.position + Vector2(player.facing * 30.0, 6.0), false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult)
+	_add_fire(player.position + Vector2(player.facing * 30.0, 6.0), false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult,
+		GameData.PLACED_FIRE_RADIUS * player.fire_radius_mult)
 	hud.toast("You build a small fire. Its light keeps the darkness away for a while.")
 
 
-func _add_fire(pos: Vector2, world_fire: bool, fuel: float) -> Campfire:
+func _add_fire(pos: Vector2, world_fire: bool, fuel: float, radius := 290.0) -> Campfire:
 	var f := Campfire.new()
 	f.main = self
 	f.placed = not world_fire
 	f.max_fuel = fuel
 	f.fuel = fuel
-	f.base_radius = 290.0 if world_fire else 220.0
+	f.base_radius = radius
 	f.position = pos
 	world.add_child(f)
 	fires.append(f)
@@ -153,11 +154,11 @@ func query_enemies(p: Vector2, r: float) -> Array:
 	return out
 
 
-func nearest_enemy(p: Vector2, max_r: float) -> Enemy:
+func nearest_enemy(p: Vector2, max_r: float, exclude: Enemy = null) -> Enemy:
 	var best: Enemy = null
 	var best_d := max_r
-	for e in enemies:
-		if e.dead:
+	for e in query_enemies(p, max_r):
+		if e.dead or e == exclude:
 			continue
 		var d: float = e.position.distance_to(p)
 		if d < best_d:
@@ -235,10 +236,12 @@ func on_enemy_killed(e: Enemy) -> void:
 	enemies.erase(e)
 	player.kills += 1
 	_drop("gem", e.xp_value, e.position)
-	# Fire kits only come from here: every kill has a 1% chance to drop one
-	if rng.randf() < GameData.FIRE_KIT_DROP_CHANCE:
+	if player.kill_fuel > 0.0:  # Whale Oil Flask
+		player.torch_fuel = minf(player.torch_max_fuel, player.torch_fuel + player.kill_fuel)
+	# Fire kits come from here: every kill has a 1% chance to drop one
+	if rng.randf() < GameData.FIRE_KIT_DROP_CHANCE * player.kit_chance_mult:
 		_drop("kit", 1, e.position + Vector2(10, 0))
-	if e.kind == "horror" or rng.randf() < 0.012:
+	if e.kind == "horror" or rng.randf() < GameData.FOOD_DROP_CHANCE * player.food_drop_mult:
 		_drop("meat", 1, e.position + Vector2(-10, 0))
 	if e.kind == "horror":  # every boss drops an item
 		_drop("item", 1, e.position + Vector2(0, 16))
@@ -295,15 +298,25 @@ func _show_current_choice() -> void:
 		hud.show_level_up(_build_choices(), "LEVEL UP - choose one")
 
 
-## Up to 3 random items: new ones while an item slot is free, otherwise upgrades
-## of the items you have.
+func _class_ok(def: Dictionary) -> bool:
+	var c: String = def["class"]
+	return c == "any" or c == GameData.selected_class
+
+
+## Up to 3 random cards: a new item while an item slot is free, or an
+## upgrade card for an item you have.
 func _build_item_choices() -> Array:
 	var pool := []
 	for id in GameData.ITEMS:
 		var def: Dictionary = GameData.ITEMS[id]
-		var lv := int(player.items.get(id, 0))
-		if (lv == 0 and player.items.size() < GameData.MAX_ITEM_SLOTS) or (lv > 0 and lv < def["max"]):
-			pool.append(_choice("item", id, def, lv))
+		if not _class_ok(def):
+			continue
+		if player.items.has(id):
+			var c := _upgrade_choice("item", id, def, player.items[id])
+			if not c.is_empty():
+				pool.append(c)
+		elif player.items.size() < GameData.MAX_ITEM_SLOTS:
+			pool.append(_new_choice("item", id, def))
 	pool.shuffle()
 	var out := pool.slice(0, 3)
 	if out.is_empty():
@@ -311,15 +324,19 @@ func _build_item_choices() -> Array:
 	return out
 
 
-## Up to 3 random spells (new ones while a spell slot is free, otherwise upgrades),
-## plus restoking the torch, which is always offered on the far right.
+## Up to 3 random spell cards from your class (a new spell while a spell slot
+## is free, or an upgrade card for a spell you have), plus restoking the torch,
+## which is always offered on the far right.
 func _build_choices() -> Array:
 	var pool := []
-	for id in GameData.SKILLS:
+	for id in GameData.CLASSES[GameData.selected_class]["spells"]:
 		var def: Dictionary = GameData.SKILLS[id]
-		var lv := int(player.skills.get(id, 0))
-		if (lv == 0 and player.skills.size() < GameData.MAX_SKILL_SLOTS) or (lv > 0 and lv < def["max"]):
-			pool.append(_choice("skill", id, def, lv))
+		if player.skills.has(id):
+			var c := _upgrade_choice("skill", id, def, player.skills[id])
+			if not c.is_empty():
+				pool.append(c)
+		elif player.skills.size() < GameData.MAX_SKILL_SLOTS:
+			pool.append(_new_choice("skill", id, def))
 	pool.shuffle()
 	var out := pool.slice(0, 3)
 	if out.is_empty():
@@ -332,17 +349,37 @@ func _build_choices() -> Array:
 	return out
 
 
-func _choice(type: String, id: String, def: Dictionary, lv: int) -> Dictionary:
-	var tag := ("NEW SPELL" if type == "skill" else "NEW ITEM") if lv == 0 else "LEVEL %d" % (lv + 1)
-	return {"type": type, "id": id, "tag": tag, "title": def["name"], "text": def["desc"][lv]}
+func _new_choice(type: String, id: String, def: Dictionary) -> Dictionary:
+	var text: String = def["desc"]
+	if type == "skill":
+		text += "\n\n" + ("Range: your light" if def["range"] == "light" else "Range: area (past your light)")
+	return {"type": type, "id": id, "new": true, "tag": "NEW SPELL" if type == "skill" else "NEW ITEM",
+		"title": def["name"], "text": text}
+
+
+func _upgrade_choice(type: String, id: String, def: Dictionary, state: Dictionary) -> Dictionary:
+	var card := Upgrades.make_card(def, state, rng)
+	if card.is_empty():
+		return {}
+	var r: Dictionary = GameData.RARITIES[card["rarity"]]
+	return {"type": type, "id": id, "new": false, "card": card, "rarity": card["rarity"],
+		"color": r["color"], "tag": r["name"].to_upper(), "title": def["name"], "text": Upgrades.card_text(card)}
 
 
 func choose(c: Dictionary) -> void:
 	match c["type"]:
 		"skill":
-			player.skills[c["id"]] = int(player.skills.get(c["id"], 0)) + 1
+			if c["new"]:
+				player.add_skill(c["id"])
+			else:
+				Upgrades.apply(player.skills[c["id"]], c["card"])
 		"item":
-			player.items[c["id"]] = int(player.items.get(c["id"], 0)) + 1
+			if c["new"]:
+				player.add_item(c["id"])
+			else:
+				for p in Upgrades.apply(player.items[c["id"]], c["card"]):
+					if p["attr"].get("grant", "") == "kits":
+						player.fire_kits += int(p["amount"])
 		"restoke":
 			player.torch_fuel = player.torch_max_fuel
 		"heal":
@@ -359,6 +396,11 @@ func reroll() -> void:
 		return
 	player.rerolls -= 1
 	_show_current_choice()
+
+
+func go_to_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 
 func game_over() -> void:

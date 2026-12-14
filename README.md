@@ -12,9 +12,9 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 
 ## How to run it
 
-1. Download **Godot 4.5 or newer**, the standard version, from <https://godotengine.org/download>. It was tested on 4.7.1.
+1. Download **Godot 4.8**, the standard version, from <https://godotengine.org/download>.
 2. Open Godot, click **Import**, and choose this folder's `project.godot`.
-3. Press **F5**, or the ▶ button at the top right, to play.
+3. Press **F5**, or the ▶ button at the top right. Pick a class on the menu (only the **Rogue** is playable for now) and press **Start run**.
 
 ## Controls
 
@@ -26,6 +26,7 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 | Pick a level-up card | 1-4 or click | D-pad + A |
 | Reroll level-up spells | R | Y |
 | Restart after dying | R | |
+| Back to the class menu | Pause screen or death screen: **Main menu** | |
 
 ## How the game works
 
@@ -37,30 +38,65 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
   - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes.
 - **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss appears every 5 minutes.
-- **Level-up**: you get 3 spell cards: new spells while you still have a free spell slot, and only upgrades once all 4 slots are full. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 choices for a new random set. You get 3 rerolls per run, shared between spell and item choices (press R or click).
-- **Items** come from **chests**. Six are hidden in the darkness at the start, spread as far apart from each other as possible, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 items: new ones while you have a free item slot, and only upgrades once all 6 slots are full.
+- **Level-up**: you get 3 cards from your class's spells: a new spell while you still have a free spell slot, or an **upgrade card** for a spell you have (see below). Once all 4 slots are full, you only get upgrade cards. On the far right, in orange, is **Restoke Torch, which is always offered**, so taking the torch refill means giving up a spell. Below the cards is **Reroll**, which swaps the 3 choices for a new random set. You get 3 rerolls per run, shared between spell and item choices (press R or click).
+- **Items** come from **chests**. Six are hidden in the darkness at the start, spread as far apart from each other as possible, and every Night Horror boss drops one more. Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
 - **Minimap** (bottom right): shows the land you can walk on and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
 - **Slots**: 4 spell slots and 6 item slots.
 
-### Spells (attack on their own, up to level 5)
-| Spell | What it does |
-|---|---|
-| Thrown Daggers | Throws daggers at the nearest monster. You start with this. |
-| Shadow Blades | Blades circle around you. |
-| Ember Nova | A burst of embers around you that also flashes light. |
-| Firebomb | Throws a flask that explodes and leaves a **burning patch that gives light**, so it also protects you from the dark. |
+### Range: your light is your reach
 
-### Items (passive, up to level 3)
+- **Direct attacks** aim at one monster: **Thrown Daggers, Backstab and Poison Darts**. They can only target monsters **inside your torch light**, so a bigger light means a longer reach. When your torch is out, they can't fire at all. The exact reach is 85% of the light's radius, the clearly lit part (`LIGHT_REACH` in `game_data.gd`).
+- **Area spells** don't target anyone: **Shadow Blades, Fan of Knives, Shadow Step and Smoke Bomb**. They can reach past the edge of your light.
 
-| Item | Effect |
-|---|---|
-| Whale Oil Flask | Your torch burns more slowly. |
-| Polished Reflector | Your torch lights a bigger area. |
-| Brimstone Wick | Your torch light burns monsters close to you. |
-| Ember Pouch | Fires you place last longer. |
-| Quiet Boots | Move faster. |
-| Hearty Stew | More max health, and you heal while standing in light. |
-| Lodestone Charm | Pick things up from further away. |
+### Upgrade cards and rarity
+
+Spells and items don't have fixed levels. Each one has up to 5 things you can upgrade (damage, cooldown, number of blades and so on). Every upgrade card names one of them and has a rarity:
+
+| Rarity | Percent upgrade (e.g. Damage 4-8%) | Count upgrade (e.g. +1 blade) |
+|---|---|---|
+| Common | rolls the range (4-8%) | +1 |
+| Uncommon | ×1.5 (6-12%) | +2 |
+| Rare | ×2 (8-16%) | +1 and an Uncommon of another upgrade, or +2 and a Common of another |
+| Epic | Rare, plus a Common or Uncommon of another upgrade | +2 and an Uncommon of another |
+| Legendary | Rare on two different upgrades | +3 and a Common of another |
+
+- Some counts are **capped at +2 per card** (extra Daggers, Backstab Targets, Darts). Above that, a card stays at +2 and adds another upgrade instead.
+- **"First card" upgrades** (for example Shadow Step's blade trail) switch the effect on the first time you take them. After that, they upgrade by a percent like any other.
+- **Legendary-only upgrades** (Spreading poison, Cloaked attack, Spreading flame) only show up on Legendary cards, once each.
+- How often each rarity appears is set by `RARITIES` in `game_data.gd`; the Uncommon/Rare multipliers are `PCT_MULT`. The rules are in `scripts/upgrades.gd`.
+- The slots in the corner show how many upgrade cards each spell or item has taken (+3 and so on).
+
+### Rogue spells
+
+| Spell | Range | What it does |
+|---|---|---|
+| Thrown Daggers | Light | Throws a dagger at the nearest monster in your light. You start with this. |
+| Shadow Blades | Area | A shadow blade circles you, cutting anything it touches. |
+| Backstab | Light | Stabs the strongest monster in your light for heavy damage: bosses first, then the highest max health. |
+| Poison Darts | Light | Poisons a monster for 6 seconds. Prefers monsters that aren't poisoned yet. |
+| Fan of Knives | Area | Throws 6 knives out all around you. |
+| Shadow Step | Area | Blinks you forward the way you're moving, cutting monsters you pass through. |
+| Smoke Bomb | Area | When you're hit, drops smoke. Monsters in it lose you and run out of it. |
+| Night Cloak | — | Every 10 seconds you vanish for 1 second: your light goes out and monsters wander off. You can't attack while hidden unless you get the Legendary **Cloaked attack**. |
+
+The Fire Lighter's **Ember Nova** and **Firebomb** are still in the code, waiting for that class to open up. The Survivalist has no spells yet.
+
+### Items (passive, found in chests)
+
+| Item | Who | Effect |
+|---|---|---|
+| Whale Oil Flask | Any | Your torch burns 20% slower. |
+| Polished Reflector | Any | Your torch light reaches 20% further (so direct attacks reach further too). |
+| Brimstone Wick | Any | Monsters close to your torch burn. |
+| Ember Pouch | Any | Fires you place last 40% longer. |
+| Quiet Boots | Any | Move 12% faster. |
+| Hearty Stew | Any | +25 max health, and you heal while standing in light. |
+| Lodestone Charm | Any | Pick things up from 40% further away. |
+| Flint and Steel | Any | Gives you a fire kit now, and fire kits drop more often. |
+| Glass Lantern | Any | Your light stays full size until your torch is down to 50% fuel. |
+| Whetstone | Rogue | Blade and dagger spells deal 10% more damage. |
+
+Each item's 5 upgrades and their amounts are in `ITEMS` in `game_data.gd`, and in the Items tab of the design sheet.
 
 ## Adding your own art
 
@@ -85,9 +121,12 @@ Tips:
 
 | To change | Edit |
 |---|---|
-| Darkness level, torch length, fire counts, how much darkness hurts | `scripts/game_data.gd`, at the top |
-| Skill and item names and descriptions | `scripts/game_data.gd` (`SKILLS`, `ITEMS`) |
-| Skill damage, cooldowns, sizes | `scripts/skill_runner.gd` |
+| Darkness level, torch length, fire counts, how much darkness hurts, how far direct attacks reach | `scripts/game_data.gd`, at the top |
+| Classes, and which spells each class has | `CLASSES` in `scripts/game_data.gd` |
+| Spell and item names, starting numbers and upgrade amounts | `SKILLS` and `ITEMS` in `scripts/game_data.gd` |
+| Rarity chances and multipliers | `RARITIES` and `PCT_MULT` in `scripts/game_data.gd` |
+| How rarities build a card | `scripts/upgrades.gd` |
+| How spells behave | `scripts/skill_runner.gd` |
 | What items actually do | `scripts/player.gd`, in `recalc()` |
 | Monster stats | `scripts/enemy.gd`, in `TYPES` |
 | Spawn rate, waves, bosses, drops | `scripts/main.gd`, in `_spawn()` and `on_enemy_killed()` |
@@ -98,16 +137,21 @@ Tips:
 
 ```
 project.godot          Godot project settings
-scenes/main.tscn       The one scene. main.gd builds everything else in code.
+scenes/menu.tscn       Class menu (the first scene)
+scenes/main.tscn       The game. main.gd builds everything else in code.
 scripts/
   main.gd              World generation, spawning, level-ups, light checks
-  game_data.gd         Tunable numbers and skill/item definitions
+  menu.gd              Class selection and Start run
+  game_data.gd         Tunable numbers, classes, spells, items, rarities
+  upgrades.gd          Upgrade cards: rolling rarities and applying them
   player.gd            Movement, torch, darkness damage, XP
-  skill_runner.gd      The four auto-firing skills
+  skill_runner.gd      The auto-firing spells
   enemy.gd             Monster behaviour and drawings
   campfire.gd          World campfires and placed fires
   pickup.gd            XP gems, fire kits, food, item chests
-  dagger.gd, firebomb.gd, burn_patch.gd, nova_fx.gd   Skill effects
+  dagger.gd            Thrown daggers, knives and poison darts
+  slash_fx.gd, blade_trail.gd, smoke_cloud.gd          Rogue spell effects
+  firebomb.gd, burn_patch.gd, nova_fx.gd               Fire Lighter spell effects
   glow_eyes.gd         Monster eyes that show up in the dark
   dark_tree.gd, ground_chunk.gd                       Scenery
   scribble.gd          Hand-inked drawing helpers

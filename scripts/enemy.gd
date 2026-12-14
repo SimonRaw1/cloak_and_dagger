@@ -38,6 +38,25 @@ var last_seed := -1
 var seed_off := 0
 var eyes: GlowEyes
 var sprite: Sprite2D
+var eye_base := 2.0
+var eye_scale := 1.0
+
+# Effects from spells and items
+var poison_dps := 0.0
+var poison_t := 0.0
+var poison_dur := 0.0
+var poison_spread := false
+var burn_dps := 0.0
+var burn_t := 0.0
+var burn_spread := false
+var last_wick := -10.0     # when the torch (Brimstone Wick) last burned it directly
+var dot_tick := 0.0
+var slow_amt := 0.0
+var slow_t := 0.0
+var flee_from := Vector2.ZERO  # Smoke Bomb: run away from this point
+var flee_t := 0.0
+var flee_mult := 1.0
+var wander_dir := Vector2.ZERO  # Night Cloak: wander instead of chasing
 
 
 func setup(k: String, hp_scale: float) -> void:
@@ -68,7 +87,8 @@ func _ready() -> void:
 		eyes = GlowEyes.new()
 		eyes.color = d["eye"]
 		eyes.points = d["eyes"]
-		eyes.size = d["eye_size"]
+		eye_base = d["eye_size"]
+		eyes.size = eye_base
 		add_child(eyes)
 
 
@@ -80,8 +100,25 @@ func _process(delta: float) -> void:
 	var dist := to_p.length()
 	var dir := to_p / maxf(dist, 0.001)
 
-	# Chase the player, but don't stack on top of other monsters
-	var move := dir * speed
+	_update_effects(delta)
+	if dead:
+		return
+	var spd := speed * (1.0 - slow_amt if slow_t > 0.0 else 1.0)
+
+	# Chase the player, but don't stack on top of other monsters.
+	# Smoke makes monsters run out of it; Night Cloak makes them wander.
+	var move := dir * spd
+	if flee_t > 0.0:
+		var away := position - flee_from
+		move = (away / maxf(away.length(), 0.001)) * spd * flee_mult
+		dir = move.normalized()
+	elif p.cloaked:
+		if wander_dir == Vector2.ZERO:
+			wander_dir = Vector2.from_angle(randf() * TAU)
+		move = wander_dir * spd * 0.6
+		dir = wander_dir
+	else:
+		wander_dir = Vector2.ZERO
 	var sep := Vector2.ZERO
 	for o in main.query_enemies(position, radius * 1.6):
 		if o == self:
@@ -102,9 +139,18 @@ func _process(delta: float) -> void:
 
 	anim_t += delta * speed * 0.08
 	flash = maxf(0.0, flash - delta)
-	modulate = Color(3.0, 3.0, 3.0) if flash > 0.0 else Color.WHITE
+	var tint := Color.WHITE
+	if poison_t > 0.0:
+		tint = Color(0.6, 1.0, 0.5)
+	elif burn_t > 0.0 or main.elapsed - last_wick < 0.6:
+		tint = Color(1.0, 0.7, 0.5)
+	modulate = Color(3.0, 3.0, 3.0) if flash > 0.0 else tint
 
 	if eyes:
+		if not is_equal_approx(p.eye_vis, eye_scale):
+			eye_scale = p.eye_vis
+			eyes.size = eye_base * eye_scale
+			eyes.queue_redraw()
 		eyes.scale.x = facing
 		blink_t -= delta
 		eyes.visible = blink_t > 0.0
@@ -133,8 +179,58 @@ func take_damage(amount: float, kb: Vector2) -> void:
 	knock += kb * (0.25 if kind == "brute" or kind == "horror" else 1.0)
 	if hp <= 0.0:
 		dead = true
+		# Spreading poison / flame jumps to the nearest monster
+		if poison_t > 0.0 and poison_spread:
+			var n: Enemy = main.nearest_enemy(position, 300.0, self)
+			if n:
+				n.apply_poison(poison_dps, poison_dur, true)
+		if burn_t > 0.0 and burn_spread:
+			var n2: Enemy = main.nearest_enemy(position, 300.0, self)
+			if n2:
+				n2.apply_burn(burn_dps, maxf(2.0, burn_t), true)
 		main.on_enemy_killed(self)
 		queue_free()
+
+
+## Poison Darts: damage over time. A new dose refreshes the timer and keeps
+## the stronger damage.
+func apply_poison(dps: float, dur: float, spread: bool) -> void:
+	poison_dps = maxf(dps, poison_dps if poison_t > 0.0 else 0.0)
+	poison_t = maxf(poison_t, dur)
+	poison_dur = dur
+	poison_spread = poison_spread or spread
+
+
+## Brimstone Wick: keeps burning after the monster leaves your torch.
+func apply_burn(dps: float, dur: float, spread: bool) -> void:
+	burn_dps = maxf(dps, burn_dps if burn_t > 0.0 else 0.0)
+	burn_t = maxf(burn_t, dur)
+	burn_spread = burn_spread or spread
+
+
+func apply_slow(amount: float, dur: float) -> void:
+	slow_amt = clampf(maxf(amount, slow_amt if slow_t > 0.0 else 0.0), 0.0, 0.6)
+	slow_t = maxf(slow_t, dur)
+
+
+func _update_effects(delta: float) -> void:
+	slow_t = maxf(0.0, slow_t - delta)
+	flee_t = maxf(0.0, flee_t - delta)
+	if poison_t <= 0.0 and burn_t <= 0.0:
+		return
+	dot_tick -= delta
+	if dot_tick <= 0.0:
+		dot_tick = 0.25
+		var dmg := 0.0
+		if poison_t > 0.0:
+			dmg += poison_dps * 0.25
+		# Afterburn only counts once the torch stops burning it directly
+		if burn_t > 0.0 and main.elapsed - last_wick > 0.6:
+			dmg += burn_dps * 0.25
+		poison_t = maxf(0.0, poison_t - 0.25)
+		burn_t = maxf(0.0, burn_t - 0.25)
+		if dmg > 0.0:
+			take_damage(dmg, Vector2.ZERO)
 
 
 # ---------------------------------------------------------------- drawing --

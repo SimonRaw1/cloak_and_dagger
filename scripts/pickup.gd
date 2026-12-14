@@ -35,14 +35,20 @@ func _process(delta: float) -> void:
 	var dist := d.length()
 	if kind == "item":  # no magnet: you have to walk over it
 		t += delta
-		twinkle.visible = fmod(t, 2.4) < 0.35
+		# Chest reveal (Polished Reflector / Lodestone Charm): close chests glint all the time
+		var revealed := p.chest_reveal > 0.0 and dist < p.chest_reveal
+		twinkle.visible = revealed or fmod(t, 2.4) < 0.35
+		var sz := 2.6 if revealed else 1.6
+		if twinkle.size != sz:
+			twinkle.size = sz
+			twinkle.queue_redraw()
 		if dist < 26.0:
 			_collect(p)
 		return
 	if not attracted and dist < p.pickup_radius:
 		attracted = true
 	if attracted:
-		speed = minf(speed + 1600.0 * delta, 700.0)
+		speed = minf(speed + 1600.0 * p.pull_mult * delta, 700.0 * p.pull_mult)
 		position += d / maxf(dist, 0.01) * minf(speed * delta, dist)
 		if dist < 18.0:
 			_collect(p)
@@ -56,8 +62,9 @@ func _collect(p: Player) -> void:
 			p.fire_kits += 1
 			main.hud.toast("+1 Fire kit  (press E to place)")
 		"meat":
-			p.hp = minf(p.max_hp, p.hp + 30.0)
-			main.hud.toast("+30 Health")
+			var heal := 30.0 * p.food_mult
+			p.hp = minf(p.max_hp, p.hp + heal)
+			main.hud.toast("+%d Health" % roundi(heal))
 		"item":
 			main.queue_item_choice()
 	main.pickups.erase(self)

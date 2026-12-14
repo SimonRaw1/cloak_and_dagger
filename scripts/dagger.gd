@@ -1,13 +1,20 @@
 class_name Dagger
 extends Node2D
-## A thrown dagger. Its position is on the ground; it is drawn at hand height.
+## A thrown blade: Thrown Daggers, Fan of Knives knives and Poison Darts.
+## Its position is on the ground; it is drawn at hand height.
 
 var main: Node
+var runner: SkillRunner
 var dir := Vector2.RIGHT
 var speed := 560.0
 var damage := 10.0
 var pierce := 0
 var life := 1.1
+var tag := "dagger"     # which Whetstone bonus applies: "dagger" or "blade"
+var style := "dagger"   # "dagger", "knife" or "dart"
+var poison_dps := 0.0
+var poison_dur := 0.0
+var poison_spread := false
 var hit := {}
 
 
@@ -22,7 +29,10 @@ func _process(delta: float) -> void:
 		if hit.has(id):
 			continue
 		hit[id] = true
-		e.take_damage(damage, dir * 90.0)
+		if poison_dps > 0.0:
+			e.apply_poison(poison_dps, poison_dur, poison_spread)
+		if damage > 0.0:
+			runner.hit(e, damage, dir * 90.0, tag)
 		if pierce <= 0:
 			queue_free()
 			return
@@ -31,9 +41,22 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, -24), dir.angle(), Vector2.ONE)
-	var blade := PackedVector2Array([Vector2(11, 0), Vector2(-2, -2.5), Vector2(-2, 2.5)])
-	draw_colored_polygon(blade, Color(0.85, 0.87, 0.92))
-	blade.append(blade[0])
-	draw_polyline(blade, Scribble.INK, 1.4)
-	draw_line(Vector2(-2, -4.5), Vector2(-2, 4.5), Scribble.INK, 2.0)
-	draw_line(Vector2(-2, 0), Vector2(-9, 0), Color(0.35, 0.2, 0.1), 3.0)
+	match style:
+		"dart":
+			draw_line(Vector2(-8, 0), Vector2(7, 0), Color(0.3, 0.25, 0.2), 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(10, 0), Vector2(6, -2), Vector2(6, 2)]), Color(0.5, 0.95, 0.35))
+			draw_line(Vector2(-8, 0), Vector2(-11, -3), Color(0.5, 0.95, 0.35), 1.5)
+			draw_line(Vector2(-8, 0), Vector2(-11, 3), Color(0.5, 0.95, 0.35), 1.5)
+		"knife":
+			var k := PackedVector2Array([Vector2(9, 0), Vector2(-1, -2), Vector2(-1, 2)])
+			draw_colored_polygon(k, Color(0.78, 0.8, 0.85))
+			k.append(k[0])
+			draw_polyline(k, Scribble.INK, 1.2)
+			draw_line(Vector2(-1, 0), Vector2(-6, 0), Color(0.25, 0.2, 0.3), 2.5)
+		_:
+			var blade := PackedVector2Array([Vector2(11, 0), Vector2(-2, -2.5), Vector2(-2, 2.5)])
+			draw_colored_polygon(blade, Color(0.85, 0.87, 0.92))
+			blade.append(blade[0])
+			draw_polyline(blade, Scribble.INK, 1.4)
+			draw_line(Vector2(-2, -4.5), Vector2(-2, 4.5), Scribble.INK, 2.0)
+			draw_line(Vector2(-2, 0), Vector2(-9, 0), Color(0.35, 0.2, 0.1), 3.0)

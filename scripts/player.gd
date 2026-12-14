@@ -1,6 +1,6 @@
 class_name Player
 extends Node2D
-## The cloaked wanderer. Holds the torch, health, XP, skills and items.
+## The cloaked wanderer. Holds the torch, health, XP, spells and items.
 ##
 ## Art: if res://art/player.png exists it is used instead of the drawn
 ## placeholder, and animated with a bob/tilt (see the README).
@@ -15,10 +15,16 @@ var radius := 13.0
 var invuln := 0.0
 var hurt_flash := 0.0
 var dead := false
+var armour := 1.0        # share of monster damage you take
+var dodge := 0.0         # chance to dodge a monster's hit
+var food_mult := 1.0
 
 # Movement
 var base_speed := 165.0
 var speed_mult := 1.0
+var dark_speed := 1.0    # extra speed while in darkness
+var hit_speed := 0.0     # extra speed for a moment after being hit
+var hit_speed_t := 0.0
 var velocity := Vector2.ZERO
 var facing := 1.0
 var walk_t := 0.0
@@ -27,20 +33,50 @@ var stride := 0.0
 # Pickups
 var base_pickup := 70.0
 var pickup_radius := 70.0
+var pull_mult := 1.0
+var xp_mult := 1.0
+var xp_part := 0.0
+var food_drop_mult := 1.0
+var chest_reveal := 0.0
+var eye_vis := 1.0       # how big monster eyes glow
 
 # Torch
 var torch_max_fuel := GameData.TORCH_MAX_FUEL
 var torch_fuel := GameData.TORCH_MAX_FUEL
 var torch_burn_rate := 1.0
 var torch_radius_mult := 1.0
+var full_until := 1.0    # fuel share the light stays full size down to (Glass Lantern)
+var brightness := 1.0
+var restoke_mult := 1.0
+var kill_fuel := 0.0
+var dark_mult := 1.0     # darkness damage taken
 var wick_dps := 0.0
+var wick_radius := 0.6   # share of the light radius that burns
+var wick_interval := 0.5
+var wick_after := 0.0
+var wick_spread := false
 var wick_timer := 0.0
 var flicker_t := 0.0
 var torch_light: PointLight2D
 
 # Fires
-var fire_kits := 0  # only found as monster drops
+var fire_kits := 0  # only found as monster drops (and Flint and Steel)
 var fire_duration_mult := 1.0
+var fire_radius_mult := 1.0
+var kit_chance_mult := 1.0
+var fire_heal := 0.0
+var fire_aura := 0.0
+
+# Spell bonuses from items
+var blade_mult := 1.0
+var dagger_mult := 1.0
+var crit_chance := 0.0
+var crit_mult := 1.5
+var extra_pierce := 0
+
+# Night Cloak
+var cloaked := false
+var cloak_speed := 1.0
 
 # Darkness
 var in_darkness := false
@@ -52,8 +88,8 @@ var level := 1
 var xp_to_next := 5
 var kills := 0
 var rerolls := 3  # level-up rerolls left this run
-var skills := {}  # id -> level
-var items := {}   # id -> level
+var skills := {}  # spell id -> state (see Upgrades.new_state)
+var items := {}   # item id -> state
 
 var skill_runner: SkillRunner
 var sprite: Sprite2D
@@ -76,39 +112,100 @@ func _ready() -> void:
 	recalc()
 
 
+func add_skill(id: String) -> void:
+	skills[id] = Upgrades.new_state(GameData.SKILLS[id])
+
+
+func add_item(id: String) -> void:
+	items[id] = Upgrades.new_state(GameData.ITEMS[id])
+	if id == "flint":
+		fire_kits += int(items[id]["v"]["kits"])
+	recalc()
+
+
+## A number from an item you hold, or `default` if you don't have it.
+func _iv(id: String, stat: String, default: float) -> float:
+	if not items.has(id):
+		return default
+	return float(items[id]["v"][stat])
+
+
 ## Recomputes stats from items. Call after any item changes.
 func recalc() -> void:
-	torch_burn_rate = pow(0.8, _item("oil"))
-	torch_radius_mult = 1.0 + 0.2 * _item("lens")
-	wick_dps = [0.0, 6.0, 12.0, 20.0][_item("wick")]
-	fire_duration_mult = 1.0 + 0.4 * _item("pouch")
-	speed_mult = 1.0 + 0.12 * _item("boots")
-	var new_max := 100.0 + 25.0 * _item("stew")
+	torch_burn_rate = 1.0 / (_iv("oil", "burn_time", 1.0) * _iv("lantern", "burn_time", 1.0))
+	var new_fuel := GameData.TORCH_MAX_FUEL * _iv("oil", "max_fuel", 1.0)
+	torch_fuel += maxf(0.0, new_fuel - torch_max_fuel)
+	torch_max_fuel = new_fuel
+	kill_fuel = _iv("oil", "kill_fuel", 0.0)
+	restoke_mult = _iv("oil", "restoke", 1.0)
+	dark_mult = _iv("oil", "dark_resist", 1.0) * _iv("stew", "dark_resist", 1.0) * _iv("lantern", "dark_resist", 1.0)
+	torch_radius_mult = _iv("lens", "radius", 1.0) * _iv("lantern", "radius", 1.0)
+	brightness = _iv("lens", "brightness", 1.0) * _iv("lantern", "brightness", 1.0)
+	full_until = _iv("lantern", "full_until", 1.0)
+	fire_radius_mult = _iv("lens", "fire_radius", 1.0) * _iv("pouch", "fire_size", 1.0)
+	chest_reveal = _iv("lens", "chest_reveal", 0.0) + _iv("charm", "chest_reveal", 0.0)
+	eye_vis = _iv("lens", "eyes", 1.0)
+	wick_dps = _iv("wick", "dps", 0.0)
+	wick_radius = 0.6 * _iv("wick", "radius", 1.0)
+	wick_interval = _iv("wick", "tick", 0.5)
+	wick_after = _iv("wick", "afterburn", 0.0)
+	wick_spread = _iv("wick", "spread", 0.0) > 0.0
+	fire_duration_mult = _iv("pouch", "fire_time", 1.0) * _iv("flint", "fire_time", 1.0)
+	kit_chance_mult = _iv("pouch", "kit_chance", 1.0) * _iv("flint", "kit_chance", 1.0)
+	fire_heal = _iv("pouch", "fire_heal", 0.0)
+	fire_aura = _iv("pouch", "fire_aura", 0.0)
+	speed_mult = _iv("boots", "speed", 1.0)
+	dark_speed = _iv("boots", "dark_speed", 1.0)
+	hit_speed = _iv("boots", "hit_speed", 0.0)
+	dodge = _iv("boots", "dodge", 0.0)
+	var new_max := (100.0 + _iv("stew", "hp_bonus", 0.0)) * _iv("stew", "hp_mult", 1.0)
 	hp += maxf(0.0, new_max - max_hp)
 	max_hp = new_max
-	regen = 0.5 * _item("stew")
-	pickup_radius = base_pickup * (1.0 + 0.4 * _item("charm"))
-
-
-func _item(id: String) -> int:
-	return int(items.get(id, 0))
+	hp = minf(hp, max_hp)
+	regen = _iv("stew", "regen", 0.0)
+	food_mult = _iv("stew", "food", 1.0)
+	armour = _iv("stew", "armour", 1.0)
+	pickup_radius = base_pickup * _iv("charm", "pickup", 1.0)
+	xp_mult = _iv("charm", "xp", 1.0)
+	pull_mult = _iv("charm", "pull", 1.0)
+	food_drop_mult = _iv("charm", "food_drop", 1.0)
+	blade_mult = _iv("whetstone", "blade", 1.0)
+	dagger_mult = _iv("whetstone", "dagger", 1.0)
+	crit_chance = _iv("whetstone", "crit", 0.0)
+	crit_mult = _iv("whetstone", "crit_dmg", 1.5)
+	extra_pierce = int(_iv("whetstone", "pierce", 0.0))
 
 
 func torch_ratio() -> float:
 	return clampf(torch_fuel / torch_max_fuel, 0.0, 1.0)
 
 
-## How far the torch light reaches right now. Shrinks as fuel runs low.
+## How far the torch light reaches right now. Shrinks as fuel runs low
+## (with a Glass Lantern, only once fuel drops below its threshold).
 func get_torch_radius() -> float:
 	if torch_fuel <= 0.0:
 		return 0.0
-	return GameData.TORCH_BASE_RADIUS * torch_radius_mult * (0.35 + 0.65 * torch_ratio())
+	var k := clampf(torch_ratio() / maxf(full_until, 0.01), 0.0, 1.0)
+	return GameData.TORCH_BASE_RADIUS * torch_radius_mult * (0.35 + 0.65 * k)
+
+
+## How far direct attacks reach: the clearly lit part of your torch light.
+func light_reach() -> float:
+	return get_torch_radius() * GameData.LIGHT_REACH
 
 
 func _process(delta: float) -> void:
 	# Movement
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = input * base_speed * speed_mult
+	var spd := base_speed * speed_mult
+	if in_darkness:
+		spd *= dark_speed
+	if hit_speed_t > 0.0:
+		hit_speed_t -= delta
+		spd *= 1.0 + hit_speed
+	if cloaked:
+		spd *= cloak_speed
+	velocity = input * spd
 	position += velocity * delta
 	var w := GameData.WORLD_HALF
 	position = position.clamp(Vector2(-w, -w), Vector2(w, w))
@@ -124,6 +221,8 @@ func _process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	modulate = Color(1.0, 0.35, 0.35) if hurt_flash > 0.0 else Color.WHITE
+	if cloaked:
+		modulate.a = 0.35
 
 	if sprite:
 		# One image, animated with code: hop, waddle and flip.
@@ -138,32 +237,44 @@ func _update_torch(delta: float) -> void:
 	torch_fuel = maxf(0.0, torch_fuel - torch_burn_rate * delta)
 
 	# Getting close to any lit fire (world or placed) restokes the torch to full at once.
+	var near_fire := false
 	for f in main.fires:
-		if f.is_lit() and position.distance_to(f.position) < f.get_light_radius() * 0.6:
+		if not f.is_lit():
+			continue
+		var d := position.distance_to(f.position)
+		if d < f.get_light_radius() * 0.6 * restoke_mult:
 			torch_fuel = torch_max_fuel
+		if d < f.get_light_radius() * 0.6:
+			near_fire = true
+	# Ember Pouch: heal near any lit fire
+	if fire_heal > 0.0 and near_fire:
+		hp = minf(max_hp, hp + fire_heal * delta)
 
 	flicker_t += delta
 	var r := get_torch_radius()
-	torch_light.visible = r > 0.0
+	torch_light.visible = r > 0.0 and not cloaked  # Night Cloak hides your light
 	var flick := 1.0 + sin(flicker_t * 13.0) * 0.025 + sin(flicker_t * 7.3) * 0.03
 	torch_light.texture_scale = maxf(r, 1.0) * flick / 128.0
-	torch_light.energy = 0.75 + 0.45 * torch_ratio()
+	torch_light.energy = (0.75 + 0.45 * torch_ratio()) * brightness
 	torch_light.position = Vector2(19.0 * facing, -50.0)
 
 	# Brimstone Wick: the torch light itself burns nearby monsters.
 	if wick_dps > 0.0 and r > 0.0:
 		wick_timer -= delta
 		if wick_timer <= 0.0:
-			wick_timer = 0.5
-			for e in main.query_enemies(position, r * 0.6):
-				e.take_damage(wick_dps * 0.5, Vector2.ZERO)
+			wick_timer = wick_interval
+			for e in main.query_enemies(position, r * wick_radius):
+				e.last_wick = main.elapsed
+				e.take_damage(wick_dps * wick_interval, Vector2.ZERO)
+				if (wick_after > 0.0 or wick_spread) and is_instance_valid(e) and not e.dead:
+					e.apply_burn(wick_dps, wick_after + 0.6, wick_spread)
 
 
 func _update_darkness(delta: float) -> void:
 	in_darkness = not main.is_point_lit(position)
 	if in_darkness:
 		dark_time += delta
-		hurt((GameData.DARK_DPS + dark_time * GameData.DARK_DPS_GROWTH) * delta)
+		hurt((GameData.DARK_DPS + dark_time * GameData.DARK_DPS_GROWTH) * dark_mult * delta)
 	else:
 		dark_time = 0.0
 		hp = minf(max_hp, hp + regen * delta)
@@ -174,8 +285,13 @@ func take_hit(amount: float) -> void:
 	if invuln > 0.0 or dead:
 		return
 	invuln = 0.75
+	if dodge > 0.0 and randf() < dodge:
+		main.hud.toast("Dodged!")
+		return
 	hurt_flash = 0.2
-	hurt(amount)
+	hit_speed_t = 1.5
+	hurt(amount * armour)
+	skill_runner.on_player_hit()
 
 
 ## Raw damage with no invulnerability (used by darkness).
@@ -190,7 +306,10 @@ func hurt(amount: float) -> void:
 
 
 func add_xp(amount: int) -> void:
-	xp += amount
+	xp_part += amount * xp_mult
+	var whole := int(xp_part)
+	xp_part -= whole
+	xp += whole
 	while xp >= xp_to_next:
 		xp -= xp_to_next
 		level += 1

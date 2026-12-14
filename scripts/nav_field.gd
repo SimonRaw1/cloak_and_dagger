@@ -1,40 +1,35 @@
 class_name NavField
 extends RefCounted
 ## A "flow field" that tells every monster which way leads to the player
-## around groves, rocks, the fountain and the forest edge.
+## around forests, rocks, ruins and the cliffs.
 ##
-## The map is cut into CELL-sized squares. Squares too close to anything
-## blocked are walls. Starting from the player's square, the field counts
-## how many steps each open square is from the player. A monster then just
-## steps to whichever neighbouring square is closest to the player.
-## It's rebuilt when the player moves to a new square (at most REBUILD times
-## a second), which is cheap: a few thousand squares.
+## It covers a window of SPAN x SPAN squares (CELL px each) centred on the
+## player; monsters further out than that just walk straight at you. Squares
+## too close to anything blocked are walls. Starting from the player's
+## square, the field counts how many steps each open square is from the
+## player, and a monster steps to whichever neighbour is closest. It's
+## rebuilt when the player moves to a new square (at most REBUILD times a
+## second): about nine thousand squares.
 
 const CELL := 64.0
 const CLEARANCE := 18.0   # how far a square's centre must be from anything blocked
 const REBUILD := 4.0      # most rebuilds per second
+const SPAN := 96          # squares across the window (about 6,000 px)
 const FAR := 1 << 30
 
 var origin := Vector2.ZERO
-var w := 0
-var h := 0
+var w := SPAN
+var h := SPAN
 var blocked := PackedByteArray()
 var dist := PackedInt32Array()
-var last_cell := -1
+var last_cell := Vector2i(-99999, -99999)
 var cooldown := 0.0
 
 
 func _init() -> void:
-	var b := MapLayout.bounds().grow(CELL)
-	origin = b.position
-	w = int(ceil(b.size.x / CELL))
-	h = int(ceil(b.size.y / CELL))
 	blocked.resize(w * h)
 	dist.resize(w * h)
 	dist.fill(FAR)
-	for y in h:
-		for x in w:
-			blocked[y * w + x] = 0 if MapLayout.is_open(center(x, y), CLEARANCE) else 1
 
 
 func center(x: int, y: int) -> Vector2:
@@ -48,14 +43,30 @@ func cell_of(p: Vector2) -> Vector2i:
 ## Rebuilds the field around the player when they reach a new square.
 func update(player_pos: Vector2, delta: float) -> void:
 	cooldown -= delta
-	var c := cell_of(player_pos)
-	if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h:
+	var g := Vector2i(floori(player_pos.x / CELL), floori(player_pos.y / CELL))  # square on the whole map
+	if g == last_cell or cooldown > 0.0:
 		return
-	var idx := c.y * w + c.x
-	if idx == last_cell or cooldown > 0.0:
-		return
-	last_cell = idx
+	last_cell = g
 	cooldown = 1.0 / REBUILD
+	# Move the window so the player is in its middle, and mark what's blocked
+	origin = Vector2(g.x - SPAN / 2, g.y - SPAN / 2) * CELL
+	# Squares line up inside map tiles and their centres sit more than
+	# CLEARANCE from a tile's edge, so a square is blocked exactly when its tile is.
+	var tn := MapLayout.n
+	var terr := MapLayout.terrain
+	var per := int(MapLayout.TILE / CELL)
+	var gx0 := int(round((origin.x - MapLayout.origin.x) / CELL))
+	var gy0 := int(round((origin.y - MapLayout.origin.y) / CELL))
+	for y in h:
+		var ty := floori(float(gy0 + y) / per)
+		for x in w:
+			var tx := floori(float(gx0 + x) / per)
+			var b := 1
+			if tx >= 0 and ty >= 0 and tx < tn and ty < tn and terr[ty * tn + tx] == MapLayout.OPEN:
+				b = 0
+			blocked[y * w + x] = b
+	var c := cell_of(player_pos)
+	var idx := c.y * w + c.x
 	dist.fill(FAR)
 	dist[idx] = 0
 	var queue := PackedInt32Array([idx])

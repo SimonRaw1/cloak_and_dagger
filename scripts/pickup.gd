@@ -8,6 +8,8 @@ var kind := "gem"  # "gem", "kit", "meat", "orb" (health orb) or "item"
 var value := 1
 var attracted := false
 var seen := false  # chests: once lit by any light, shown on the minimap until picked up
+var record = null  # chests: their entry in WorldChunks, which remembers them while far away
+var luck := 1.0    # chests: rarity luck of the area they are in
 var speed := 0.0
 var twinkle: GlowEyes
 var t := 0.0
@@ -38,6 +40,8 @@ func _process(delta: float) -> void:
 		t += delta
 		if not seen and main.is_point_lit(position):
 			seen = true
+			if record != null:
+				main.chunks.mark_seen(record)
 		# Chest reveal (Polished Reflector / Lodestone Charm): close chests glint all the time
 		var revealed := p.chest_reveal > 0.0 and dist < p.chest_reveal
 		twinkle.visible = revealed or fmod(t, 2.4) < 0.35
@@ -73,7 +77,9 @@ func _collect(p: Player) -> void:
 			p.hp = minf(p.max_hp, p.hp + orb)
 			main.hud.toast("+%d Health" % roundi(orb))
 		"item":
-			main.queue_item_choice()
+			if record != null:
+				main.chunks.mark_taken(record)
+			main.queue_item_choice(luck)
 	main.pickups.erase(self)
 	queue_free()
 

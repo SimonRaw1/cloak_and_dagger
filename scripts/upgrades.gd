@@ -33,13 +33,18 @@ static func new_state(def: Dictionary) -> Dictionary:
 	return {"v": def["base"].duplicate(), "cards": 0, "unlocked": {}, "taken": {}}
 
 
+## Chest luck (Areas tab): each rarity step up gets luck^step times its normal
+## weight. 1 = the normal chances. Set while building a chest's cards.
+static var luck := 1.0
+
+
 static func roll_rarity(rng: RandomNumberGenerator) -> int:
 	var total := 0.0
-	for r in GameData.RARITIES:
-		total += r["weight"]
+	for i in GameData.RARITIES.size():
+		total += GameData.RARITIES[i]["weight"] * pow(luck, i)
 	var x := rng.randf() * total
 	for i in GameData.RARITIES.size():
-		x -= GameData.RARITIES[i]["weight"]
+		x -= GameData.RARITIES[i]["weight"] * pow(luck, i)
 		if x <= 0.0:
 			return i
 	return 0

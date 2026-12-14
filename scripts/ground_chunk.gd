@@ -3,7 +3,7 @@ extends Node2D
 ## A square of ground scatter (grass tufts, twigs, pebbles, toadstools),
 ## drawn once. The world is tiled with these.
 
-const SIZE := 520.0
+const SIZE := 512.0
 
 var chunk_seed := 0
 

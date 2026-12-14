@@ -34,10 +34,10 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 
 - **Your torch** lights a circle around you. It burns down over about 95 seconds (`TORCH_BURN_MULT` in `game_data.gd`), and the circle shrinks as it does.
 - **Darkness hurts.** When your torch is out and you aren't near any light, you lose health, and you lose it faster the longer you stay in the dark.
-- **World campfires** (the ones with a ring of stones): 7 are scattered across the map, counting the one you start beside (`WORLD_FIRE_COUNT`):
+- **World campfires** (the ones with a ring of stones): you start beside one, and the rest are scattered across the map. How many depends on the area (see **The map** below), and they are always at least 750 px apart:
   - Getting close to any fire **instantly restokes your torch to 100%**.
   - Its light keeps the darkness from hurting you, but it **doesn't stop monsters**. You can't hide at a fire; you still have to fight.
-  - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes. Their flames shrink as their fuel runs down, so you can see which fires are about to die.
+  - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes. Their flames shrink as their fuel runs down, so you can see which fires are about to die. A campfire only burns while you're within a few screens of it: far-off fires wait for you.
 - **Fire kits**: press E to build a small fire of your own. You stand still for 1.5 seconds while a ring above your head fills up (moving cancels it and you keep the kit; `FIRE_PLACE_TIME` in `game_data.gd`). Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and monsters drop them now and then (Bugs 0.5%, Wolves 0.7%, Brutes 1%, Night Horrors 4%).
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss first appears at 3:00, then every 3 minutes.
   - **Bugs** (crawlers) die to 1 Thrown Dagger and **wolves** (hounds) to 2 at the start. Every full minute, all monsters get 25% more health.
@@ -49,9 +49,12 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 - **Drops** are set per monster (`TYPES` in `enemy.gd`): Bugs 2% health orb, 1% food, 1% fire kit; Wolves 4% orb, 1.5% food, 1% kit, 0.5% item chest; Brutes 5% orb, 2% food, 1% kit, 2% chest; the Night Horror always drops an orb, food and a chest. A health orb heals 10% of your max health.
 - **Pickup range** starts at 270 px, 10% shorter than your starting torch light. XP gems inside it fly to you.
 - **Level-up**: you get 3 cards from your class's spells: a new spell while you still have a free spell slot, or an **upgrade card** for a spell you have (see below). Once all 4 slots are full, you only get upgrade cards. Below the cards is **Reroll**, which swaps the 3 choices for a new random set, and beside it a smaller orange **Restoke Torch** button (press T), which refills your torch instead of taking a card, so taking it means giving up a spell. You get 3 rerolls per run, shared between spell and item choices (press R or click).
-- **Items** come from **chests**. Sixteen are hidden in the darkness at the start, at random spots at least 1200 px apart (two starting-torch diameters) and away from where you start, and monsters can drop more (every Night Horror, 2% of Brutes, 0.5% of Wolves). Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
-- **The map** follows the design drawing in `docs/map_layout.png`. Thick forest surrounds it. Inside are areas nobody can cross, neither you nor monsters: groves of trees, piles of boulders and a big stone fountain. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
-- **Minimap** (bottom right): shows the shape of the land, the areas you can't cross, and where you are. Fires you build show as orange dots until they go out. A chest is marked with a gold square once any light has shone on it, and stays marked until you pick it up, so you can come back for ones you missed. Campfires and monsters are never shown, so you still have to explore.
+- **Items** come from **chests**. Thousands are hidden in the darkness across the map: how many depends on the area, and they are at least 700 px apart, away from where you start and never in a campfire's light. Each area also has its own **chest luck**, which makes rarer cards likelier (Ruins have the best). Monsters can drop more (every Night Horror, 2% of Brutes, 0.5% of Wolves). Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
+- **The map** is a huge island, made at random for every run. It takes about 15 minutes to walk from one side to the other, both ways, and you start in the middle, so you can't explore it all in one run. A rocky cliff with water beyond it runs all round the edge.
+  - It is split into **areas** of about 4 screens across, separated by forest walls with gaps. Every area can be reached. Each area type looks different and has its own amount of campfires and chests, its own chest luck and its own obstacles: **Clearing** (you always start in one), **Grassland**, **Deadwood** (clumps of dead trees), **Rocky flats** (boulder piles), **Old camps** and **Ruins** (broken stone walls; few fires, but the best chests). All of this is set in `AREAS` in `scripts/game_data.gd`, from the Areas tab of the design sheet.
+  - Only the part near you is built at any time, and it is built a little at a time as you walk, so the huge map stays fast. Whatever happened to campfires and chests far away is remembered.
+  - Nobody can cross the obstacles, neither you nor monsters. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
+- **Minimap** (bottom right): shows the land around you, about 4,000 px across, and moves as you move: area colours, what you can't cross, the cliffs and the water. Fires you build show as orange dots until they go out. A chest is marked with a gold square once any light has shone on it, and stays marked until you pick it up, so you can come back for ones you missed. When a chest you've seen is off the minimap, a gold arrow on its edge points the way (the nearest 5). Campfires and monsters are never shown, so you still have to explore.
 - **Class stats**: each class has its own movement speed, HP, health regen (while in light), armour (% less damage from monster hits), crit chance (% of spell hits that crit) and crit damage (% of normal damage a crit deals). The Rogue has 170 speed, 100 HP, no regen, 5% armour, 10% crit chance and 160% crit damage. The two classes still to come are placeholders at 165 speed, 100 HP and no regen; the Fire Lighter has no armour and 0% crit chance, the Survivalist 20% armour and 5% crit chance, both with 150% crit damage. Light Armour adds armour on top. Whetstone adds crit chance on top, and its Crit damage cards raise the class's crit damage. Wolves run at a fixed 155, so keep every class faster than that.
 - **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
 - **Levelling** is half as fast as it used to be: each level needs twice the XP (10 for level 2, 24 for level 3, and so on). The multiplier is `XP_LEVEL_MULT` in `game_data.gd`.
@@ -167,8 +170,9 @@ Tips:
 | Wolf speed, wolf spawn rate, health growth per minute, health orb chance, pickup range | `scripts/game_data.gd`, at the top |
 | Spawn rate per time window, monster mix, and timed spawns (swarms, packs, bosses) | `SPAWN_WINDOWS` and `SPAWN_EVENTS` in `scripts/game_data.gd` |
 | Drop chances and XP per monster | `TYPES` in `scripts/enemy.gd` |
-| The map's shape and its blocked areas | `scripts/map_layout.gd` (points traced from `docs/map_layout.png`) |
-| Number of chests at the start, and how far apart | `WORLD_ITEM_COUNT` and `CHEST_MIN_SPACING` in `scripts/game_data.gd` |
+| Map size, area size, gaps in the forest walls | `WORLD_WALK_MINUTES`, `WORLD_AREA_SIZE` and `WORLD_WALL_GAP` in `scripts/game_data.gd` |
+| Each area type: how common, campfires, chests, chest luck, obstacles, colour | `AREAS` in `scripts/game_data.gd` (Areas tab in the sheet) |
+| How far apart chests and campfires are | `CHEST_MIN_SPACING` and `WORLD_FIRE_SPACING` in `scripts/game_data.gd` |
 | Screen layout and cards | `scripts/hud.gd` |
 
 ## Project layout
@@ -194,9 +198,10 @@ scripts/
   glow_eyes.gd         Monster eyes that show up in the dark
   spell_icon.gd        Icons for spells, ultimates and items (drawn in code), and their tooltips
   sfx.gd               Plays sound effects listed in GameData.SOUNDS
-  map_layout.gd        The map's outline and blocked areas, and collision with them
+  map_layout.gd        Makes the random world (areas, walls, cliffs, water) and handles collision with it
+  world_chunks.gd      Builds the world near you as you walk; remembers campfires and chests
   nav_field.gd         Path map that leads monsters round obstacles to you
-  fountain.gd          The stone fountain
+  fountain.gd          A stone fountain (from the old hand-drawn map; not used for now)
   dark_tree.gd, ground_chunk.gd                       Scenery
   scribble.gd          Hand-inked drawing helpers
   hud.gd               All on-screen interface

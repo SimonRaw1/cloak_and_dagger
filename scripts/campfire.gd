@@ -21,6 +21,7 @@ func _ready() -> void:
 	t = randf() * 10.0
 	light = GameData.make_light(base_radius, Color(1.0, 0.62, 0.32), 1.3)
 	light.position = Vector2(0, -14)
+	light.visible = fuel > 0.0
 	add_child(light)
 
 

@@ -16,6 +16,7 @@ var patches: Array = []
 var pickups: Array = []
 var grid := {}
 var nav: NavField  # which way leads to the player round obstacles
+var chunks: WorldChunks  # builds the world near you, remembers campfires and chests
 var sfx: Sfx       # sound effects
 
 var elapsed := 0.0
@@ -28,7 +29,7 @@ var wave_of := {}              # monster kind -> which repeat of its timed spawn
 var event_count: Array = []    # how many times each event has happened
 var boil_seed := 0
 var boil_timer := 0.0
-var choice_queue: Array = []  # "level" and "item" choice screens waiting to be shown
+var choice_queue: Array = []  # "level" and "item:<luck>" choice screens waiting to be shown
 var current_choice := ""
 var is_over := false
 var rng := RandomNumberGenerator.new()
@@ -36,6 +37,7 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	rng.randomize()
+	MapLayout.generate(rng.randi())
 	for ev in GameData.SPAWN_EVENTS:
 		event_next.append(ev["at"])
 		event_count.append(0)
@@ -46,6 +48,9 @@ func _ready() -> void:
 	add_child(dark)
 
 	_make_ground()
+	chunks = WorldChunks.new()
+	chunks.main = self
+	add_child(chunks)
 	ground_fx = Node2D.new()
 	ground_fx.z_index = -5
 	add_child(ground_fx)
@@ -69,9 +74,8 @@ func _ready() -> void:
 	nav = NavField.new()
 	sfx = Sfx.new()
 	add_child(sfx)
-	_make_fires()
-	_place_items()
-	_make_scenery()
+	chunks.populate(rng)
+	chunks.update_around(player.position, true)
 
 	hud = Hud.new()
 	hud.main = self
@@ -88,6 +92,7 @@ func _process(delta: float) -> void:
 		boil_timer = 0.0
 		boil_seed += 1
 	_rebuild_grid()
+	chunks.update_around(player.position)
 	nav.update(player.position, delta)
 	_spawn(delta)
 	_fire_sound(delta)
@@ -162,6 +167,21 @@ func _finish_fire() -> void:
 	_add_fire(at, false, GameData.PLACED_FIRE_FUEL * player.fire_duration_mult,
 		GameData.PLACED_FIRE_RADIUS * player.fire_radius_mult)
 	hud.toast("You build a small fire. Its light keeps the darkness away for a while.")
+
+
+## A campfire on the map, built when its chunk is (WorldChunks). A burnt-out
+## one still shows its ashes.
+func add_world_fire(pos: Vector2, fuel: float, max_fuel: float) -> Campfire:
+	var f := Campfire.new()
+	f.main = self
+	f.max_fuel = max_fuel
+	f.fuel = fuel
+	f.base_radius = 290.0
+	f.position = pos
+	world.add_child(f)
+	if fuel > 0.0:
+		fires.append(f)
+	return f
 
 
 func _add_fire(pos: Vector2, world_fire: bool, fuel: float, radius := 290.0) -> Campfire:
@@ -311,10 +331,10 @@ func _spawn_pos():
 		var p := player.position + Vector2.from_angle(rng.randf() * TAU) * d * rng.randf_range(1.0, 1.4)
 		if MapLayout.is_open(p, 40.0):
 			return p
-	# Near a corner of the map: any open spot that's out of sight
+	# Hemmed in (by the cliffs, or deep in a forest): try a little further out
 	for i in 60:
-		var p := MapLayout.random_point(rng)
-		if MapLayout.is_open(p, 40.0) and p.distance_to(player.position) > d:
+		var p := player.position + Vector2.from_angle(rng.randf() * TAU) * d * rng.randf_range(1.4, 2.6)
+		if MapLayout.is_open(p, 40.0):
 			return p
 	return null
 
@@ -351,6 +371,10 @@ func _drop(kind: String, value: int, pos: Vector2) -> void:
 				pk.value += value
 				pk.queue_redraw()
 				return
+	if kind == "item":
+		# Chests are remembered by the world, with the luck of the area they're in
+		chunks.add_chest(pos, float(GameData.AREAS[MapLayout.area_at(pos)]["luck"]))
+		return
 	var pk := Pickup.new()
 	pk.main = self
 	pk.kind = kind
@@ -374,8 +398,9 @@ func queue_level_up(lvl: int = 0) -> void:
 
 
 ## Called when the player picks up an item on the ground.
-func queue_item_choice() -> void:
-	_queue_choice("item")
+## `luck` is the chest's area luck (Areas tab), which makes rarer cards likelier.
+func queue_item_choice(luck := 1.0) -> void:
+	_queue_choice("item:%s" % luck)
 
 
 func _queue_choice(kind: String) -> void:
@@ -395,7 +420,7 @@ func _show_next_choice() -> void:
 
 
 func _show_current_choice() -> void:
-	if current_choice == "item":
+	if current_choice.begins_with("item"):
 		hud.show_level_up(_build_item_choices(), "TREASURE", "Item Found!", "Choose an item. Its rarity decides how strong it is.")
 	elif current_choice.begins_with("ult:") and player.ultimate == "":
 		hud.show_level_up(_build_ult_choices(), "LEVEL %s" % current_choice.get_slice(":", 1), "Ultimate!", "Choose your Ultimate. You keep it all run.")
@@ -414,6 +439,13 @@ func _class_ok(def: Dictionary) -> bool:
 ## Up to 3 random cards: a new item while an item slot is free, or an
 ## upgrade card for an item you have.
 func _build_item_choices() -> Array:
+	Upgrades.luck = float(current_choice.get_slice(":", 1)) if current_choice.contains(":") else 1.0
+	var out := _item_choice_pool()
+	Upgrades.luck = 1.0
+	return out
+
+
+func _item_choice_pool() -> Array:
 	var pool := []
 	for id in GameData.ITEMS:
 		var def: Dictionary = GameData.ITEMS[id]
@@ -548,17 +580,11 @@ func game_over() -> void:
 
 # ----------------------------------------------------------------- world --
 
+## The ground under the whole map: one big tiled noise texture. Area
+## colours, water, cliffs and everything standing on the ground come from
+## WorldChunks, near you.
 func _make_ground() -> void:
 	var b := MapLayout.bounds()
-	# Outside the map: dark forest floor
-	var floor_poly := Polygon2D.new()
-	var g := b.grow(1400.0)
-	floor_poly.polygon = PackedVector2Array([g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)])
-	floor_poly.color = Color(0.07, 0.09, 0.06)
-	floor_poly.z_index = -11
-	add_child(floor_poly)
-
-	# The walkable land: a tiled noise texture cut to the map's outline
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.012
 	noise.seed = rng.randi()
@@ -572,181 +598,11 @@ func _make_ground() -> void:
 	tex.noise = noise
 	tex.color_ramp = grad
 	var ground := Polygon2D.new()
-	ground.polygon = MapLayout.outline()
+	ground.polygon = PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)])
 	ground.texture = tex
 	ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	ground.z_index = -10
 	add_child(ground)
-
-	# Grass, twigs and pebbles, only on chunks that touch the land
-	var n_x := int(ceil(b.size.x / GroundChunk.SIZE))
-	var n_y := int(ceil(b.size.y / GroundChunk.SIZE))
-	for x in n_x:
-		for y in n_y:
-			var pos := b.position + Vector2(x, y) * GroundChunk.SIZE
-			var on_land := false
-			for k in [Vector2(0.5, 0.5), Vector2(0.1, 0.1), Vector2(0.9, 0.1), Vector2(0.1, 0.9), Vector2(0.9, 0.9)]:
-				if Geometry2D.is_point_in_polygon(pos + k * GroundChunk.SIZE, MapLayout.outline()):
-					on_land = true
-					break
-			if not on_land:
-				continue
-			var c := GroundChunk.new()
-			c.chunk_seed = rng.randi()
-			c.position = pos
-			c.z_index = -9
-			add_child(c)
-
-
-func _make_fires() -> void:
-	var placed := [Vector2.ZERO]
-	_add_fire(Vector2.ZERO, true, GameData.WORLD_FIRE_FUEL_MAX)  # the fire you start beside
-	var tries := 0
-	while placed.size() < GameData.WORLD_FIRE_COUNT and tries < 3000:
-		tries += 1
-		var p := MapLayout.random_point(rng)
-		if not MapLayout.is_open(p, 150.0):
-			continue
-		var ok := true
-		for q in placed:
-			if p.distance_to(q) < 750.0:
-				ok = false
-				break
-		if ok:
-			placed.append(p)
-			_add_fire(p, true, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
-
-
-## Item chests at random spots, at least CHEST_MIN_SPACING from each other
-## and from where you start, and never inside a campfire's light.
-func _place_items() -> void:
-	var gap := GameData.CHEST_MIN_SPACING
-	var best_layout := []
-	for attempt in 40:
-		var taken := [player.position]  # the start counts, so chests aren't next to it
-		for tries in 3000:
-			if taken.size() > GameData.WORLD_ITEM_COUNT:
-				break
-			var p := MapLayout.random_point(rng)
-			var ok := MapLayout.is_open(p, 60.0)
-			for t in taken:
-				if not ok:
-					break
-				if p.distance_to(t) < gap:
-					ok = false
-					break
-			if ok:
-				for f in fires:
-					if p.distance_to(f.position) < f.base_radius * 1.2:
-						ok = false
-						break
-			if ok:
-				taken.append(p)
-		if taken.size() > best_layout.size():
-			best_layout = taken
-		if best_layout.size() > GameData.WORLD_ITEM_COUNT:
-			break
-	for i in range(1, best_layout.size()):
-		_drop("item", 1, best_layout[i])
-
-
-func _make_scenery() -> void:
-	# A few dead trees and stones out on the open ground (you can walk past these)
-	var placed := 0
-	for i in 600:
-		if placed >= 140:
-			break
-		var p := MapLayout.random_point(rng)
-		if not MapLayout.is_open(p, 50.0) or _near_fire(p, 170.0):
-			continue
-		placed += 1
-		_tree(p, 1 if rng.randf() < 0.7 else 2, rng.randf_range(0.6, 0.95))
-	_make_forest_edge()
-	_make_obstacles()
-
-
-func _near_fire(p: Vector2, r: float) -> bool:
-	for f in fires:
-		if p.distance_to(f.position) < r:
-			return true
-	return false
-
-
-func _tree(p: Vector2, kind: int, size: float) -> void:
-	var t := DarkTree.new()
-	t.kind = kind
-	t.tree_seed = rng.randi() % 100000
-	t.size = size
-	t.position = p
-	world.add_child(t)
-
-
-## Thick forest all round the edge of the map: rows of big trees just
-## outside the outline, then scattered trees further out.
-func _make_forest_edge() -> void:
-	var outline := MapLayout.outline()
-	var n := outline.size()
-	for i in n:
-		var a := outline[i]
-		var b := outline[(i + 1) % n]
-		var along := (b - a).normalized()
-		var normal := along.orthogonal()
-		if Geometry2D.is_point_in_polygon((a + b) * 0.5 + normal * 5.0, outline):
-			normal = -normal  # point outwards
-		var length := a.distance_to(b)
-		for row in 4:
-			var k := rng.randf_range(0.0, 30.0)
-			while k < length + 40.0:
-				var p := a + along * k + normal * (22.0 + row * 62.0 + rng.randf_range(-12, 12))
-				if not Geometry2D.is_point_in_polygon(p, outline) and _edge_gap(p, outline) > 16.0:
-					_tree(p, 0 if rng.randf() < 0.9 else 1, rng.randf_range(1.15, 1.6))
-				k += rng.randf_range(55.0, 75.0)
-	var g := MapLayout.bounds().grow(900.0)
-	for i in 500:
-		var p := Vector2(rng.randf_range(g.position.x, g.end.x), rng.randf_range(g.position.y, g.end.y))
-		if Geometry2D.is_point_in_polygon(p, outline) or _edge_gap(p, outline) < 260.0:
-			continue
-		_tree(p, 0, rng.randf_range(1.1, 1.6))
-
-
-func _edge_gap(p: Vector2, outline: PackedVector2Array) -> float:
-	var best := INF
-	for i in outline.size():
-		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, outline[i], outline[(i + 1) % outline.size()])))
-	return best
-
-
-## The blocked areas inside the map: groves of trees, piles of boulders and
-## the fountain. Their shapes come from MapLayout.
-func _make_obstacles() -> void:
-	for o in MapLayout.obstacles():
-		if o["kind"] == "fountain":
-			var f := Fountain.new()
-			f.main = self
-			f.radius = o["radius"]
-			f.position = o["center"]
-			f.z_index = -6
-			add_child(f)
-			continue
-		var r: Rect2 = o["rect"]
-		var patch := Polygon2D.new()
-		var pr := r.grow(10.0)
-		patch.polygon = PackedVector2Array([pr.position, Vector2(pr.end.x, pr.position.y), pr.end, Vector2(pr.position.x, pr.end.y)])
-		patch.color = Color(0.12, 0.13, 0.09) if o["kind"] == "grove" else Color(0.2, 0.19, 0.16)
-		patch.z_index = -8
-		add_child(patch)
-		var step := 50.0 if o["kind"] == "grove" else 44.0
-		var y := r.position.y + 14.0
-		while y <= r.end.y + 4.0:
-			var x := r.position.x + 12.0 + rng.randf_range(0.0, 10.0)
-			while x <= r.end.x - 6.0:
-				var p := Vector2(x + rng.randf_range(-8, 8), y + rng.randf_range(-8, 8))
-				if o["kind"] == "grove":
-					_tree(p, 0 if rng.randf() < 0.85 else 1, rng.randf_range(1.0, 1.45))
-				else:
-					_tree(p, 2 if rng.randf() < 0.85 else 1, rng.randf_range(1.0, 1.7))
-				x += step
-			y += step * 0.8
 
 
 # ----------------------------------------------------------------- input --

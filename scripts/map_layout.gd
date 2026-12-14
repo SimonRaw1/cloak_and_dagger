@@ -1,153 +1,328 @@
 class_name MapLayout
 extends RefCounted
-## The shape of the world, traced from the design drawing (docs/map_layout.png).
+## The world: a huge island made at random for each run, with a rocky cliff
+## and water all round. It is a grid of square tiles (TILE px); each tile is
+## open ground or something you can't walk through, and belongs to an area
+## (GameData.AREAS). Areas are separated by forest walls with gaps, and
+## every open tile can be reached from the start, in the middle of the map.
 ##
-## Everything here is in the drawing's pixel coordinates; MapLayout turns it
-## into world coordinates: (pixel - ORIGIN) * SCALE. ORIGIN is the star on the
-## drawing, where the run starts. To change the map, edit the points below.
-##
-## OUTLINE: the edge of the walkable land (thick forest outside it).
-## OBSTACLES: areas nobody can walk through. "grove" = dense trees,
-## "rocks" = boulder piles, "fountain" = a round stone fountain.
+## Only the numbers live here. WorldChunks builds what you see, near you.
 
-## World pixels per drawing pixel. 7.02 = 30% bigger than the original 5.4.
-const SCALE := 7.02
-const ORIGIN := Vector2(530, 490)
+const TILE := 256.0
+const CHUNK_TILES := 8
+const CHUNK := TILE * CHUNK_TILES
 
-const OUTLINE := [
-	Vector2(112, 55), Vector2(385, 55), Vector2(387, 88), Vector2(762, 88), Vector2(762, 57),
-	Vector2(1013, 57), Vector2(1013, 418), Vector2(757, 418), Vector2(757, 566), Vector2(1015, 566),
-	Vector2(1013, 950), Vector2(62, 950), Vector2(55, 655), Vector2(115, 657),
-]
+enum { OPEN, FOREST, ROCKS, RUIN, DEAD, CLIFF, WATER }
+const OBSTACLE_KIND := {"forest": FOREST, "rocks": ROCKS, "ruin": RUIN, "dead": DEAD}
 
-const OBSTACLES := [
-	{"kind": "grove", "rect": Rect2(175, 97, 39, 80)},
-	{"kind": "rocks", "rect": Rect2(806, 136, 62, 35)},
-	{"kind": "fountain", "center": Vector2(452, 278), "radius": 71.0},
-	{"kind": "grove", "rect": Rect2(229, 433, 68, 354)},   # the L: upright part
-	{"kind": "grove", "rect": Rect2(297, 667, 80, 120)},   # the L: foot
-	{"kind": "rocks", "rect": Rect2(660, 668, 133, 79)},
-	{"kind": "grove", "rect": Rect2(113, 781, 41, 73)},
-]
-
-static var _outline := PackedVector2Array()
-static var _obstacles: Array = []
-static var _bounds := Rect2()
+static var n := 0                   # tiles across (and down)
+static var origin := Vector2.ZERO   # world position of tile (0, 0)'s corner
+static var terrain := PackedByteArray()
+static var area := PackedByteArray()
+static var land_half := 0.0         # px from the middle to the edge of the land
+static var world_seed := 0
 
 
-static func _w(p: Vector2) -> Vector2:
-	return (p - ORIGIN) * SCALE
+## Makes a new world. walk_minutes sets its size (see GameData.WORLD_WALK_MINUTES).
+static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_MINUTES) -> void:
+	world_seed = seed_value
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	land_half = walk_minutes * 60.0 * 170.0 * 0.5
+	var half := land_half * 1.06 + TILE * 6.0  # room for the water beyond the cliffs
+	n = int(ceil(half * 2.0 / TILE))
+	origin = Vector2(-n * TILE * 0.5, -n * TILE * 0.5)
+	var total := n * n
+	terrain.resize(total)
+	terrain.fill(OPEN)
+	area.resize(total)
+	area.fill(0)
+
+	# Area centres on a jittered grid, each given a random area type
+	var rt := maxf(4.0, GameData.WORLD_AREA_SIZE / TILE)
+	var m := int(ceil(n / rt))
+	var seeds := PackedVector2Array()
+	seeds.resize(m * m)
+	var types := PackedByteArray()
+	types.resize(m * m)
+	var total_w := 0.0
+	for a in GameData.AREAS:
+		total_w += float(a["weight"])
+	for gy in m:
+		for gx in m:
+			seeds[gy * m + gx] = Vector2((gx + rng.randf_range(0.15, 0.85)) * rt, (gy + rng.randf_range(0.15, 0.85)) * rt)
+			var x := rng.randf() * total_w
+			var t := 0
+			for i in GameData.AREAS.size():
+				x -= float(GameData.AREAS[i]["weight"])
+				if x <= 0.0:
+					t = i
+					break
+			types[gy * m + gx] = t
+	# You always start in a clearing
+	var mid := n * 0.5
+	var cg := int(mid / rt)
+	seeds[cg * m + cg] = Vector2(mid, mid)
+	types[cg * m + cg] = 0
+
+	var warp := _noise(rng, 1.0 / (rt * 0.9))
+	var gaps := _noise(rng, 0.2)
+	var clumps := _noise(rng, 0.45)
+	var coast := _noise(rng, 6.0 / n)
+	var amp := rt * 0.35
+
+	# Each tile: water past the coast, a forest wall where two areas meet,
+	# otherwise its area's ground
+	var wall := PackedByteArray()
+	wall.resize(total)
+	var gap_vals := PackedFloat32Array()
+	for ty in n:
+		for tx in n:
+			var i := ty * n + tx
+			var fx := tx + 0.5
+			var fy := ty + 0.5
+			var ux := absf(fx - mid) * TILE / land_half
+			var uy := absf(fy - mid) * TILE / land_half
+			var sq := pow(ux * ux * ux * ux + uy * uy * uy * uy, 0.25)  # a square with rounded corners
+			if sq > 1.0 + coast.get_noise_2d(fx, fy) * 0.04:
+				terrain[i] = WATER
+				continue
+			var wx := fx + warp.get_noise_2d(fx, fy) * amp
+			var wy := fy + warp.get_noise_2d(fx + 913.0, fy - 377.0) * amp
+			var gx := int(wx / rt)
+			var gy := int(wy / rt)
+			var d1 := INF
+			var d2 := INF
+			var best := 0
+			for oy in range(-1, 2):
+				var cy := gy + oy
+				if cy < 0 or cy >= m:
+					continue
+				for ox in range(-1, 2):
+					var cx := gx + ox
+					if cx < 0 or cx >= m:
+						continue
+					var k := cy * m + cx
+					var d := seeds[k].distance_squared_to(Vector2(wx, wy))
+					if d < d1:
+						d2 = d1
+						d1 = d
+						best = k
+					elif d < d2:
+						d2 = d
+			area[i] = types[best]
+			if sqrt(d2) - sqrt(d1) < 1.6:
+				wall[i] = 1
+				gap_vals.append(gaps.get_noise_2d(fx, fy))
+
+	# Forest walls, leaving WORLD_WALL_GAP of each one open
+	gap_vals.sort()
+	var gap_cut := 0.0
+	if gap_vals.size() > 0:
+		gap_cut = gap_vals[clampi(int((1.0 - GameData.WORLD_WALL_GAP) * gap_vals.size()), 0, gap_vals.size() - 1)]
+	# Obstacles inside areas: each area type blocks its own share of ground
+	var sample := PackedFloat32Array()
+	for k in 4000:
+		sample.append(clumps.get_noise_2d(rng.randf() * n, rng.randf() * n))
+	sample.sort()
+	var cuts := []
+	for a in GameData.AREAS:
+		cuts.append(sample[clampi(int((1.0 - float(a["blocked"]) / 100.0) * sample.size()), 0, sample.size() - 1)])
+	for ty in n:
+		for tx in n:
+			var i := ty * n + tx
+			if terrain[i] == WATER:
+				continue
+			if wall[i] == 1:
+				if gaps.get_noise_2d(tx + 0.5, ty + 0.5) < gap_cut:
+					terrain[i] = FOREST
+				continue
+			var a: Dictionary = GameData.AREAS[area[i]]
+			if clumps.get_noise_2d(tx + 0.5, ty + 0.5) > float(cuts[area[i]]):
+				terrain[i] = OBSTACLE_KIND[a["obstacle"]]
+
+	# Open ground round the start
+	var c := int(mid)
+	for ty in range(c - 7, c + 8):
+		for tx in range(c - 7, c + 8):
+			if Vector2(tx - c, ty - c).length() <= 7.0 and terrain[ty * n + tx] != WATER:
+				terrain[ty * n + tx] = OPEN
+
+	# Cliffs: land next to the water
+	for ty in n:
+		for tx in n:
+			var i := ty * n + tx
+			if terrain[i] == WATER:
+				continue
+			var by_water := false
+			for oy in range(-1, 2):
+				for ox in range(-1, 2):
+					if _raw(tx + ox, ty + oy) == WATER:
+						by_water = true
+			if by_water:
+				terrain[i] = CLIFF
+
+	_connect(c * n + c)
 
 
-static func _build() -> void:
-	if not _outline.is_empty():
-		return
-	for p in OUTLINE:
-		_outline.append(_w(p))
-	_bounds = Rect2(_outline[0], Vector2.ZERO)
-	for p in _outline:
-		_bounds = _bounds.expand(p)
-	for o in OBSTACLES:
-		var d: Dictionary = o.duplicate()
-		if o.has("rect"):
-			var r: Rect2 = o["rect"]
-			d["rect"] = Rect2(_w(r.position), r.size * SCALE)
-		else:
-			d["center"] = _w(o["center"])
-			d["radius"] = o["radius"] * SCALE
-		_obstacles.append(d)
+static func _noise(rng: RandomNumberGenerator, freq: float) -> FastNoiseLite:
+	var nz := FastNoiseLite.new()
+	nz.seed = rng.randi()
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	nz.fractal_type = FastNoiseLite.FRACTAL_NONE
+	nz.frequency = freq
+	return nz
 
 
-## The walkable land's edge, in world coordinates.
-static func outline() -> PackedVector2Array:
-	_build()
-	return _outline
+static func _raw(tx: int, ty: int) -> int:
+	if tx < 0 or ty < 0 or tx >= n or ty >= n:
+		return WATER
+	return terrain[ty * n + tx]
 
 
-static func obstacles() -> Array:
-	_build()
-	return _obstacles
+## Makes sure every open tile can be walked to from the start: any open
+## pocket that can't be reached gets a path cut through to the rest.
+static func _connect(start: int) -> void:
+	var total := n * n
+	var reach := PackedByteArray()
+	reach.resize(total)
+	_flood(start, reach)
+	# From everything reachable, spread through anything that isn't water or
+	# cliff, remembering the way back
+	var parent := PackedInt32Array()
+	parent.resize(total)
+	parent.fill(-1)
+	var queue := PackedInt32Array()
+	for i in total:
+		if reach[i] == 1:
+			parent[i] = i
+			queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var x := i % n
+		for j in [i - 1 if x > 0 else -1, i + 1 if x < n - 1 else -1, i - n, i + n]:
+			if j < 0 or j >= total or parent[j] != -1:
+				continue
+			var t := terrain[j]
+			if t == WATER or t == CLIFF:
+				continue
+			parent[j] = i
+			queue.append(j)
+	for i in total:
+		if terrain[i] != OPEN or reach[i] == 1 or parent[i] == -1:
+			continue
+		var j := i
+		while reach[j] == 0 and parent[j] != j:
+			terrain[j] = OPEN
+			j = parent[j]
+		_flood(i, reach)
 
 
-## A box around the whole walkable land.
+static func _flood(start: int, reach: PackedByteArray) -> void:
+	var total := n * n
+	var queue := PackedInt32Array([start])
+	reach[start] = 1
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var x := i % n
+		for j in [i - 1 if x > 0 else -1, i + 1 if x < n - 1 else -1, i - n, i + n]:
+			if j < 0 or j >= total or reach[j] == 1 or terrain[j] != OPEN:
+				continue
+			reach[j] = 1
+			queue.append(j)
+
+
+# ------------------------------------------------------------- lookups --
+
+static func tile_of(p: Vector2) -> Vector2i:
+	return Vector2i(floori((p.x - origin.x) / TILE), floori((p.y - origin.y) / TILE))
+
+
+static func tile_rect(tx: int, ty: int) -> Rect2:
+	return Rect2(origin + Vector2(tx, ty) * TILE, Vector2(TILE, TILE))
+
+
+static func terrain_at_tile(tx: int, ty: int) -> int:
+	return _raw(tx, ty)
+
+
+static func blocked_tile(tx: int, ty: int) -> bool:
+	return _raw(tx, ty) != OPEN
+
+
+## The area type (index into GameData.AREAS) at a point.
+static func area_at(p: Vector2) -> int:
+	var t := tile_of(p)
+	if t.x < 0 or t.y < 0 or t.x >= n or t.y >= n:
+		return 0
+	return area[t.y * n + t.x]
+
+
+## A box around the whole world, water included.
 static func bounds() -> Rect2:
-	_build()
-	return _bounds
+	return Rect2(origin, Vector2(n, n) * TILE)
 
 
 static func random_point(rng: RandomNumberGenerator) -> Vector2:
-	var b := bounds()
-	return Vector2(rng.randf_range(b.position.x, b.end.x), rng.randf_range(b.position.y, b.end.y))
+	return Vector2(rng.randf_range(-land_half, land_half), rng.randf_range(-land_half, land_half))
 
 
 ## True if a circle of `margin` at p is fully on open, walkable ground.
 static func is_open(p: Vector2, margin := 0.0) -> bool:
-	_build()
-	if not Geometry2D.is_point_in_polygon(p, _outline):
-		return false
-	if margin > 0.0 and _edge_dist(p) < margin:
-		return false
-	for o in _obstacles:
-		if o.has("rect"):
-			if (o["rect"] as Rect2).grow(margin).has_point(p):
+	var x0 := floori((p.x - margin - origin.x) / TILE)
+	var x1 := floori((p.x + margin - origin.x) / TILE)
+	var y0 := floori((p.y - margin - origin.y) / TILE)
+	var y1 := floori((p.y + margin - origin.y) / TILE)
+	for ty in range(y0, y1 + 1):
+		for tx in range(x0, x1 + 1):
+			if not blocked_tile(tx, ty):
+				continue
+			var r := tile_rect(tx, ty)
+			if r.has_point(p):
 				return false
-		elif p.distance_to(o["center"]) < o["radius"] + margin:
-			return false
+			var cl := p.clamp(r.position, r.end)
+			if p.distance_squared_to(cl) < margin * margin:
+				return false
 	return true
 
 
-static func _closest_on_edge(p: Vector2) -> Vector2:
-	var best := _outline[0]
-	var best_d := INF
-	var n := _outline.size()
-	for i in n:
-		var c := Geometry2D.get_closest_point_to_segment(p, _outline[i], _outline[(i + 1) % n])
-		var d := p.distance_squared_to(c)
-		if d < best_d:
-			best_d = d
-			best = c
-	return best
-
-
-static func _edge_dist(p: Vector2) -> float:
-	return p.distance_to(_closest_on_edge(p))
-
-
 ## Moves a circle of radius r at p to the nearest spot where it doesn't
-## overlap an obstacle or the forest edge. Sliding along walls comes from this.
+## overlap anything blocked. Sliding along walls comes from this.
 static func resolve(p: Vector2, r: float) -> Vector2:
-	_build()
 	for pass_i in 2:
-		for o in _obstacles:
-			if o.has("rect"):
-				var rect: Rect2 = o["rect"]
+		var x0 := floori((p.x - r - origin.x) / TILE)
+		var x1 := floori((p.x + r - origin.x) / TILE)
+		var y0 := floori((p.y - r - origin.y) / TILE)
+		var y1 := floori((p.y + r - origin.y) / TILE)
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if not blocked_tile(tx, ty):
+					continue
+				var rect := tile_rect(tx, ty)
 				var c := p.clamp(rect.position, rect.end)
 				if c == p:
-					# Inside the box: push out through the nearest side
-					var dl := p.x - rect.position.x
-					var dr := rect.end.x - p.x
-					var dt := p.y - rect.position.y
-					var db := rect.end.y - p.y
-					var m := minf(minf(dl, dr), minf(dt, db))
-					if m == dl: p.x = rect.position.x - r
-					elif m == dr: p.x = rect.end.x + r
-					elif m == dt: p.y = rect.position.y - r
-					else: p.y = rect.end.y + r
+					# Inside the tile: push out through the nearest side that leads somewhere open
+					var best_d := INF
+					var best_p := p
+					if not blocked_tile(tx - 1, ty) and p.x - rect.position.x < best_d:
+						best_d = p.x - rect.position.x
+						best_p = Vector2(rect.position.x - r, p.y)
+					if not blocked_tile(tx + 1, ty) and rect.end.x - p.x < best_d:
+						best_d = rect.end.x - p.x
+						best_p = Vector2(rect.end.x + r, p.y)
+					if not blocked_tile(tx, ty - 1) and p.y - rect.position.y < best_d:
+						best_d = p.y - rect.position.y
+						best_p = Vector2(p.x, rect.position.y - r)
+					if not blocked_tile(tx, ty + 1) and rect.end.y - p.y < best_d:
+						best_d = rect.end.y - p.y
+						best_p = Vector2(p.x, rect.end.y + r)
+					p = best_p
 				elif p.distance_squared_to(c) < r * r:
 					p = c + (p - c).normalized() * r
-			else:
-				var ctr: Vector2 = o["center"]
-				var rad: float = o["radius"] + r
-				var d := p.distance_to(ctr)
-				if d < rad:
-					p = ctr + ((p - ctr) / d if d > 0.01 else Vector2.RIGHT) * rad
-		var e := _closest_on_edge(p)
-		var inside := Geometry2D.is_point_in_polygon(p, _outline)
-		if not inside:
-			var into := e - p
-			p = e + into.normalized() * r if into.length() > 0.01 else e
-		elif p.distance_to(e) < r:
-			p = e + (p - e).normalized() * r
 	return p
 
 
@@ -155,22 +330,8 @@ static func resolve(p: Vector2, r: float) -> Vector2:
 ## to b without touching anything blocked (used to decide whether a monster
 ## can charge straight at you or has to path round).
 static func segment_clear(a: Vector2, b: Vector2, margin := 0.0) -> bool:
-	_build()
-	var n := _outline.size()
-	for i in n:
-		if Geometry2D.segment_intersects_segment(a, b, _outline[i], _outline[(i + 1) % n]) != null:
+	var steps := maxi(1, int(ceil(a.distance_to(b) / 48.0)))
+	for k in steps + 1:
+		if not is_open(a.lerp(b, float(k) / steps), margin):
 			return false
-	for o in _obstacles:
-		if o.has("rect"):
-			var r: Rect2 = (o["rect"] as Rect2).grow(margin)
-			if r.has_point(a) or r.has_point(b):
-				return false
-			var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-			for k in 4:
-				if Geometry2D.segment_intersects_segment(a, b, c[k], c[(k + 1) % 4]) != null:
-					return false
-		else:
-			var ctr: Vector2 = o["center"]
-			if ctr.distance_to(Geometry2D.get_closest_point_to_segment(ctr, a, b)) < o["radius"] + margin:
-				return false
 	return true

@@ -116,8 +116,36 @@ const LIGHT_REACH := 0.85
 const DARK_DPS := 5.0               # health lost per second in darkness...
 const DARK_DPS_GROWTH := 0.5        # ...plus this much more for every second you stay there
 
+# World (Areas tab in the design sheet)
+## Minutes to walk from one edge of the land to the other at the Rogue's base
+## speed (170 px a second), both across and top to bottom. You start in the middle.
+const WORLD_WALK_MINUTES := 15.0
+const WORLD_AREA_SIZE := 5000.0     # px across, roughly; areas vary around this
+const WORLD_WALL_GAP := 0.35        # how much of each forest wall between two areas is open
+## Campfire and chest densities are per square this many px across (about 30 screens).
+const DENSITY_SQUARE := 5000.0
+## Area types. weight: how common. fires / chests: per density square.
+## luck: chest rarity luck (1 = normal; each rarity step up gets luck^step
+## times its normal weight). blocked: % of the area that is obstacles.
+## obstacle: what those obstacles are ("forest", "dead", "rocks", "ruin").
+## tint: ground colour, mixed over the normal ground.
+const AREAS := [
+	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": 6.0, "luck": 1.0, "blocked": 3.0,
+		"obstacle": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
+	{"name": "Grassland", "weight": 25.0, "fires": 4.0, "chests": 8.0, "luck": 1.0, "blocked": 5.0,
+		"obstacle": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
+	{"name": "Deadwood", "weight": 25.0, "fires": 3.0, "chests": 9.0, "luck": 1.15, "blocked": 22.0,
+		"obstacle": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
+	{"name": "Rocky flats", "weight": 20.0, "fires": 2.5, "chests": 8.0, "luck": 1.25, "blocked": 18.0,
+		"obstacle": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
+	{"name": "Old camps", "weight": 12.0, "fires": 5.0, "chests": 12.0, "luck": 1.1, "blocked": 8.0,
+		"obstacle": "forest", "tint": Color(0.34, 0.24, 0.14, 0.55)},
+	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": 6.0, "luck": 1.6, "blocked": 25.0,
+		"obstacle": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
+]
+
 # Fires
-const WORLD_FIRE_COUNT := 7         # campfires on the map at the start, counting the one you start by
+const WORLD_FIRE_SPACING := 750.0   # campfires are at least this far apart
 const WORLD_FIRE_FUEL_MIN := 300.0  # seconds
 const WORLD_FIRE_FUEL_MAX := 600.0
 const PLACED_FIRE_FUEL := 75.0      # seconds, before item bonuses
@@ -125,10 +153,9 @@ const PLACED_FIRE_RADIUS := 220.0
 ## Seconds you stand still to build a fire from a kit (Flint and Steel shortens it).
 ## Moving cancels it and you keep the kit.
 const FIRE_PLACE_TIME := 1.5
-const WORLD_ITEM_COUNT := 16        # item chests lying in the dark at the start
-## Chests are placed at random, at least this far from each other (and from
-## where you start): 2 starting-torch diameters.
-const CHEST_MIN_SPACING := TORCH_BASE_RADIUS * 2.0 * 2.0
+## Chests are placed at random, at least this far from each other and from
+## where you start, and never inside a campfire's light.
+const CHEST_MIN_SPACING := 700.0
 ## Drop chances (health orbs, food, fire kits, item chests) are per monster:
 ## see Enemy.TYPES in enemy.gd.
 

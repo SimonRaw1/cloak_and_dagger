@@ -1,11 +1,16 @@
 class_name Minimap
 extends Control
-## A small map in the corner. It shows the land you can walk on, where you
-## are, fires you built yourself while they burn, and chests you have seen in
-## any light until you pick them up. Campfires and monsters are never shown,
-## so you still have to explore.
+## A small map in the corner showing the land around you (VIEW px across),
+## moving with you. It shows what blocks the way, the cliffs and water, fires
+## you built while they burn, and chests you have seen in any light until
+## you pick them up. Chests off the edge of the minimap get a gold arrow on
+## the edge pointing at them (the nearest MAX_ARROWS). Campfires and
+## monsters are never shown, so you still have to explore.
 
 const SIZE := 170.0
+const VIEW := 4000.0     # world px across the minimap
+const MAX_ARROWS := 5
+const GOLD := Color(1.0, 0.82, 0.3)
 
 var main: Node
 
@@ -22,45 +27,67 @@ func _draw() -> void:
 	var p: Player = main.player
 	if p == null:
 		return
-	var pad := 8.0
-	var area := SIZE - pad * 2.0
-	var b := MapLayout.bounds()
-	var sc := area / maxf(b.size.x, b.size.y)
-	var off := Vector2(pad, pad) + (Vector2(area, area) - b.size * sc) * 0.5
-	var to_map := func(v: Vector2) -> Vector2: return off + (v - b.position) * sc
-	# Frame, with the forest all round
+	var pad := 6.0
+	var inner := Rect2(Vector2(pad, pad), Vector2(SIZE - pad * 2.0, SIZE - pad * 2.0))
+	var sc := inner.size.x / VIEW
+	var mid := inner.get_center()
+	var to_map := func(v: Vector2) -> Vector2: return mid + (v - p.position) * sc
 	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.06, 0.09, 0.06, 0.85))
-	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.55, 0.45, 0.32), false, 2.0)
-	# The land you can walk on
-	var land := PackedVector2Array()
-	for v in MapLayout.outline():
-		land.append(to_map.call(v))
-	draw_colored_polygon(land, Color(0.24, 0.21, 0.15))
-	var edge := land.duplicate()
-	edge.append(land[0])
-	draw_polyline(edge, Color(0.12, 0.2, 0.12), 2.0)
-	# Places you can't walk through
-	for o in MapLayout.obstacles():
-		var col := Color(0.1, 0.17, 0.1) if o["kind"] == "grove" else Color(0.3, 0.3, 0.3)
-		if o.has("rect"):
-			var r: Rect2 = o["rect"]
-			draw_rect(Rect2(to_map.call(r.position), r.size * sc), col)
-		else:
-			draw_circle(to_map.call(o["center"]), o["radius"] * sc, Color(0.25, 0.3, 0.35))
+
+	# The ground: one square per map tile in view
+	var half := VIEW * 0.5
+	var t0 := MapLayout.tile_of(p.position - Vector2(half, half))
+	var t1 := MapLayout.tile_of(p.position + Vector2(half, half))
+	for ty in range(t0.y, t1.y + 1):
+		for tx in range(t0.x, t1.x + 1):
+			var tt := MapLayout.terrain_at_tile(tx, ty)
+			var col := Color(0.24, 0.21, 0.15)
+			match tt:
+				MapLayout.WATER: col = Color(0.08, 0.16, 0.24)
+				MapLayout.CLIFF: col = Color(0.32, 0.3, 0.27)
+				MapLayout.FOREST: col = Color(0.1, 0.17, 0.1)
+				MapLayout.DEAD: col = Color(0.17, 0.14, 0.1)
+				MapLayout.ROCKS: col = Color(0.3, 0.3, 0.3)
+				MapLayout.RUIN: col = Color(0.45, 0.43, 0.4)
+				_:
+					var tint: Color = GameData.AREAS[MapLayout.area[ty * MapLayout.n + tx]]["tint"]
+					col = col.lerp(Color(tint.r, tint.g, tint.b), tint.a)
+			var r: Rect2 = MapLayout.tile_rect(tx, ty)
+			var mr := Rect2(to_map.call(r.position), r.size * sc).intersection(inner)
+			if mr.has_area():
+				draw_rect(mr.grow(0.3), col)
+
 	# Fires you built, while they're lit
 	for f in main.fires:
-		if f.placed and f.is_lit():
+		if f.placed and f.is_lit() and absf(f.position.x - p.position.x) < half and absf(f.position.y - p.position.y) < half:
 			var fp: Vector2 = to_map.call(f.position)
 			draw_circle(fp, 3.5, Color(0, 0, 0, 0.6))
 			draw_circle(fp, 2.5, Color(1.0, 0.5, 0.15))
-	# Chests you've seen and not picked up yet
-	for pk in main.pickups:
-		if is_instance_valid(pk) and pk.kind == "item" and pk.seen:
-			var cp: Vector2 = to_map.call(pk.position)
+
+	# Chests you've seen: a gold square if in view, otherwise an arrow on the edge
+	var off := []
+	for rec in main.chunks.seen_chests:
+		var cpos: Vector2 = rec["pos"]
+		var d := cpos - p.position
+		if absf(d.x) < half and absf(d.y) < half:
+			var cp: Vector2 = to_map.call(cpos)
 			draw_rect(Rect2(cp - Vector2(3.5, 3.5), Vector2(7, 7)), Color(0, 0, 0, 0.6))
-			draw_rect(Rect2(cp - Vector2(2.5, 2.5), Vector2(5, 5)), Color(1.0, 0.82, 0.3))
-	# You: a dot with a small mark showing which way you face
-	var pos: Vector2 = to_map.call(p.position)
-	draw_circle(pos, 5.0, Color(0, 0, 0, 0.6))
-	draw_circle(pos, 3.5, Color(1.0, 0.85, 0.5))
-	draw_line(pos, pos + Vector2(7.0 * p.facing, 0), Color(1.0, 0.85, 0.5), 2.0)
+			draw_rect(Rect2(cp - Vector2(2.5, 2.5), Vector2(5, 5)), GOLD)
+		else:
+			off.append(d)
+	off.sort_custom(func(a, b): return a.length_squared() < b.length_squared())
+	for i in mini(MAX_ARROWS, off.size()):
+		var dir: Vector2 = off[i].normalized()
+		# Where that direction meets the edge of the minimap, a little inside it
+		var reach := (inner.size.x * 0.5 - 7.0) / maxf(absf(dir.x), absf(dir.y))
+		var tip := mid + dir * reach
+		var side := dir.orthogonal()
+		var tri := PackedVector2Array([tip + dir * 5.0, tip - dir * 4.0 + side * 4.5, tip - dir * 4.0 - side * 4.5])
+		draw_colored_polygon(PackedVector2Array([tri[0] + dir * 1.5, tri[1] - dir + side, tri[2] - dir - side]), Color(0, 0, 0, 0.7))
+		draw_colored_polygon(tri, GOLD)
+
+	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.55, 0.45, 0.32), false, 2.0)
+	# You, always in the middle, with a mark showing which way you face
+	draw_circle(mid, 5.0, Color(0, 0, 0, 0.6))
+	draw_circle(mid, 3.5, Color(1.0, 0.85, 0.5))
+	draw_line(mid, mid + Vector2(7.0 * p.facing, 0), Color(1.0, 0.85, 0.5), 2.0)

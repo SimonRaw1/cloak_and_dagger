@@ -1,20 +1,47 @@
 class_name DarkTree
 extends Node2D
-## Scenery: spiky evergreens, bare dead trees and boulders.
-## Drawn once; the origin is the base so they depth-sort with characters.
+## Scenery: spiky evergreens, bare dead trees, boulders and broken stone
+## walls. Drawn once; the origin is the base so they depth-sort with
+## characters. With `items`, one node draws a whole row of them (each
+## [offset, kind, seed, size]), which keeps big forests cheap.
 
-var kind := 0  # 0 = evergreen, 1 = dead tree, 2 = boulder
+var kind := 0  # 0 = evergreen, 1 = dead tree, 2 = boulder, 3 = broken stone wall
 var tree_seed := 0
 var size := 1.0
+var items: Array = []
 
 
 func _draw() -> void:
-	var s := tree_seed
+	if items.is_empty():
+		_one(kind, tree_seed)
+		return
+	for it in items:
+		draw_set_transform(it[0])
+		size = it[3]
+		_one(it[1], it[2])
+	draw_set_transform(Vector2.ZERO)
+
+
+func _one(k: int, s: int) -> void:
 	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 26 * size, 8 * size, 12, 0, 0.0), Color(0, 0, 0, 0.3))
-	match kind:
+	match k:
 		0: _evergreen(s)
 		1: _dead(s)
 		2: _boulder(s)
+		3: _ruin(s)
+
+
+func _ruin(s: int) -> void:
+	var z := size
+	var h := (30.0 + absf(Scribble.rnd(1, s)) * 34.0) * z
+	var w := 30.0 * z
+	Scribble.shape(self, PackedVector2Array([Vector2(-w, 0), Vector2(w, 0), Vector2(w, -h * 0.7), Vector2(w * 0.35, -h),
+		Vector2(-w * 0.25, -h * 0.78), Vector2(-w, -h * 0.9)]), Color(0.47, 0.45, 0.41), s, 2.2)
+	for i in 3:
+		var y := -h * (0.22 + 0.22 * i)
+		Scribble.stroke(self, Vector2(-w + 3, y), Vector2(w - 3, y), s + i, 1.2)
+	Scribble.stroke(self, Vector2(-w * 0.2, -h * 0.22), Vector2(-w * 0.2, -h * 0.44), s + 7, 1.0)
+	Scribble.stroke(self, Vector2(w * 0.4, -h * 0.44), Vector2(w * 0.4, -h * 0.62), s + 8, 1.0)
 
 
 func _evergreen(s: int) -> void:

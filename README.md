@@ -76,6 +76,7 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 - Some counts are **capped at +2 per card** (extra Daggers, Backstab Targets, Darts). Above that, a card stays at +2 and adds another upgrade instead.
 - **"First card" upgrades** (for example Smoke Bomb's damage in smoke) switch the effect on the first time you take them. After that, they upgrade by a percent like any other.
 - **Legendary-only upgrades** (Spreading poison, Cloaked attack, Spreading flame) only show up on Legendary cards, once each.
+- **What a percent means.** Most percent upgrades grow a stat relative to what it is now: +10% damage on 20 damage makes 22. That covers damage, radius, duration, speed, healing, fuel, cooldowns and drop rates ("+6% more food drops" means food drops 6% more often than before). Stats that are a percentage themselves add percentage points instead: crit chance, crit damage, dodge, double cast, armour, cooldown reduction, slows, "X% faster" bonuses and the Glass Lantern's full-size threshold. Those cards show the old and new value, e.g. "+5% dodge chance (10% → 15%)". Armour tops out at 80% and cooldown reduction at 60%.
 - How often each rarity appears is set by `RARITIES` in `game_data.gd`; the Uncommon/Rare multipliers are `PCT_MULT`. The rules are in `scripts/upgrades.gd`.
 - The slots in the corner show how many upgrade cards each spell or item has taken (+3 and so on).
 
@@ -119,7 +120,7 @@ The Fire Lighter's **Ember Nova** and **Firebomb** are still in the code, waitin
 | Ember Pouch | Any | Fires you place last 40% longer. |
 | Quiet Boots | Any | Move 12% faster. |
 | Hearty Stew | Any | +25 max health, and you heal while standing in light. |
-| Lodestone Charm | Any | Pick things up from 20% further away. Its cards add to every monster's food and chest drop chances. |
+| Lodestone Charm | Any | Pick things up from 20% further away. Its cards make food and chests drop more often. |
 | Flint and Steel | Any | Gives you a fire kit now. Fire kits drop 25% more often and take 20% less time to place. |
 | Glass Lantern | Any | Your light stays full size until your torch is down to 50% fuel. |
 | Light Armour | Any | +5 armour. Its Burn attackers card sets monsters that hit you on fire for 10 damage. |

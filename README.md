@@ -38,7 +38,7 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
   - Getting close to any fire **instantly restokes your torch to 100%**.
   - Its light keeps the darkness from hurting you, but it **doesn't stop monsters**. You can't hide at a fire; you still have to fight.
   - They burn for 5 to 10 minutes, then go out for good, so the map gets darker as time passes. Their flames shrink as their fuel runs down, so you can see which fires are about to die.
-- **Fire kits**: press E to build a small fire of your own. Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and each monster you kill has a **1% chance** to drop one.
+- **Fire kits**: press E to build a small fire of your own. You stand still for 1.5 seconds while a ring above your head fills up (moving cancels it and you keep the kit; `FIRE_PLACE_TIME` in `game_data.gd`). Like a campfire, it gives light and **restokes your torch to 100%** when you're close, but it burns out sooner. You start with none: the only way to get one is from monsters, and monsters drop them now and then (Bugs 0.5%, Wolves 0.7%, Brutes 1%, Night Horrors 4%).
 - **Monsters** are hard to see in the dark: you mostly spot their glowing eyes until they reach your light. The Night Horror boss first appears at 3:00, then every 3 minutes.
   - **Bugs** (crawlers) die to 1 Thrown Dagger and **wolves** (hounds) to 2 at the start. Every full minute, all monsters get 25% more health.
   - **Wolves** always run at a fixed 155, slower than every class, so you can just outrun them. Crowds of monsters can't push them any faster.
@@ -52,7 +52,7 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 - **Items** come from **chests**. Twelve are hidden in the darkness at the start, at random spots at least 1200 px apart (two starting-torch diameters) and away from where you start, and monsters can drop more (every Night Horror, 2% of Brutes, 0.5% of Wolves). Only a faint glint gives them away until your light reaches them. Walking onto a chest offers 3 cards: new items while you have a free item slot, or upgrade cards for items you have.
 - **The map** follows the design drawing in `docs/map_layout.png`. Thick forest surrounds it. Inside are areas nobody can cross, neither you nor monsters: groves of trees, piles of boulders and a big stone fountain. Monsters that can see you charge straight at you; when something is in the way, they follow the shortest path round it (a path map that updates as you move), so obstacles slow a chase but won't trap them. Thrown spells fly over them. The lone dead trees and stones out on open ground are just scenery: you can walk past them.
 - **Minimap** (bottom right): shows the shape of the land, the areas you can't cross, and where you are. It doesn't show fires, chests or monsters, so you still have to explore.
-- **Class stats**: each class has its own movement speed, HP, health regen (while in light), armour (% less damage from monster hits), crit chance (% of spell hits that crit) and crit damage (% of normal damage a crit deals). The Rogue has 170 speed, 100 HP, no regen, 5% armour, 10% crit chance and 160% crit damage. The two classes still to come are placeholders at 165 speed, 100 HP, no regen and no armour; the Fire Lighter has 0% crit chance and the Survivalist 5%, both with 150% crit damage. Whetstone adds crit chance on top, and its Crit damage cards raise the class's crit damage. Wolves run at a fixed 155, so keep every class faster than that.
+- **Class stats**: each class has its own movement speed, HP, health regen (while in light), armour (% less damage from monster hits), crit chance (% of spell hits that crit) and crit damage (% of normal damage a crit deals). The Rogue has 170 speed, 100 HP, no regen, 5% armour, 10% crit chance and 160% crit damage. The two classes still to come are placeholders at 165 speed, 100 HP and no regen; the Fire Lighter has no armour and 0% crit chance, the Survivalist 20% armour and 5% crit chance, both with 150% crit damage. Light Armour adds armour on top. Whetstone adds crit chance on top, and its Crit damage cards raise the class's crit damage. Wolves run at a fixed 155, so keep every class faster than that.
 - **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
 - **Levelling** is half as fast as it used to be: each level needs twice the XP (10 for level 2, 24 for level 3, and so on). The multiplier is `XP_LEVEL_MULT` in `game_data.gd`.
 
@@ -116,13 +116,15 @@ The Fire Lighter's **Ember Nova** and **Firebomb** are still in the code, waitin
 |---|---|---|
 | Whale Oil Flask | Any | Your torch burns 20% slower. |
 | Polished Reflector | Any | Your torch light reaches 20% further (so direct attacks reach further too). |
-| Brimstone Wick | Any | Monsters close to your torch burn. |
 | Ember Pouch | Any | Fires you place last 40% longer. |
 | Quiet Boots | Any | Move 12% faster. |
 | Hearty Stew | Any | +25 max health, and you heal while standing in light. |
-| Lodestone Charm | Any | Pick things up from 40% further away. |
-| Flint and Steel | Any | Gives you a fire kit now, and fire kits drop more often. |
+| Lodestone Charm | Any | Pick things up from 20% further away. Its cards add to every monster's food and chest drop chances. |
+| Flint and Steel | Any | Gives you a fire kit now. Fire kits drop 25% more often and take 20% less time to place. |
 | Glass Lantern | Any | Your light stays full size until your torch is down to 50% fuel. |
+| Light Armour | Any | +5 armour. Its Burn attackers card sets monsters that hit you on fire for 10 damage. |
+| Time Stone | Any | All your cooldowns are 10% shorter. Its Double cast card gives attack spells (Thrown Daggers, Backstab, Poison Darts, Fan of Knives) a 10% chance to cast twice. |
+| Amplifier Glass | Any | Area spells (Fan of Knives, Smoke Bomb, Toxic Cloud, Dagger Rain) reach 10% further. Its cards also widen your torch light. |
 | Whetstone | Rogue | Blade and dagger spells deal 10% more damage. |
 
 Each item's 5 upgrades and their amounts are in `ITEMS` in `game_data.gd`, and in the Items tab of the design sheet.

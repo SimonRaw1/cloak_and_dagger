@@ -23,6 +23,7 @@ var spawn_timer := 1.5
 var mix_credit := {}  # keeps each window's monster mix exact (see _pick_kind)
 var spawn_backlog: Array = []  # monsters waiting for room under MAX_ENEMIES
 var event_next: Array = []     # next time for each GameData.SPAWN_EVENTS entry
+var placing_t := -1.0          # seconds spent building a fire so far (-1 = not building)
 var wave_of := {}              # monster kind -> which repeat of its timed spawn came last (0 = first)
 var event_count: Array = []    # how many times each event has happened
 var boil_seed := 0
@@ -89,8 +90,9 @@ func _process(delta: float) -> void:
 	_rebuild_grid()
 	nav.update(player.position, delta)
 	_spawn(delta)
-	if Input.is_action_just_pressed("place_fire"):
+	if Input.is_action_just_pressed("place_fire") and placing_t < 0.0:
 		try_place_fire()
+	_build_fire(delta)
 
 
 # ----------------------------------------------------------------- light --
@@ -108,6 +110,7 @@ func is_point_lit(p: Vector2) -> bool:
 	return false
 
 
+## Starts building a fire: stand still until the ring fills up.
 func try_place_fire() -> void:
 	if player.fire_kits <= 0:
 		hud.toast("No fire kits left. Monsters sometimes drop them.")
@@ -116,6 +119,25 @@ func try_place_fire() -> void:
 		if f.position.distance_to(player.position) < 140.0:
 			hud.toast("Too close to another fire.")
 			return
+	placing_t = 0.0
+
+
+func _build_fire(delta: float) -> void:
+	if placing_t < 0.0:
+		return
+	if player.velocity.length() > 10.0 or player.dead:
+		placing_t = -1.0
+		hud.toast("You stopped building the fire.")
+		return
+	placing_t += delta
+	if placing_t >= player.place_time:
+		placing_t = -1.0
+		_finish_fire()
+
+
+func _finish_fire() -> void:
+	if player.fire_kits <= 0:
+		return
 	player.fire_kits -= 1
 	var at := player.position + Vector2(player.facing * 30.0, 6.0)
 	if not MapLayout.is_open(at, 10.0):
@@ -296,11 +318,11 @@ func on_enemy_killed(e: Enemy) -> void:
 	var d: Dictionary = Enemy.TYPES[e.kind]
 	if rng.randf() < d["kit"] * player.kit_chance_mult:
 		_drop("kit", 1, e.position + Vector2(10, 0))
-	if rng.randf() < d["food"] * player.food_drop_mult:
+	if rng.randf() < d["food"] + player.food_drop_add:
 		_drop("meat", 1, e.position + Vector2(-10, 0))
 	if rng.randf() < d["orb"]:
 		_drop("orb", 1, e.position + Vector2(0, -12))
-	if rng.randf() < d["item"]:
+	if rng.randf() < d["item"] + player.chest_drop_add:
 		_drop("item", 1, e.position + Vector2(0, 16))
 
 

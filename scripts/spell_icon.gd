@@ -368,6 +368,29 @@ func _glyph(col: Color) -> void:
 			draw_rect(Rect2(-12, -16, 24, 36), Color(1.0, 0.8, 0.35))
 			draw_arc(Vector2(0, -26), 12, PI, TAU, 12, Color(0.4, 0.35, 0.3), 3.0)
 			_flame(Vector2(0, 6), 0.45)
+		"armor":
+			# A chest plate
+			var plate := PackedVector2Array([Vector2(-30, -26), Vector2(-12, -32), Vector2(0, -24), Vector2(12, -32), Vector2(30, -26),
+				Vector2(26, 6), Vector2(16, 34), Vector2(-16, 34), Vector2(-26, 6)])
+			draw_colored_polygon(plate, Color(0.55, 0.52, 0.5))
+			draw_polyline(plate + PackedVector2Array([plate[0]]), Color(0.3, 0.28, 0.27), 3.0)
+			draw_line(Vector2(0, -20), Vector2(0, 30), Color(0.38, 0.36, 0.35), 3.0)
+			draw_line(Vector2(-22, 2), Vector2(22, 2), Color(0.38, 0.36, 0.35), 3.0)
+		"timestone":
+			# A glowing gem with a clock hand
+			var gem2 := PackedVector2Array([Vector2(0, -34), Vector2(28, -8), Vector2(18, 30), Vector2(-18, 30), Vector2(-28, -8)])
+			draw_colored_polygon(gem2, Color(0.3, 0.6, 0.85))
+			draw_polyline(gem2 + PackedVector2Array([gem2[0]]), Color(0.75, 0.9, 1.0), 3.0)
+			draw_arc(Vector2(0, 2), 14, 0, TAU, 24, Color(0.9, 0.97, 1.0), 2.5)
+			draw_line(Vector2(0, 2), Vector2(0, -8), Color(0.9, 0.97, 1.0), 2.5)
+			draw_line(Vector2(0, 2), Vector2(8, 6), Color(0.9, 0.97, 1.0), 2.5)
+		"amp":
+			# A lens sending out widening rings
+			for i in 3:
+				draw_arc(Vector2(6, 0), 18.0 + i * 9.0, -0.7, 0.7, 12, Color(0.85, 0.7, 1.0, 0.9 - i * 0.25), 3.0)
+			draw_circle(Vector2(-14, 0), 16, Color(0.65, 0.5, 0.9, 0.7))
+			draw_arc(Vector2(-14, 0), 16, 0, TAU, 24, GOLD, 4.0)
+			draw_line(Vector2(-26, 12), Vector2(-38, 30), Color(0.4, 0.25, 0.12), 6.0)
 		"whetstone":
 			draw_rect(Rect2(-36, 12, 72, 22), Color(0.5, 0.5, 0.55))
 			_blade(Vector2(-14, 4), -PI / 6, 56, steel)

@@ -83,8 +83,49 @@ func targets_in_light() -> Array:
 	return list
 
 
+## A spell's cooldown after Time Stone.
+func _cd(s: Dictionary) -> float:
+	return float(s["cooldown"]) * player.cd_mult
+
+
+## An area spell's radius after Amplifier Glass.
+func _rad(s: Dictionary) -> float:
+	return float(s["radius"]) * player.area_mult
+
+
+## Time Stone's double cast: after a real cast, maybe cast it once more.
+const DOUBLE_CASTS := {"dagger": "_daggers", "backstab": "_backstab", "poison": "_poison", "fan": "_fan"}
+var double_queue := {}  # spell id -> seconds until its second cast
+var recasting := false
+
+
+func _after_cast(id: String) -> void:
+	if not recasting and player.double_cast > 0.0 and randf() < player.double_cast:
+		double_queue[id] = 0.15
+
+
+func _run_double_casts(delta: float) -> void:
+	for id in double_queue.keys():
+		double_queue[id] -= delta
+		if double_queue[id] > 0.0:
+			continue
+		double_queue.erase(id)
+		if not can_attack():
+			continue
+		# Cast again without touching the cooldown the first cast started
+		var t: float = timers.get(id, 0.0)
+		var full: float = cd_full.get(id, 0.0)
+		recasting = true
+		timers[id] = 0.0
+		call(DOUBLE_CASTS[id], 0.0)
+		timers[id] = t
+		cd_full[id] = full
+		recasting = false
+
+
 func _process(delta: float) -> void:
 	time += delta
+	_run_double_casts(delta)
 	if player.ultimate != "":
 		_ultimate(delta)
 	# Shadow Frenzy: every other spell recharges faster
@@ -123,7 +164,7 @@ func _ultimate(delta: float) -> void:
 		timers["ult"] = 0.2
 		cd_full["ult"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
-	timers["ult"] = maxf(3.0, float(s["cooldown"]))
+	timers["ult"] = maxf(3.0, _cd(s))
 	cd_full["ult"] = timers["ult"]
 	main.hud.toast(def["name"] + "!")
 	match id:
@@ -145,7 +186,7 @@ func _ultimate(delta: float) -> void:
 			c.runner = self
 			c.mode = "cloud"
 			c.damage = s["damage"]
-			c.radius = s["radius"]
+			c.radius = _rad(s)
 			c.duration = s["duration"]
 			c.position = player.position
 			main.ground_fx.add_child(c)
@@ -180,7 +221,7 @@ func _ult_running(delta: float, s: Dictionary) -> void:
 		while rain_tick <= 0.0 and rain_left > 0:
 			rain_tick += 2.0 / maxf(1.0, float(s["count"]))
 			rain_left -= 1
-			var t: Enemy = main.random_enemy_near(player.position, float(s["radius"]))
+			var t: Enemy = main.random_enemy_near(player.position, _rad(s))
 			if t == null:
 				continue
 			var fx := UltFx.new()
@@ -240,8 +281,9 @@ func _daggers(delta: float) -> void:
 		timers["dagger"] = 0.1
 		cd_full["dagger"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
-	timers["dagger"] = maxf(0.15, float(s["cooldown"]))
+	timers["dagger"] = maxf(0.15, _cd(s))
 	cd_full["dagger"] = timers["dagger"]
+	_after_cast("dagger")
 	var reach := player.light_reach()
 	var n := int(s["count"])
 	var sound := {"id": "dagger_hit", "played": false}  # one hit sound per cast
@@ -285,8 +327,9 @@ func _backstab(delta: float) -> void:
 		timers["backstab"] = 0.1
 		cd_full["backstab"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
-	timers["backstab"] = maxf(0.3, float(s["cooldown"]))
+	timers["backstab"] = maxf(0.3, _cd(s))
 	cd_full["backstab"] = timers["backstab"]
+	_after_cast("backstab")
 	# Strongest first: bosses, then the highest max health
 	list.sort_custom(func(a, b):
 		var ab := 1 if a.kind == "horror" else 0
@@ -312,8 +355,9 @@ func _poison(delta: float) -> void:
 		timers["poison"] = 0.1
 		cd_full["poison"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
-	timers["poison"] = maxf(0.2, float(s["cooldown"]))
+	timers["poison"] = maxf(0.2, _cd(s))
 	cd_full["poison"] = timers["poison"]
+	_after_cast("poison")
 	# Unpoisoned monsters first, so darts spread the poison around
 	targets.sort_custom(func(a, b): return (a.poison_t <= 0.0) and not (b.poison_t <= 0.0))
 	var reach := player.light_reach()
@@ -329,14 +373,15 @@ func _fan(delta: float) -> void:
 	if not _ready_timer("fan", delta):
 		return
 	var s := v("fan")
-	timers["fan"] = maxf(0.4, float(s["cooldown"]))
+	timers["fan"] = maxf(0.4, _cd(s))
 	cd_full["fan"] = timers["fan"]
+	_after_cast("fan")
 	var n := int(s["count"])
 	main.sfx.play("fan_knives")
 	var off := randf() * TAU
 	for i in n:
 		_throw(Vector2.from_angle(off + TAU * i / n), {"damage": s["damage"], "style": "knife", "tag": "blade",
-			"speed": 480.0, "life": float(s["radius"]) / 480.0, "pierce": int(s["pierce"]) + player.extra_pierce})
+			"speed": 480.0, "life": _rad(s) / 480.0, "pierce": int(s["pierce"]) + player.extra_pierce})
 
 
 func _step(delta: float) -> void:
@@ -344,7 +389,7 @@ func _step(delta: float) -> void:
 	if timers["step"] > 0.0 or player.velocity.length() < 10.0:
 		return
 	var s := v("step")
-	timers["step"] = maxf(0.5, float(s["cooldown"]))
+	timers["step"] = maxf(0.5, _cd(s))
 	cd_full["step"] = timers["step"]
 	var from := player.position
 	var to := MapLayout.resolve(from + player.velocity.normalized() * float(s["distance"]), player.radius)
@@ -384,11 +429,11 @@ func on_player_hit() -> void:
 	if not has("smoke") or float(timers.get("smoke", 0.0)) > 0.0:
 		return
 	var s := v("smoke")
-	timers["smoke"] = float(s["cooldown"])
+	timers["smoke"] = _cd(s)
 	cd_full["smoke"] = timers["smoke"]
 	var c := SmokeCloud.new()
 	c.main = main
-	c.radius = s["radius"]
+	c.radius = _rad(s)
 	c.duration = s["duration"]
 	c.flee = s["flee"]
 	c.touch = s["touch"]
@@ -403,7 +448,7 @@ func _cloak(delta: float) -> void:
 		if cloak_left <= 0.0:
 			player.cloaked = false
 			main.sfx.play("cloak_end")  # reappear
-			timers["cloak"] = float(s["cooldown"])
+			timers["cloak"] = _cd(s)
 			cd_full["cloak"] = timers["cloak"]
 		return
 	if _ready_timer("cloak", delta):
@@ -419,9 +464,9 @@ func _nova(delta: float) -> void:
 	if not _ready_timer("nova", delta):
 		return
 	var s := v("nova")
-	timers["nova"] = float(s["cooldown"])
+	timers["nova"] = _cd(s)
 	cd_full["nova"] = timers["nova"]
-	var r := float(s["radius"])
+	var r := _rad(s)
 	for e in main.query_enemies(player.position, r):
 		hit(e, s["damage"], (e.position - player.position).normalized() * 160.0, "")
 	var fx := NovaFx.new()
@@ -439,7 +484,7 @@ func _bomb(delta: float) -> void:
 		timers["bomb"] = 0.3
 		cd_full["bomb"] = 0.0  # just waiting for a target: no cooldown shadow
 		return
-	timers["bomb"] = float(s["cooldown"])
+	timers["bomb"] = _cd(s)
 	cd_full["bomb"] = timers["bomb"]
 	var b := Firebomb.new()
 	b.main = main

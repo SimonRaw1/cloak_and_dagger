@@ -102,6 +102,9 @@ const WORLD_FIRE_FUEL_MIN := 300.0  # seconds
 const WORLD_FIRE_FUEL_MAX := 600.0
 const PLACED_FIRE_FUEL := 75.0      # seconds, before item bonuses
 const PLACED_FIRE_RADIUS := 220.0
+## Seconds you stand still to build a fire from a kit (Flint and Steel shortens it).
+## Moving cancels it and you keep the kit.
+const FIRE_PLACE_TIME := 1.5
 const WORLD_ITEM_COUNT := 12        # item chests lying in the dark at the start
 ## Chests are placed at random, at least this far from each other (and from
 ## where you start): 2 starting-torch diameters.
@@ -139,7 +142,7 @@ const CLASSES := {
 		# Base stats: speed (px/s), hp, regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal damage)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 5.0, "crit_damage": 150.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0},
 		"spells": [],
 	},
 }
@@ -367,12 +370,10 @@ const ITEMS := {
 		"desc": "Your torch burns 20% slower.",
 		"base": {"burn_time": 1.25, "max_fuel": 1.0, "kill_fuel": 0.0, "restoke": 1.0, "dark_resist": 1.0},
 		"upgrades": [
-			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 10},
+			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 6, "hi": 10},
 			{"id": "fuel", "name": "Max fuel", "type": "pct", "stat": "max_fuel", "lo": 5, "hi": 10},
 			{"id": "kill", "name": "Fuel per kill", "type": "unlock", "stat": "kill_fuel", "unlock": 0.25, "lo": 10, "hi": 20,
 				"text": "Each kill adds 0.25 seconds of torch fuel."},
-			{"id": "restoke", "name": "Restoke range", "type": "pct", "stat": "restoke", "lo": 10, "hi": 15},
-			{"id": "dark", "name": "Darkness damage", "type": "pct", "stat": "dark_resist", "op": "less", "lo": 4, "hi": 8},
 		],
 	},
 	"lens": {
@@ -380,26 +381,7 @@ const ITEMS := {
 		"desc": "Your torch light reaches 20% further.",
 		"base": {"radius": 1.2, "brightness": 1.0, "fire_radius": 1.0, "chest_reveal": 0.0, "eyes": 1.0},
 		"upgrades": [
-			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 4, "hi": 8},
-			{"id": "bright", "name": "Brightness", "type": "pct", "stat": "brightness", "lo": 5, "hi": 10},
-			{"id": "fire", "name": "Placed fire light", "type": "pct", "stat": "fire_radius", "lo": 8, "hi": 15},
-			{"id": "chest", "name": "Chest reveal range", "type": "unlock", "stat": "chest_reveal", "unlock": 350.0, "lo": 10, "hi": 20,
-				"text": "Chests within 350 px glint brightly and never stop."},
-			{"id": "eyes", "name": "Monster eye glow", "type": "pct", "stat": "eyes", "lo": 10, "hi": 20},
-		],
-	},
-	"wick": {
-		"name": "Brimstone Wick", "abbr": "WCK", "class": "any", "color": Color(1.0, 0.4, 0.2),
-		"desc": "Monsters close to your torch burn (6 damage/sec).",
-		"base": {"dps": 6.0, "radius": 1.0, "afterburn": 0.0, "tick": 0.5, "spread": 0},
-		"upgrades": [
-			{"id": "damage", "name": "Burn damage", "type": "pct", "stat": "dps", "lo": 5, "hi": 10},
-			{"id": "radius", "name": "Burn radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
-			{"id": "after", "name": "Burn duration", "type": "unlock", "stat": "afterburn", "unlock": 1.0, "lo": 10, "hi": 20,
-				"text": "Monsters keep burning for 1 second after leaving your torch."},
-			{"id": "tick", "name": "Tick rate", "type": "pct", "stat": "tick", "op": "less", "sign": "+", "lo": 5, "hi": 10},
-			{"id": "spread", "name": "Spreading flame", "type": "legendary", "stat": "spread", "value": 1,
-				"text": "When a burning monster dies, the fire spreads to the nearest monster."},
+			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 6, "hi": 10},
 		],
 	},
 	"pouch": {
@@ -407,13 +389,11 @@ const ITEMS := {
 		"desc": "Fires you place last 40% longer.",
 		"base": {"fire_time": 1.4, "fire_size": 1.0, "kit_chance": 1.0, "fire_heal": 0.0, "fire_aura": 0.0},
 		"upgrades": [
-			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 8, "hi": 15},
-			{"id": "size", "name": "Placed fire size", "type": "pct", "stat": "fire_size", "lo": 5, "hi": 10},
+			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 12, "hi": 16},
+			{"id": "size", "name": "Placed fire size", "type": "pct", "stat": "fire_size", "lo": 8, "hi": 12},
 			{"id": "kits", "name": "Fire kit drop chance", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 20},
 			{"id": "heal", "name": "Healing at fires", "type": "unlock", "stat": "fire_heal", "unlock": 1.0, "lo": 10, "hi": 20,
 				"text": "Heal 1 health per second near any lit fire."},
-			{"id": "aura", "name": "Fire damage aura", "type": "unlock", "stat": "fire_aura", "unlock": 5.0, "lo": 10, "hi": 20,
-				"text": "Fires you place burn nearby monsters for 5 damage per second."},
 		],
 	},
 	"boots": {
@@ -422,10 +402,9 @@ const ITEMS := {
 		"base": {"speed": 1.12, "dark_speed": 1.0, "hit_speed": 0.0, "dodge": 0.0},
 		"upgrades": [
 			{"id": "speed", "name": "Move speed", "type": "pct", "stat": "speed", "lo": 3, "hi": 6},
-			{"id": "dark", "name": "Speed in darkness", "type": "pct", "stat": "dark_speed", "lo": 5, "hi": 10},
 			{"id": "hit", "name": "Speed after being hit", "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "lo": 10, "hi": 20,
 				"text": "Move 20% faster for 1.5 seconds after you are hit."},
-			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "lo": 1, "hi": 2,
+			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "lo": 4, "hi": 8,
 				"text": "5% chance to dodge a monster's hit."},
 		],
 	},
@@ -437,32 +416,30 @@ const ITEMS := {
 			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 6, "hi": 10},
 			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 10, "hi": 20},
 			{"id": "food", "name": "Food healing", "type": "pct", "stat": "food", "lo": 10, "hi": 20},
-			{"id": "armour", "name": "Damage taken", "type": "unlock", "stat": "armour", "unlock": 0.95, "op": "less", "lo": 2, "hi": 4,
-				"text": "Take 5% less damage from monsters."},
-			{"id": "dark", "name": "Darkness damage", "type": "pct", "stat": "dark_resist", "op": "less", "lo": 4, "hi": 8},
 		],
 	},
 	"charm": {
 		"name": "Lodestone Charm", "abbr": "CHM", "class": "any", "color": Color(0.5, 0.65, 0.8),
-		"desc": "Pick things up from 40% further away.",
-		"base": {"pickup": 1.4, "xp": 1.0, "pull": 1.0, "food_drop": 1.0, "chest_reveal": 0.0},
+		"desc": "Pick things up from 20% further away.",
+		# food_drop / chest_drop are added to every monster's own drop chance
+		"base": {"pickup": 1.2, "xp": 1.0, "pull": 1.0, "food_drop": 0.0, "chest_drop": 0.0, "chest_reveal": 0.0},
 		"upgrades": [
-			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 8, "hi": 15},
-			{"id": "xp", "name": "XP gain", "type": "pct", "stat": "xp", "lo": 4, "hi": 8},
-			{"id": "pull", "name": "Pull speed", "type": "pct", "stat": "pull", "lo": 10, "hi": 20},
-			{"id": "food", "name": "Food drop chance", "type": "pct", "stat": "food_drop", "lo": 10, "hi": 20},
+			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 10, "hi": 15},
+			{"id": "chestdrop", "name": "Chest drop chance", "type": "pct", "stat": "chest_drop", "op": "add", "lo": 1, "hi": 2},
+			{"id": "food", "name": "Food drop chance", "type": "pct", "stat": "food_drop", "op": "add", "lo": 2, "hi": 5},
 			{"id": "chest", "name": "Chest reveal range", "type": "unlock", "stat": "chest_reveal", "unlock": 350.0, "lo": 10, "hi": 20,
 				"text": "Chests within 350 px glint brightly and never stop."},
 		],
 	},
 	"flint": {
 		"name": "Flint and Steel", "abbr": "FLT", "class": "any", "color": Color(0.7, 0.7, 0.75),
-		"desc": "Gain a fire kit now, and fire kits drop more often.",
-		"base": {"kits": 1, "kit_chance": 1.25, "fire_time": 1.0},
+		"desc": "Gain a fire kit now. Fire kits drop 25% more often and take 20% less time to place.",
+		"base": {"kits": 1, "kit_chance": 1.25, "fire_time": 1.0, "place_time": 0.8},
 		"upgrades": [
 			{"id": "kits", "name": "Fire kits", "type": "count", "stat": "kits", "grant": "kits"},
 			{"id": "chance", "name": "Fire kit drop chance", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 20},
 			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 8, "hi": 15},
+			{"id": "place", "name": "Placing speed", "type": "pct", "stat": "place_time", "op": "less", "sign": "+", "lo": 6, "hi": 12},
 		],
 	},
 	"lantern": {
@@ -471,10 +448,40 @@ const ITEMS := {
 		"base": {"full_until": 0.5, "radius": 1.0, "burn_time": 1.0, "brightness": 1.0, "dark_resist": 1.0},
 		"upgrades": [
 			{"id": "full", "name": "Full-size time", "type": "pct", "stat": "full_until", "op": "less", "sign": "+", "lo": 5, "hi": 10},
-			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 4, "hi": 8},
 			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 10},
-			{"id": "bright", "name": "Brightness", "type": "pct", "stat": "brightness", "lo": 5, "hi": 10},
-			{"id": "dark", "name": "Darkness damage", "type": "pct", "stat": "dark_resist", "op": "less", "lo": 4, "hi": 8},
+		],
+	},
+	"armor": {
+		"name": "Light Armour", "abbr": "ARM", "class": "any", "color": Color(0.6, 0.55, 0.5),
+		"desc": "+5 armour (take 5% less damage from monsters).",
+		# armour: points added to the class's armour. burn: damage a monster
+		# that hits you takes, burning over 2 seconds.
+		"base": {"armour": 5.0, "burn": 0.0},
+		"upgrades": [
+			{"id": "armour", "name": "Armour", "type": "pct", "stat": "armour", "lo": 5, "hi": 10},
+			{"id": "burn", "name": "Burn attackers", "type": "unlock", "stat": "burn", "unlock": 10.0, "lo": 8, "hi": 10,
+				"text": "Monsters that hit you burn for 10 damage."},
+		],
+	},
+	"timestone": {
+		"name": "Time Stone", "abbr": "TIM", "class": "any", "color": Color(0.45, 0.75, 0.95),
+		"desc": "All your cooldowns are 10% shorter.",
+		# cdr: cooldowns are multiplied by this. double: chance a spell casts twice.
+		"base": {"cdr": 0.9, "double": 0.0},
+		"upgrades": [
+			{"id": "cdr", "name": "Cooldown reduction", "type": "pct", "stat": "cdr", "op": "less", "sign": "+", "lo": 5, "hi": 10},
+			{"id": "double", "name": "Double cast", "type": "unlock", "stat": "double", "unlock": 0.10, "op": "add", "lo": 4, "hi": 6,
+				"text": "Your attack spells have a 10% chance to cast a second time."},
+		],
+	},
+	"amp": {
+		"name": "Amplifier Glass", "abbr": "AMP", "class": "any", "color": Color(0.75, 0.55, 0.95),
+		"desc": "Your area spells reach 10% further.",
+		# area: radius of area spells. light: torch light radius.
+		"base": {"area": 1.1, "light": 1.0},
+		"upgrades": [
+			{"id": "area", "name": "Area size", "type": "pct", "stat": "area", "lo": 4, "hi": 8},
+			{"id": "light", "name": "Light radius", "type": "pct", "stat": "light", "lo": 2, "hi": 4},
 		],
 	},
 	"whetstone": {

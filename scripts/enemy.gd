@@ -11,7 +11,7 @@ const TYPES := {
 	# "hp" is used instead for monsters without "hits".
 	"crawler": {"hits": 1, "speed": 95.0, "dmg": 5.0, "r": 12.0, "xp": 1, "h": 26.0,
 		"eye": Color(1.0, 0.25, 0.2), "eyes": [Vector2(7, -14), Vector2(11, -13)], "eye_size": 1.6},
-	# Wolves have one fixed speed (GameData.HOUND_SPEED_RATIO), no random spread
+	# Wolves have one fixed speed (GameData.HOUND_SPEED), no random spread
 	"hound": {"hits": 2, "speed": 0.0, "dmg": 10.0, "r": 14.0, "xp": 2, "h": 34.0,
 		"eye": Color(1.0, 0.85, 0.25), "eyes": [Vector2(19, -27), Vector2(23, -27)], "eye_size": 1.8},
 	"brute": {"hp": 110.0, "speed": 58.0, "dmg": 18.0, "r": 24.0, "xp": 6, "h": 60.0,
@@ -71,7 +71,7 @@ func setup(k: String, hp_scale: float) -> void:
 	max_hp = base_hp * hp_scale
 	hp = max_hp
 	if k == "hound":
-		speed = float(GameData.CLASSES[GameData.selected_class]["stats"]["speed"]) * GameData.HOUND_SPEED_RATIO
+		speed = GameData.HOUND_SPEED
 	else:
 		speed = d["speed"] * randf_range(0.9, 1.1)
 	damage = d["dmg"]

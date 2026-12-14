@@ -18,7 +18,7 @@ const ULT_UPGRADE_LEVELS := [11, 16, 21, 25, 30]
 
 # Player
 ## Fallback move speed before a class is applied. Each class's own speed is
-## in CLASSES; wolves run at a share of it (HOUND_SPEED_RATIO).
+## in CLASSES.
 const PLAYER_BASE_SPEED := 165.0
 ## Starting pickup range: 10% shorter than the starting torch light's radius.
 const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
@@ -28,9 +28,9 @@ const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
 ## (`hits` in Enemy.TYPES times the dagger's base damage).
 ## Every full minute after that, all monsters get this much more health.
 const MONSTER_HP_PER_MINUTE := 0.25
-## Wolves (hounds) run at this share of your starting speed: you can just
-## outrun them, but not get round them easily when they come from in front.
-const HOUND_SPEED_RATIO := 0.98
+## Wolves (hounds) run at this one fixed speed, slower than every class, so
+## you can just outrun them but not get round them easily from in front.
+const HOUND_SPEED := 162.0
 ## Spawning is a fixed schedule: the same monsters at the same times every
 ## run, however fast you kill. (The Spawning tab of the design sheet.)
 ##

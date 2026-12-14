@@ -36,13 +36,19 @@ func v(id: String) -> Dictionary:
 
 
 ## False while Night Cloak hides you, unless you have Cloaked attack.
+## Only stops *new* casts: cooldowns keep counting down while you're hidden,
+## and a spell that comes off cooldown waits for the cloak to end, then fires.
+## Shadow Blades and anything already running (Blade Storm, Dagger Rain,
+## Nightfall, Toxic Cloud, Shadow Frenzy, daggers in flight) carry on.
 func can_attack() -> bool:
 	return not player.cloaked or (has("cloak") and int(v("cloak")["attack"]) > 0)
 
 
+## Counts a spell's cooldown down. True when it's ready AND you're able to
+## cast (not hidden by Night Cloak); otherwise it stays ready and waits.
 func _ready_timer(id: String, delta: float) -> bool:
-	timers[id] = float(timers.get(id, 0.5)) - delta
-	return timers[id] <= 0.0
+	timers[id] = maxf(float(timers.get(id, 0.5)) - delta, 0.0)
+	return timers[id] <= 0.0 and can_attack()
 
 
 ## Deals spell damage: adds Whetstone bonuses and critical hits.
@@ -93,7 +99,7 @@ func _ultimate(delta: float) -> void:
 	var id := player.ultimate
 	var s: Dictionary = player.ult_state["v"]
 	_ult_running(delta, s)
-	if not can_attack() or not _ready_timer("ult", delta):
+	if not _ready_timer("ult", delta):
 		return
 	var def: Dictionary = GameData.ULTIMATES[id]
 	# Wait until there is something to use it on
@@ -212,7 +218,7 @@ func _throw(dir: Vector2, s: Dictionary) -> Dagger:
 
 
 func _daggers(delta: float) -> void:
-	if not can_attack() or not _ready_timer("dagger", delta):
+	if not _ready_timer("dagger", delta):
 		return
 	var s := v("dagger")
 	var targets := targets_in_light()
@@ -239,8 +245,7 @@ func orbit_radius() -> float:
 func _orbit(delta: float) -> void:
 	var s := v("orbit")
 	orbit_angle += delta * float(s["spin"])
-	if not can_attack():
-		return
+	# Shadow Blades keep cutting while you're cloaked
 	var n := int(s["count"])
 	for i in n:
 		var a := orbit_angle + TAU * i / n
@@ -255,7 +260,7 @@ func _orbit(delta: float) -> void:
 
 
 func _backstab(delta: float) -> void:
-	if not can_attack() or not _ready_timer("backstab", delta):
+	if not _ready_timer("backstab", delta):
 		return
 	var s := v("backstab")
 	var list := targets_in_light()
@@ -280,7 +285,7 @@ func _backstab(delta: float) -> void:
 
 
 func _poison(delta: float) -> void:
-	if not can_attack() or not _ready_timer("poison", delta):
+	if not _ready_timer("poison", delta):
 		return
 	var s := v("poison")
 	var targets := targets_in_light()
@@ -300,7 +305,7 @@ func _poison(delta: float) -> void:
 
 
 func _fan(delta: float) -> void:
-	if not can_attack() or not _ready_timer("fan", delta):
+	if not _ready_timer("fan", delta):
 		return
 	var s := v("fan")
 	timers["fan"] = maxf(0.4, float(s["cooldown"]))
@@ -383,7 +388,7 @@ func _cloak(delta: float) -> void:
 # --------------------------------------------- Fire Lighter (not offered yet) --
 
 func _nova(delta: float) -> void:
-	if not can_attack() or not _ready_timer("nova", delta):
+	if not _ready_timer("nova", delta):
 		return
 	var s := v("nova")
 	timers["nova"] = float(s["cooldown"])
@@ -397,7 +402,7 @@ func _nova(delta: float) -> void:
 
 
 func _bomb(delta: float) -> void:
-	if not can_attack() or not _ready_timer("bomb", delta):
+	if not _ready_timer("bomb", delta):
 		return
 	var s := v("bomb")
 	var target: Enemy = main.random_enemy_near(player.position, 420.0)
@@ -419,7 +424,7 @@ func _draw() -> void:
 	if not has("orbit"):
 		return
 	var n := int(v("orbit")["count"])
-	var alpha := 1.0 if can_attack() else 0.3
+	var alpha := 1.0
 	for i in n:
 		var a := orbit_angle + TAU * i / n
 		var p := Vector2(cos(a), sin(a)) * orbit_radius() + Vector2(0, -16)

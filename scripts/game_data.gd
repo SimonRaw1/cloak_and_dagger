@@ -221,7 +221,7 @@ const SKILLS := {
 	},
 	"cloak": {
 		"name": "Night Cloak", "abbr": "CLK", "class": "rogue", "range": "area", "color": Color(0.3, 0.3, 0.45),
-		"desc": "Every few seconds, vanish for 1 second. Monsters lose you and wander off, and your light is hidden. You can't attack while hidden.",
+		"desc": "Every few seconds, vanish for 1 second. Monsters lose you and wander off, and your light is hidden. New attacks wait until you reappear; Shadow Blades and running spells carry on.",
 		"base": {"cooldown": 10.0, "duration": 1.0, "move": 1.0, "attack": 0},
 		"upgrades": [
 			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},

@@ -59,6 +59,13 @@ func play(id: String) -> void:
 		get_tree().create_timer(at, false).timeout.connect(_play_one.bind(id))
 
 
+## Stop the looping sounds when the run ends, so nothing is left playing.
+func _exit_tree() -> void:
+	for id in _loops:
+		_loops[id].stop()
+		_loops[id].stream = null
+
+
 ## Looping sounds (like the campfire crackle) get their own player that is
 ## always running; set_loop_level turns them up and down.
 func _make_loop(id: String) -> void:

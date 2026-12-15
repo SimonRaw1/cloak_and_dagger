@@ -44,6 +44,7 @@ func _ready() -> void:
 
 ## Plays a sound. If its entry has "copies" above 1, it plays that many times,
 ## each starting a random "gap" apart, so they overlap (a flurry of knives).
+## "copy_chance" (0-1) makes each extra copy play only some of the time.
 ##
 ## Sounds that happen very often can set "min_gap" (seconds: skip a play that
 ## comes sooner than this after the last one) and "max_voices" (at most this
@@ -69,6 +70,8 @@ func play(id: String) -> void:
 	var gap: Array = def.get("gap", [0.04, 0.07])
 	for i in copies - 1:
 		at += randf_range(gap[0], gap[1])
+		if randf() >= float(def.get("copy_chance", 1.0)):
+			continue  # "copy_chance": each extra copy only plays this often
 		get_tree().create_timer(at, false).timeout.connect(_play_one.bind(id))
 
 

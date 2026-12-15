@@ -233,7 +233,7 @@ Your torch makes a very quiet flame sound all the time. It gets quieter as the f
 
 Blade Storm uses the same blade sound, quieter, on every volley (every 0.15 seconds) plus an overlapping copy, so it sounds like each blade flying out. It keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
 
-Dagger Rain plays a bright scrape of knives every time one of its daggers lands, plus an overlapping copy a few hundredths of a second later, so the whole rain rattles until the last dagger is down. Like Blade Storm, it keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
+Dagger Rain plays a bright scrape of knives every time one of its daggers lands, plus (4 times in 5) an overlapping copy a few hundredths of a second later, so the whole rain rattles until the last dagger is down. Like Blade Storm, it keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
 
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 

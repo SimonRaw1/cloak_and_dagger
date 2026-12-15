@@ -184,6 +184,7 @@ func _dash(delta: float) -> void:
 		main.fx_layer.add_child(g)
 	if dash_t >= DASH_TIME:
 		dashing = false
+		position = MapLayout.resolve(position, radius)  # safety: never end inside anything
 
 
 ## The total of a stat from the upgrades crafted at the Camp.

@@ -450,7 +450,7 @@ func _step(delta: float) -> void:
 	timers["step"] = maxf(0.5, _cd(s))
 	cd_full["step"] = timers["step"]
 	var from := player.position
-	var to := MapLayout.resolve(from + player.velocity.normalized() * float(s["distance"]), player.radius)
+	var to := MapLayout.dash_target(from, from + player.velocity.normalized() * float(s["distance"]), player.radius)
 	# The player dashes there over a moment (Player.start_dash); _step_cuts
 	# cuts each monster once as you pass through it
 	step_cut.clear()

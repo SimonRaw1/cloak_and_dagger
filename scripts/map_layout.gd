@@ -575,6 +575,21 @@ static func resolve(p: Vector2, r: float) -> Vector2:
 	return p
 
 
+## Where a dash (Shadow Step) from `a` toward `b` should land: `b` if a
+## circle of radius `r` fits there, otherwise the furthest point back along
+## the line that has room. resolve() alone can't be trusted here: it only
+## pushes out through an open side, so a point deep in a rock pile, grove or
+## water stays stuck inside. Falls back to `a` if nothing on the line fits.
+static func dash_target(a: Vector2, b: Vector2, r: float) -> Vector2:
+	var d := a.distance_to(b)
+	var steps := maxi(1, int(ceil(d / 6.0)))
+	for k in range(steps, 0, -1):
+		var p := a.lerp(b, float(k) / steps)
+		if is_open(p, r + 1.0):
+			return p
+	return a
+
+
 ## True if a circle of radius `margin` can travel in a straight line from a
 ## to b without touching anything blocked (used to decide whether a monster
 ## can charge straight at you or has to path round).

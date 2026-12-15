@@ -204,9 +204,9 @@ const COMPONENTS := {
 
 ## Monster drop chances per kill (0.01 = 1%), from the Crafting Components tab.
 const MONSTER_COMPONENTS := {
-	"crawler": {"chitin": 0.0025},
-	"hound": {"fang": 0.01, "leather": 0.0025},
-	"brute": {"bone": 0.02, "iron": 0.01},
+	"crawler": {"chitin": 0.01},
+	"hound": {"fang": 0.03, "leather": 0.005},
+	"brute": {"bone": 0.05, "iron": 0.01},
 	"horror": {"essence": 0.25},
 }
 const CHEST_EMBER_CHANCE := 0.15  # chests with an Ember Stone lying beside them
@@ -265,7 +265,7 @@ const RECIPES := {
 			{"bone": 10, "moonsilver": 1}]},
 	"whetted": {"name": "Whetted Edge", "type": "Offence", "desc": "+{v}% damage", "stat": "damage",
 		"per": [0.05, 0.05, 0.05], "costs": [
-			{"stone": 10, "flint": 5},
+			{"stone": 10, "flint": 3},
 			{"stone": 15, "iron": 3},
 			{"stone": 20, "iron": 6, "essence": 1}]},
 	"fang": {"name": "Fang Necklace", "type": "Offence", "desc": "+{v}% crit chance", "stat": "crit",
@@ -275,46 +275,46 @@ const RECIPES := {
 			{"fang": 10, "moonsilver": 1}]},
 	"prismatic": {"name": "Prismatic Stone", "type": "Offence", "desc": "{v}% cooldown reduction", "stat": "cdr",
 		"per": [0.05, 0.05, 0.05, 0.05, 0.05], "costs": [
-			{"glass": 4, "stone": 4, "moonsilver": 1},
+			{"glass": 3, "stone": 4, "moonsilver": 1},
 			{"glass": 6, "stone": 6},
 			{"glass": 8, "stone": 4, "moonsilver": 1},
 			{"glass": 8, "stone": 4, "ember": 1, "moonsilver": 1},
 			{"glass": 10, "stone": 4, "ember": 2, "moonsilver": 2}]},
 	"handle": {"name": "Sturdy Handle", "type": "Torch", "desc": "+{v}% torch burn time", "stat": "burn",
 		"per": [0.05, 0.05, 0.05, 0.05, 0.05], "costs": [
-			{"twig": 10, "resin": 3},
+			{"twig": 15, "resin": 2},
 			{"twig": 15, "resin": 6, "leather": 2},
 			{"twig": 20, "resin": 10, "ember": 1},
 			{"twig": 25, "resin": 15, "ember": 1},
 			{"twig": 30, "resin": 20, "ember": 2}]},
 	"lensglass": {"name": "Clear Lantern Glass", "type": "Torch", "desc": "+{v}% torch light radius", "stat": "light",
 		"per": [0.04, 0.04, 0.04], "costs": [
-			{"glass": 3, "flint": 5},
+			{"glass": 3, "flint": 3},
 			{"glass": 6, "flint": 8},
 			{"glass": 10, "ember": 1}]},
 	"kindling": {"name": "Kindling Bundle", "type": "Fire", "desc": "Start each run with +{v} fire kit", "stat": "kits",
 		"per": [1, 1], "costs": [
-			{"twig": 20, "fibre": 10, "flint": 3},
+			{"twig": 20, "fibre": 10, "flint": 4},
 			{"twig": 30, "resin": 5, "flint": 5}]},
 	"firepowder": {"name": "Fire Powder", "type": "Fire", "desc": "Campfires heal you {v} health a second", "total": true, "stat": "fire_heal",
 		"per": [2, 3, 5], "costs": [
-			{"ash": 10, "resin": 5, "ember": 1},
+			{"ash": 8, "resin": 4, "ember": 1},
 			{"ash": 20, "resin": 10, "ember": 1},
 			{"ash": 30, "resin": 5, "ember": 2}]},
 	"boots": {"name": "Light Boots", "type": "Movement", "desc": "+{v}% move speed", "stat": "speed",
 		"per": [0.03, 0.03, 0.03, 0.05], "costs": [
-			{"leather": 2, "fibre": 10},
+			{"leather": 2, "fibre": 15},
 			{"leather": 4, "chitin": 4},
 			{"leather": 6, "chitin": 5},
 			{"leather": 8, "chitin": 6, "moonsilver": 1}]},
 	"bag": {"name": "Forager's Bag", "type": "Utility", "desc": "+{v}% pickup range", "stat": "pickup",
 		"per": [0.1, 0.1, 0.1], "costs": [
-			{"fibre": 10, "leather": 2},
+			{"fibre": 15, "leather": 2},
 			{"fibre": 20, "leather": 4},
 			{"fibre": 30, "leather": 6, "glass": 2}]},
 	"lens": {"name": "Scholar's Lens", "type": "Utility", "desc": "+{v}% XP", "stat": "xp",
 		"per": [0.05, 0.05, 0.05, 0.05], "costs": [
-			{"glass": 5, "stone": 12},
+			{"glass": 4, "stone": 10},
 			{"glass": 8, "iron": 4},
 			{"glass": 12, "moonsilver": 1},
 			{"glass": 14, "moonsilver": 2, "essence": 1}]},
@@ -325,7 +325,7 @@ const RECIPES := {
 			{"stone": 15, "glass": 8, "moonsilver": 1, "essence": 1}]},
 	"satchel": {"name": "Second Satchel", "type": "Utility", "desc": "+{v} item slot", "stat": "slots",
 		"per": [1], "costs": [
-			{"leather": 15, "moonsilver": 3, "essence": 2}]},
+			{"leather": 10, "moonsilver": 3, "essence": 2}]},
 }
 
 # Fires

@@ -237,6 +237,8 @@ Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hun
 
 Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.
 
+A monster's hit landing on you plays a heavy thump, and Backstab plays a stab into flesh once per cast. Each clip had 9 separate hits in it, so it was cut into 9 takes and one is picked at random each time, so repeats don't sound the same (`"variants"` in `SOUNDS`).
+
 The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
 
 | File | Epidemic Sound clip |
@@ -250,3 +252,5 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/fire_crackle.wav` | Fire, Crackle, Burning In The Stove, Silent Fire 01 (made to loop) |
 | `sounds/torch_loop.wav` | Fire, Torch, Fire Up Torch, Flame, Detailed (the clip is under a second, so its flame part was blended into an 8-second loop) |
 | `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |
+| `sounds/player_hit_1.wav` to `_9.wav` | Weapons, Blunt, Police Baton, Attack, Hit, Impact (its 9 hits, each cut out on its own, at most 0.9 s, with a short fade at the end) |
+| `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (cut the same way) |

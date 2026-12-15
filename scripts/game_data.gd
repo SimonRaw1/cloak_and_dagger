@@ -68,8 +68,13 @@ const SFX_VOLUME_DB := -8.0
 ## Each sound: its file, its own volume (dB) and how much its pitch varies
 ## each time it plays (0.08 = up to 8% higher or lower). Optional "copies"
 ## plays it several times overlapping, each starting "gap" [min, max] seconds
-## after the one before.
+## after the one before. "variants": how many takes of it there are; then
+## "file" has a %d (1, 2, 3...) and each play picks one at random.
 const SOUNDS := {
+	# A monster hitting you (a heavy thump; 9 takes, picked at random)
+	"player_hit": {"file": "res://sounds/player_hit_%d.wav", "variants": 9, "volume_db": -6.0, "pitch_vary": 0.06},
+	# Once per Backstab cast, as the blade goes in (9 takes, picked at random)
+	"backstab_hit": {"file": "res://sounds/backstab_%d.wav", "variants": 9, "volume_db": -6.0, "pitch_vary": 0.06},
 	# Once per Thrown Daggers cast, when its first dagger hits a monster
 	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -10.0, "pitch_vary": 0.08},
 	# Once per Poison Darts cast, when its first dart hits

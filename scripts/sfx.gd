@@ -12,6 +12,7 @@ var _next := 0
 var started := {}  # sound id -> how many times it has started (for testing)
 var _last := {}    # sound id -> when it last started (msec)
 var _loops := {}   # looping sound id -> its own AudioStreamPlayer
+var _variants := {}  # sound id -> all its takes, for sounds with "variants"
 
 
 func _ready() -> void:
@@ -21,6 +22,18 @@ func _ready() -> void:
 		_players.append(p)
 	for id in GameData.SOUNDS:
 		var path: String = GameData.SOUNDS[id]["file"]
+		if GameData.SOUNDS[id].has("variants"):
+			var takes := []
+			for k in int(GameData.SOUNDS[id]["variants"]):
+				var vp := path % (k + 1)
+				if ResourceLoader.exists(vp):
+					takes.append(load(vp))
+			if takes.is_empty():
+				push_warning("Sound files missing: " + path)
+			else:
+				_variants[id] = takes
+				_streams[id] = takes[0]
+			continue
 		if ResourceLoader.exists(path):
 			_streams[id] = load(path)
 			if GameData.SOUNDS[id].get("loop", false):
@@ -167,7 +180,7 @@ func _play_one(id: String) -> void:
 			return  # a frequent sound never cuts off another one
 		p = _players[_next]
 	_next = (_players.find(p) + 1) % VOICES
-	p.stream = _streams[id]
+	p.stream = _variants[id].pick_random() if _variants.has(id) else _streams[id]
 	p.set_meta("t", Time.get_ticks_msec())
 	p.volume_db = float(def.get("volume_db", 0.0)) + GameData.SFX_VOLUME_DB
 	var vary: float = def.get("pitch_vary", 0.0)

@@ -319,6 +319,7 @@ func take_hit(amount: float, from: Node = null) -> void:
 		return
 	hurt_flash = 0.2
 	hit_speed_t = 1.5
+	main.sfx.play("player_hit")
 	hurt(amount * armour)
 	skill_runner.on_player_hit()
 	# Light Armour: the monster that hit you catches fire

@@ -350,6 +350,7 @@ func _backstab(delta: float) -> void:
 	timers["backstab"] = maxf(0.3, _cd(s))
 	cd_full["backstab"] = timers["backstab"]
 	_after_cast("backstab")
+	main.sfx.play("backstab_hit")
 	# Strongest first: bosses, then the highest max health
 	list.sort_custom(func(a, b):
 		var ab := 1 if a.kind == "horror" else 0

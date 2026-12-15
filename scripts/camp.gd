@@ -150,7 +150,7 @@ func _card(id: String) -> Control:
 	name_l.add_theme_color_override("font_color", Color(0.97, 0.93, 0.85))
 	v.add_child(name_l)
 	# What the next level gives; once it's fully crafted, what it gives in all
-	var desc := _label(14, _effect_text(id, lv) if lv < mx else _effect_text(id, -1) + (" in all" if mx > 1 else ""))
+	var desc := _label(14, _effect_text(id, lv) if lv < mx else _effect_text(id, -1) + (" in all" if mx > 1 and not r.get("total", false) else ""))
 	desc.add_theme_color_override("font_color", Color(0.8, 0.76, 0.68))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(desc)
@@ -210,6 +210,9 @@ func _effect_text(id: String, lv: int) -> String:
 	if lv < 0:
 		for x in r["per"]:
 			v += float(x)
+	elif r.get("total", false):
+		for i in lv + 1:  # what you'll have once this level is crafted
+			v += float(r["per"][i])
 	else:
 		v = float(r["per"][lv])
 	var pct: bool = String(r["desc"]).contains("{v}%")

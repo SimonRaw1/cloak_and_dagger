@@ -238,7 +238,8 @@ const DEBRIS := {
 # keep between runs. From the Crafting Recipes tab. Each level is crafted on
 # its own and adds its effect again.
 #   type: the group shown on the Camp screen. desc: what a level gives, with
-#   {v} for that level's own number (a % for stats under 1, e.g. 0.05 -> 5).
+#   {v} for that level's own number (a % for stats under 1, e.g. 0.05 -> 5),
+#   or with "total": true, for everything up to and including that level.
 #   stat: what it changes (Player.recalc and main.gd read it, via Stash.craft_total).
 #   per: what each level adds, one number per level (so a level can add more
 #        than the others). costs: what each level costs, one per level.
@@ -295,7 +296,7 @@ const RECIPES := {
 		"per": [1, 1], "costs": [
 			{"twig": 20, "fibre": 10, "flint": 3},
 			{"twig": 30, "resin": 5, "flint": 5}]},
-	"firepowder": {"name": "Fire Powder", "type": "Fire", "desc": "Campfires heal you +{v} health a second", "stat": "fire_heal",
+	"firepowder": {"name": "Fire Powder", "type": "Fire", "desc": "Campfires heal you {v} health a second", "total": true, "stat": "fire_heal",
 		"per": [2, 3, 5], "costs": [
 			{"ash": 10, "resin": 5, "ember": 1},
 			{"ash": 20, "resin": 10, "ember": 1},

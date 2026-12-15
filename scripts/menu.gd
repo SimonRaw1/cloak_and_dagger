@@ -12,6 +12,7 @@ var start_button: Button
 
 
 func _ready() -> void:
+	Settings.load_settings()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.045, 0.06)
@@ -45,14 +46,6 @@ func _ready() -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(info)
 
-	start_button = Button.new()
-	start_button.text = "Start run"
-	start_button.custom_minimum_size = Vector2(260, 54)
-	start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	start_button.add_theme_font_size_override("font_size", 24)
-	start_button.pressed.connect(_start)
-	v.add_child(start_button)
-
 	# The Camp: craft permanent upgrades from the components you've gathered
 	var camp_button := Button.new()
 	camp_button.text = "Camp  (crafting)"
@@ -62,12 +55,144 @@ func _ready() -> void:
 	camp_button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/camp.tscn"))
 	v.add_child(camp_button)
 
+	start_button = Button.new()
+	start_button.text = "Start run"
+	start_button.custom_minimum_size = Vector2(260, 54)
+	start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	start_button.add_theme_font_size_override("font_size", 24)
+	start_button.pressed.connect(_start)
+	v.add_child(start_button)
+
 	var help := _label(14, Hud.RANGE_HELP)
 	help.add_theme_color_override("font_color", Color(0.7, 0.66, 0.58))
 	v.add_child(help)
 
+	_build_settings()
+
 	_select(GameData.selected_class if GameData.CLASSES[GameData.selected_class]["playable"] else "rogue")
 	start_button.grab_focus.call_deferred()
+
+
+# ------------------------------------------------------------- settings --
+var settings_panel: PanelContainer
+var vol_label: Label
+var reset_button: Button
+var reset_armed := false
+
+
+## The cog in the top right corner, and the settings panel it opens.
+func _build_settings() -> void:
+	var cog := Button.new()
+	cog.tooltip_text = "Settings"
+	cog.custom_minimum_size = Vector2(52, 52)
+	cog.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	cog.position = Vector2(-68, 16)
+	cog.flat = true
+	cog.focus_mode = Control.FOCUS_NONE
+	var art := CogIcon.new()
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cog.add_child(art)
+	cog.mouse_entered.connect(func() -> void: art.hover = true; art.queue_redraw())
+	cog.mouse_exited.connect(func() -> void: art.hover = false; art.queue_redraw())
+	cog.pressed.connect(_toggle_settings)
+	add_child(cog)
+	# anchored top right: keep it 16 px in from the corner
+	cog.offset_left = -68
+	cog.offset_right = -16
+	cog.offset_top = 16
+	cog.offset_bottom = 68
+
+	settings_panel = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.11, 0.97)
+	sb.border_color = Color(1.0, 0.75, 0.45)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(20)
+	settings_panel.add_theme_stylebox_override("panel", sb)
+	settings_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	settings_panel.offset_left = -396
+	settings_panel.offset_right = -16
+	settings_panel.offset_top = 76
+	settings_panel.visible = false
+	add_child(settings_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	settings_panel.add_child(box)
+	box.add_child(_label(24, "Settings"))
+
+	vol_label = _label(18, "")
+	vol_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(vol_label)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = round(Settings.volume * 100.0)
+	slider.custom_minimum_size = Vector2(320, 28)
+	slider.value_changed.connect(_on_volume)
+	box.add_child(slider)
+	_on_volume(slider.value, false)
+
+	var sep := HSeparator.new()
+	box.add_child(sep)
+	var note := _label(14, "For testing: throw away every crafted upgrade and every component you've collected.")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(320, 0)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	note.add_theme_color_override("font_color", Color(0.75, 0.7, 0.62))
+	box.add_child(note)
+	reset_button = Button.new()
+	reset_button.custom_minimum_size = Vector2(320, 44)
+	reset_button.add_theme_font_size_override("font_size", 18)
+	reset_button.pressed.connect(_on_reset)
+	box.add_child(reset_button)
+	_disarm_reset(true)
+
+	var close := Button.new()
+	close.text = "Close"
+	close.custom_minimum_size = Vector2(320, 40)
+	close.add_theme_font_size_override("font_size", 18)
+	close.pressed.connect(_toggle_settings)
+	box.add_child(close)
+
+
+func _toggle_settings() -> void:
+	settings_panel.visible = not settings_panel.visible
+	_disarm_reset(true)
+
+
+func _on_volume(value: float, save := true) -> void:
+	Settings.volume = value / 100.0
+	Settings.apply()
+	vol_label.text = "Volume: %d%%" % int(value)
+	if save:
+		Settings.save()
+
+
+## First press arms it, second press within a few seconds does it.
+func _on_reset() -> void:
+	if not reset_armed:
+		reset_armed = true
+		reset_button.text = "Sure? Press again to reset"
+		reset_button.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+		get_tree().create_timer(4.0).timeout.connect(_disarm_reset)
+		return
+	Stash.reset_all()
+	reset_armed = false
+	reset_button.text = "Crafting reset"
+	reset_button.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
+
+
+## Back to the plain button. The timer calls this too, but leaves the
+## "Crafting reset" message showing; reopening the panel clears it.
+func _disarm_reset(force := false) -> void:
+	if reset_button == null or (not force and not reset_armed):
+		return
+	reset_armed = false
+	reset_button.text = "Reset all crafting"
+	reset_button.remove_theme_color_override("font_color")
 
 
 func _class_button(id: String) -> Button:
@@ -122,3 +247,23 @@ func _label(sz: int, text: String) -> Label:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	l.add_theme_constant_override("outline_size", 5)
 	return l
+
+
+## A drawn gear for the settings button.
+class CogIcon extends Control:
+	var hover := false
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var col := Color(1.0, 0.8, 0.55) if hover else Color(0.85, 0.8, 0.72)
+		var teeth := 8
+		var pts := PackedVector2Array()
+		for i in teeth * 4:
+			var a := TAU * i / (teeth * 4.0) - PI / (teeth * 4.0)
+			var r := 20.0 if (i % 4 == 1 or i % 4 == 2) else 15.0
+			pts.append(c + Vector2.from_angle(a) * r)
+		draw_colored_polygon(pts, col)
+		pts.append(pts[0])
+		draw_polyline(pts, Color(0.1, 0.08, 0.07), 2.0, true)
+		draw_circle(c, 6.5, Color(0.05, 0.045, 0.06))
+		draw_arc(c, 6.5, 0.0, TAU, 24, Color(0.1, 0.08, 0.07), 2.0, true)

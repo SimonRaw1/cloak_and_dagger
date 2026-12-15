@@ -138,3 +138,12 @@ static func run_text() -> String:
 	for i in range(0, parts.size(), 4):  # four to a line, so it never gets too wide
 		lines.append(", ".join(parts.slice(i, i + 4)))
 	return "\n".join(lines)
+
+
+## Testing: throws away every component and every crafted upgrade, and saves.
+static func reset_all() -> void:
+	counts.clear()
+	crafted.clear()
+	run.clear()
+	_loaded = true
+	save()

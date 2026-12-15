@@ -166,7 +166,7 @@ const MOONBEAM_SPACING := 600.0  # moon beams are at least this far apart
 const SITES := {
 	"camp": {"name": "Old camp", "count": [0.6, 1.0, 0.6, 0.4, 0.0, 0.0], "size": 3, "luck": 1.1, "chests": [0, 1], "fire": 0.5, "glint": 0.0,
 		"debris": {"camp": [2, 3], "branches": [2, 4], "grass": [1, 2]}},
-	"ruin": {"name": "Ruined building", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 6.0], "size": 3, "gap": 0, "luck": 1.6, "chests": [0, 1], "fire": 0.0, "glint": 0.1,
+	"ruin": {"name": "Ruined building", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 6.0], "size": 3, "gap": 0, "luck": 1.6, "chests": [0, 1], "fire": 0.0, "glint": 0.005,
 		"debris": {"rubble": [3, 6], "stones": [0, 2]}},
 }
 
@@ -219,7 +219,7 @@ const DEBRIS := {
 		"loot": [["twig", 0.4, 1, 1], ["fibre", 0.3, 1, 1], ["ash", 0.65, 1, 2], ["leather", 0.45, 1, 2], ["glass", 0.2, 1, 2]]},
 	"rubble": {"name": "Rubble", "count": [0, 0, 0, 4, 2, 24], "find": 0.25,
 		"loot": [["stone", 0.9, 1, 1], ["glass", 0.35, 1, 1], ["iron", 0.3, 1, 1]]},
-	"glint": {"name": "Silver glint", "count": [0.15, 0.15, 0.15, 0.15, 3.0, 0.4], "find": 1.0, "dark": 1200.0,
+	"glint": {"name": "Silver glint", "count": [0.0, 0.0, 0.0, 0.0, 3.0, 0.0], "find": 1.0, "dark": 1200.0,
 		"loot": [["moonsilver", 1.0, 1, 1]]},
 }
 

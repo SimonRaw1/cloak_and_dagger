@@ -287,7 +287,7 @@ func _slot(id: String, def: Dictionary, state: Dictionary, kind := "skill") -> C
 const CARD_BG := Color(0.075, 0.07, 0.065, 0.97)
 const CARD_EDGE := Color(0.55, 0.53, 0.5)
 const TITLE_GOLD := Color(1.0, 0.86, 0.5)
-const COMMON_GLOW := Color(1.0, 0.82, 0.45)
+const COMMON_GLOW := Color(0.86, 0.84, 0.8)
 
 var levelup_badge: Label
 var choice_sub: Label
@@ -522,7 +522,8 @@ func _card(c: Dictionary, index: int) -> Button:
 	var is_ult: bool = c["type"] == "ultimate"
 	# Name colour, and the glow when the card is picked out
 	var accent: Color = Color(0.92, 0.9, 0.86) if rarity == 0 else r["color"].lightened(0.25)
-	var glow: Color = COMMON_GLOW if rarity == 0 else r["color"].lightened(0.15)
+	# The glow is the rarity's own colour (made brighter, not paler) so you can tell it at a glance
+	var glow: Color = COMMON_GLOW if rarity == 0 else Color.from_hsv(r["color"].h, minf(1.0, r["color"].s * 1.05), maxf(r["color"].v, 0.95))
 	var rarity_text: String = r["name"]
 	if is_ult:
 		accent = Color(1.0, 0.8, 0.3)
@@ -537,7 +538,7 @@ func _card(c: Dictionary, index: int) -> Button:
 		rarity_text = "Food"
 
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(262, 390)
+	b.custom_minimum_size = Vector2(230, 344)
 	b.focus_mode = Control.FOCUS_ALL
 	var edge: Color = CARD_EDGE if rarity == 0 else r["color"]
 	for state in ["normal", "hover", "pressed", "focus"]:
@@ -547,11 +548,11 @@ func _card(c: Dictionary, index: int) -> Button:
 		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(12)
 		if state != "normal":
-			sb.bg_color = CARD_BG.lerp(glow, 0.08)
-			sb.border_color = glow.lightened(0.2)
+			sb.bg_color = CARD_BG.lerp(glow, 0.12)
+			sb.border_color = glow
 			sb.set_border_width_all(4)
-			sb.shadow_color = Color(glow, 0.55)
-			sb.shadow_size = 22
+			sb.shadow_color = Color(glow, 0.7)
+			sb.shadow_size = 20
 		b.add_theme_stylebox_override(state, sb)
 	b.mouse_entered.connect(b.grab_focus)
 	b.focus_entered.connect(_card_lift.bind(b, true, glow))
@@ -571,12 +572,12 @@ func _card(c: Dictionary, index: int) -> Button:
 	var icon_row := CenterContainer.new()
 	icon_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic_id: String = c["id"] if c["id"] != "" else c["type"]
-	icon_row.add_child(SpellIcon.make(ic_id, def, 78, is_ult))
+	icon_row.add_child(SpellIcon.make(ic_id, def, 66, is_ult))
 	v.add_child(icon_row)
-	v.add_child(_spacer(12))
+	v.add_child(_spacer(8))
 	var rl := _card_label(12, " ".join(rarity_text.to_upper().split("")), Color(0.85, 0.82, 0.76) if rarity == 0 and not is_ult else accent)
 	v.add_child(rl)
-	v.add_child(_card_label(23, c["title"], accent))
+	v.add_child(_card_label(21, c["title"], accent))
 	var sub := "Upgrade"
 	match c["type"]:
 		"skill":
@@ -597,7 +598,7 @@ func _card(c: Dictionary, index: int) -> Button:
 	desc.fit_content = true
 	desc.scroll_active = false
 	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desc.add_theme_font_size_override("normal_font_size", 15)
+	desc.add_theme_font_size_override("normal_font_size", 14)
 	desc.add_theme_color_override("default_color", Color(0.93, 0.91, 0.86))
 	var text := ""
 	if c.has("card"):
@@ -611,8 +612,8 @@ func _card(c: Dictionary, index: int) -> Button:
 			text += "\n\n[color=#a89f8c][font_size=13]%s[/font_size][/color]" % ("Only hits in your light" if def["range"] == "light" else "Reaches past your light")
 	else:
 		text = c["text"]
-	if text.length() > 150:
-		desc.add_theme_font_size_override("normal_font_size", 13)
+	if text.length() > 130:
+		desc.add_theme_font_size_override("normal_font_size", 12)
 	desc.text = "[center]%s[/center]" % text
 	v.add_child(desc)
 	var fill := Control.new()

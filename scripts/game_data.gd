@@ -13,8 +13,8 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 7.0
-const XP_BASE := 7.0
-const XP_PER_LEVEL := 4.0
+const XP_BASE := 4.0
+const XP_PER_LEVEL := 8.0
 const XP_CURVE := 1.5
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
@@ -433,7 +433,7 @@ const SKILLS := {
 	"orbit": {
 		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
 		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
-		"base": {"damage": 15.0, "count": 2, "spin": 2.6, "knockback": 80.0},
+		"base": {"damage": 18.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
@@ -454,7 +454,7 @@ const SKILLS := {
 	"poison": {
 		"name": "Poison Darts", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
 		"desc": "Fire a dart that poisons a monster in your light for 6 seconds.",
-		"base": {"damage": 4.0, "duration": 6.0, "cooldown": 1.2, "count": 1, "spread": 0},
+		"base": {"damage": 5.0, "duration": 6.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
 			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 15, "hi": 22},
@@ -467,7 +467,7 @@ const SKILLS := {
 	"fan": {
 		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
 		"desc": "Throw 6 knives out all around you.",
-		"base": {"damage": 6.0, "cooldown": 3.5, "count": 6, "pierce": 0, "radius": 260.0},
+		"base": {"damage": 10.0, "cooldown": 3.5, "count": 6, "pierce": 0, "radius": 260.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "count", "name": "Knives", "type": "count", "stat": "count"},
@@ -481,7 +481,7 @@ const SKILLS := {
 		"name": "Shadow Step", "abbr": "STP", "class": "rogue", "range": "area", "color": Color(0.4, 0.35, 0.6),
 		"desc": "Blink a short way in the direction you move, cutting monsters you pass through.",
 		# distance: how far you blink (px)
-		"base": {"damage": 10.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
+		"base": {"damage": 14.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},

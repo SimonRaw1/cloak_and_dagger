@@ -113,7 +113,7 @@ At **level 6** the level-up offers 3 of these 6 ultimates instead of spells. At 
 | Blade Storm | Area | For 4 seconds, knives fly out all around you without stopping. | 30 s |
 | Assassinate | Light | Strikes the 5 strongest monsters in your light for 60 damage each. Legendary **Execute**: monsters left under 25% health die. | 25 s |
 | Nightfall | Light | For 5 seconds, monsters in your light are slowed by 40% and take 10 damage a second. | 30 s |
-| Toxic Cloud | Area | A poison cloud around you for 6 seconds: 8 damage a second to monsters inside. | 28 s |
+| Toxic Cloud | Area | A poison cloud (200 px radius) around you for 6 seconds: 12 damage a second to monsters inside. | 25 s |
 | Dagger Rain | Area | A soft 150 px pool of pale light appears on the strongest monster in your light (bosses first, then highest max health) and daggers rain into it: 10 a second for 2 seconds, 25 damage each, each one landing on a monster in the circle. The circle stays where it was cast for the whole rain and keeps hitting anything inside, even if that spot falls into darkness. Upgrades: damage, Cooldown Reduction, daggers per second (20-30%), radius (10-15%) and duration (+1-2 seconds). | 28 s Its one-time Gathering rain card makes the rain pull in every drop lying in its circle (it replaces the Damage card). |
 | Shadow Frenzy | — | For 6 seconds, all your other spells recharge twice as fast. | 35 s |
 

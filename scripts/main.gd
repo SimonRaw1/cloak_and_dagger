@@ -307,7 +307,10 @@ func _spawn(delta: float) -> void:
 			spawn_timer = 1.0
 			break
 		spawn_timer += maxf(float(w["every"]), 0.05)
-		for k in int(w["mobs"]):
+		# A fraction (3.5 monsters) is a chance of one more, so it averages out
+		var mobs := float(w["mobs"])
+		var count := int(mobs) + (1 if randf() < mobs - floorf(mobs) else 0)
+		for k in count:
 			spawn_backlog.append(_pick_kind(w["mix"]))
 	# Timed spawn events
 	for i in GameData.SPAWN_EVENTS.size():

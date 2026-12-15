@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 		if twinkle.size != sz:
 			twinkle.size = sz
 			twinkle.queue_redraw()
-		if dist < 26.0:
+		if dist < GameData.CHEST_PICKUP_RANGE:
 			_collect(p)
 		return
 	if not attracted and dist < p.pickup_radius:

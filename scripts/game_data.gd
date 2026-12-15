@@ -12,10 +12,10 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## XP to go from level L to L+1 (the Levelling tab of the design sheet):
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
-const XP_FIRST := 7.0
-const XP_BASE := 4.0
-const XP_PER_LEVEL := 8.0
-const XP_CURVE := 1.5
+const XP_FIRST := 5.0
+const XP_BASE := 0.0
+const XP_PER_LEVEL := 4.0
+const XP_CURVE := 2.3
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -28,6 +28,8 @@ const ULT_UPGRADE_LEVELS := [11, 16, 21, 25, 30]
 const PLAYER_BASE_SPEED := 165.0
 ## Starting pickup range: 10% shorter than the starting torch light's radius.
 const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
+## Item chests open when you come within this many px of them (they don't fly to you).
+const CHEST_PICKUP_RANGE := 100.0
 
 # Monsters
 ## Monster health is set in Thrown Daggers hits at the start of a run
@@ -46,17 +48,17 @@ const HOUND_SPEED := 160.0
 ##   mix: percent of those mobs that are each monster (should add up to 100).
 ##        The mix is exact, not random: 60/40 means 6 of every 10, spread evenly.
 const SPAWN_WINDOWS := [
-	{"from": 0, "to": 30, "mobs": 4, "every": 2.5, "mix": {"crawler": 100}},
-	{"from": 30, "to": 60, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 60, "to": 120, "mobs": 8, "every": 4.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 120, "to": 180, "mobs": 7, "every": 3.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
-	{"from": 180, "to": 240, "mobs": 5, "every": 4.0, "mix": {"crawler": 65, "hound": 15, "brute": 20}},
-	{"from": 240, "to": 300, "mobs": 12, "every": 3.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
-	{"from": 300, "to": 360, "mobs": 15, "every": 4.0, "mix": {"crawler": 60, "hound": 20, "brute": 20}},
-	{"from": 360, "to": 420, "mobs": 14, "every": 3.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
-	{"from": 420, "to": 480, "mobs": 16, "every": 3.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
-	{"from": 480, "to": 540, "mobs": 22, "every": 3.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
-	{"from": 540, "to": -1, "mobs": 24, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 0, "to": 30, "mobs": 3, "every": 2.0, "mix": {"crawler": 100}},
+	{"from": 30, "to": 60, "mobs": 3.5, "every": 2.0, "mix": {"crawler": 65, "hound": 35}},
+	{"from": 60, "to": 120, "mobs": 7, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
+	{"from": 120, "to": 180, "mobs": 6, "every": 2.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
+	{"from": 180, "to": 240, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 15, "brute": 20}},
+	{"from": 240, "to": 300, "mobs": 9, "every": 2.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 300, "to": 360, "mobs": 14.5, "every": 3.0, "mix": {"crawler": 60, "hound": 20, "brute": 20}},
+	{"from": 360, "to": 420, "mobs": 12, "every": 2.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 420, "to": 480, "mobs": 14, "every": 2.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
+	{"from": 480, "to": 540, "mobs": 9, "every": 1.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
+	{"from": 540, "to": -1, "mobs": 12, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 ]
 ## Timed spawns: groups that arrive all at once at set times.
 ##   at: first time (seconds); every: repeat gap (0 = once);
@@ -150,22 +152,22 @@ const DENSITY_SQUARE := 5000.0
 ## rocks or "ruin" broken pillars). beams: moon beams per density square (Moonlit rocks only).
 ## tint: ground colour, mixed over the normal ground.
 const AREAS := [
-	{"name": "Clearing", "weight": 10.0, "fires": 8.0, "chests": [4.0, 8.0], "luck": 1.0, "blocked": 3.0,
+	{"name": "Clearing", "weight": 10.0, "fires": 8.0, "chests": [10.0, 12.0], "luck": 1.0, "blocked": 3.0,
 		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 30.0, "fires": 7.0, "chests": [6.0, 10.0], "luck": 0.8, "blocked": 6.0,
+	{"name": "Grassland", "weight": 30.0, "fires": 7.0, "chests": [8.0, 12.0], "luck": 0.8, "blocked": 6.0,
 		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 30.0, "fires": 6.0, "chests": [4.0, 6.0], "luck": 1.15, "blocked": 22.0,
+	{"name": "Deadwood", "weight": 30.0, "fires": 6.0, "chests": [6.0, 8.0], "luck": 1.15, "blocked": 22.0,
 		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 25.0, "fires": 5.0, "chests": [3.0, 5.0], "luck": 1.25, "blocked": 18.0,
+	{"name": "Rocky flats", "weight": 25.0, "fires": 5.0, "chests": [5.0, 7.0], "luck": 1.25, "blocked": 18.0,
 		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
 	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
 	# but moon beams (safe from the dark, though they don't refill your torch),
 	# rich chests and Moonsilver.
-	{"name": "Moonlit rocks", "weight": 3.0, "fires": 1.0, "chests": [1.0, 3.0], "luck": 2.2, "blocked": 16.0,
+	{"name": "Moonlit rocks", "weight": 3.0, "fires": 1.0, "chests": [2.0, 5.0], "luck": 2.2, "blocked": 16.0,
 		"obstacle": "moon", "scatter": 90.0, "scatter_kind": "moon", "beams": 8.0, "tint": Color(0.2, 0.16, 0.32, 0.75)},
 	# Pale flagstones, piles of fallen stone and the broken walls of old
 	# buildings (ruin sites, see SITES). Few fires, but the best chests.
-	{"name": "Ruins", "weight": 8.0, "fires": 2.0, "chests": [6.0, 6.0], "luck": 1.6, "blocked": 8.0,
+	{"name": "Ruins", "weight": 8.0, "fires": 2.0, "chests": [6.0, 8.0], "luck": 1.6, "blocked": 8.0,
 		"obstacle": "rocks", "scatter": 60.0, "scatter_kind": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
 ]
 const MOONBEAM_RADIUS := 150.0   # px of safe light under a moon beam
@@ -438,7 +440,7 @@ const SKILLS := {
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
 			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 15, "hi": 21},
-			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 9, "hi": 12},
+			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 15, "hi": 20},
 		],
 	},
 	"backstab": {
@@ -471,7 +473,7 @@ const SKILLS := {
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "count", "name": "Knives", "type": "count", "stat": "count"},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 9},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
 		],

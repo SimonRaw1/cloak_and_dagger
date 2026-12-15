@@ -82,6 +82,8 @@ const SFX_VOLUME_DB := -8.0
 ## after the one before. "variants": how many takes of it there are; then
 ## "file" has a %d (1, 2, 3...) and each play picks one at random.
 const SOUNDS := {
+	# A chest's lid swinging open (a metal clank), as you reach it
+	"chest_open": {"file": "res://sounds/chest_open.wav", "volume_db": -6.0, "pitch_vary": 0.04},
 	# A monster hitting you (a heavy thump; 9 takes, picked at random)
 	"player_hit": {"file": "res://sounds/player_hit_%d.wav", "variants": 9, "volume_db": -6.0, "pitch_vary": 0.06},
 	# Once per Backstab cast, as the blade goes in (9 takes, picked at random)

@@ -81,6 +81,7 @@ func _process(delta: float) -> void:
 		# Close enough: the lid swings open, then the item choice comes up
 		if open_t < 0.0 and dist < GameData.CHEST_PICKUP_RANGE:
 			open_t = 0.0
+			main.sfx.play("chest_open")
 		if open_t >= 0.0:
 			open_t += delta
 			queue_redraw()
@@ -164,8 +165,8 @@ func _draw() -> void:
 			Scribble.stroke(self, Vector2(4, -6), Vector2(11, -3), 5, 2.5, Color(0.9, 0.85, 0.75))
 
 
-const CHEST_OPEN_TIME := 0.45  # s for the lid to swing open
-const CHEST_OPEN_HOLD := 0.2   # s it stays open, glowing, before the item choice
+const CHEST_OPEN_TIME := 0.3   # s for the lid to swing open
+const CHEST_OPEN_HOLD := 0.1   # s it stays open, glowing, before the item choice
 
 
 ## The chest's lid: shut, or swinging back on its hinge (the top back edge,

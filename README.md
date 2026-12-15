@@ -233,6 +233,8 @@ Your torch makes a very quiet flame sound all the time. It gets quieter as the f
 
 Blade Storm uses the same blade sound, quieter, on every volley (every 0.15 seconds) plus an overlapping copy, so it sounds like each blade flying out. It keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
 
+Dagger Rain plays a blade clattering to the ground every time one of its daggers lands, plus an overlapping copy a few hundredths of a second later, so the whole rain rattles until the last dagger is down. Like Blade Storm, it keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
+
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
 Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.
@@ -253,4 +255,5 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/torch_loop.wav` | Fire, Torch, Fire Up Torch, Flame, Detailed (the clip is under a second, so its flame part was blended into an 8-second loop) |
 | `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |
 | `sounds/player_hit_1.wav` to `_9.wav` | Weapons, Blunt, Police Baton, Attack, Hit, Impact (its 9 hits, each cut out on its own, at most 0.9 s, with a short fade at the end) |
+| `sounds/dagger_rain.wav` | Weapons, Knife, Sword, Blade, Handle, Grab, Slide, Drop, Fall, Land, Impact, Rattle, Ring, Sharp (starting at its impact: the slide before it is cut off; made louder) |
 | `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (cut the same way) |

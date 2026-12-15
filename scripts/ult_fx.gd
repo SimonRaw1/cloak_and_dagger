@@ -20,6 +20,7 @@ func _process(delta: float) -> void:
 	match mode:
 		"rain":
 			if t >= 0.22:
+				main.sfx.play("dagger_rain")
 				for e in main.query_enemies(position, 26.0):
 					runner.hit(e, damage, Vector2.ZERO, "dagger")
 				queue_free()

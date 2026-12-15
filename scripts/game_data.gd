@@ -463,7 +463,7 @@ const RARITIES := [
 	{"name": "Legendary", "color": Color(0.95, 0.55, 0.05), "weight": 5.0},
 ]
 # Percent upgrades: Common rolls the range from the sheet, then these multiply it.
-const PCT_MULT := [1.0, 1.5, 2.0]
+const PCT_MULT := [1.0, 1.3, 1.8]
 
 # ---------------------------------------------------------------- spells --
 # "base" holds the spell's starting numbers. Each entry in "upgrades" is one

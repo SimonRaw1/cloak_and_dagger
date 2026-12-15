@@ -76,10 +76,10 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 
 | Rarity | Chance | Percent upgrade (e.g. Cooldown Reduction 8-12%) | Count upgrade (e.g. +1 blade) |
 |---|---|---|---|
-| Common | 38% | rolls the range (8-12%) | +1 |
-| Uncommon | 28% | ×1.5 (12-18%) | +2 |
-| Rare | 19% | ×2 (16-24%) | +1 and an Uncommon of another upgrade, or +2 and a Common of another |
-| Epic | 10% | Rare, plus a Common or Uncommon of another upgrade | +2 and an Uncommon of another |
+| Common | 31% | rolls the range (8-12%) | +1 |
+| Uncommon | 27% | ×1.3 (10.4-15.6%) | +2 |
+| Rare | 22% | ×1.8 (14.4-21.6%) | +1 and an Uncommon of another upgrade, or +2 and a Common of another |
+| Epic | 15% | Rare, plus a Common or Uncommon of another upgrade | +2 and an Uncommon of another |
 | Legendary | 5% | Rare on two different upgrades | +3 and a Common of another |
 
 - Some counts are **capped at +2 per card** (extra Daggers, Backstab Targets, Darts). Above that, a card stays at +2 and adds another upgrade instead.

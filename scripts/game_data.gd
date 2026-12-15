@@ -139,7 +139,7 @@ const SOUNDS := {
 	"fire_crackle": {"file": "res://sounds/fire_crackle.wav", "volume_db": -8.0, "loop": true, "near": 90.0, "far": 320.0},
 	# Your torch: a very quiet flame that loops, quieter as the fuel runs down
 	# and silent when it's out.
-	"torch_loop": {"file": "res://sounds/torch_loop.wav", "volume_db": -30.0, "loop": true},
+	"torch_loop": {"file": "res://sounds/torch_loop.wav", "volume_db": -26.0, "loop": true},
 	# Each Fan of Knives cast: a quick flurry of blade sounds
 	"fan_knives": {"file": "res://sounds/fan_knives.wav", "volume_db": -10.0, "pitch_vary": 0.12,
 		"copies": 4, "gap": [0.03, 0.06]},

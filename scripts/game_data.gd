@@ -49,7 +49,7 @@ const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
 ## the 2nd has 40% more health than the 1st, the 3rd 50% more than the 2nd,
 ## the 4th 60% more than the 3rd, and so on.
 ## Monster damage grows on the same schedule as their health, but only this
-## share of it: when health has gone up 10x (+900%), damage goes up +315%.
+## share of it: when health has gone up 10x (+900%), damage goes up +675%.
 const MONSTER_DAMAGE_SHARE := 0.75
 const BOSS_GROWTH_FROM := 2
 const BOSS_GROWTH_FIRST := 0.4

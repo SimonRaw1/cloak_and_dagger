@@ -126,17 +126,17 @@ The Fire Lighter's **Ember Nova** and **Firebomb** are still in the code, waitin
 | Item | Who | Effect |
 |---|---|---|
 | Whale Oil Flask | Any | Your torch burns 20% slower. |
-| Polished Reflector | Any | Your torch light reaches 20% further (so direct attacks reach further too). |
+| Polished Reflector | Any | Your torch light reaches 10% further (so direct attacks reach further too). |
 | Ember Pouch | Any | Fires you place last 40% longer. |
-| Quiet Boots | Any | Move 12% faster. |
-| Hearty Stew | Any | +25 max health, and you heal while standing in light. |
-| Lodestone Charm | Any | Pick things up from 20% further away. Its cards make food and chests drop more often. |
+| Quiet Boots | Any | Move 8% faster. |
+| Hearty Stew | Any | +20 max health, and you heal while standing in light. |
+| Lodestone Charm | Any | Pick things up from 10% further away. Its cards make food drop more often. |
 | Flint and Steel | Any | Gives you a fire kit now. Fire kits drop 25% more often and take 20% less time to place. Its Fire burns upgrade makes fires you place deal 4 damage a second to monsters in their light. |
-| Glass Lantern | Any | Your light stays full size until your torch is down to 50% fuel. |
-| Light Armour | Any | +5 armour. Its Burn attackers card sets monsters that hit you on fire for 10 damage. |
+| Glass Lantern | Any | Your light stays full size until your torch is down to 70% fuel. |
+| Light Armour | Any | +2 armour. Its Burn attackers card sets monsters that hit you on fire for 6 damage. |
 | Time Stone | Any | All your cooldowns are 10% shorter. Its Double cast card gives attack spells (Thrown Daggers, Backstab, Poison Darts, Fan of Knives) a 10% chance to cast twice. |
 | Amplifier Glass | Any | The range/radius of all area of effect abilities (Fan of Knives, Smoke Bomb, Toxic Cloud, Dagger Rain) is 10% bigger. Its cards also widen your torch light. |
-| Whetstone | Rogue | Blade and dagger spells deal 10% more damage. |
+| Whetstone | Rogue | Blade and dagger spells deal 10% more damage. Its Damage card raises both together. |
 
 Each item's 5 upgrades and their amounts are in `ITEMS` in `game_data.gd`, and in the Items tab of the design sheet.
 

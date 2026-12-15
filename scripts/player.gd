@@ -250,8 +250,8 @@ func recalc() -> void:
 	pull_mult = _iv("charm", "pull", 1.0)
 	food_drop_mult = _iv("charm", "food_drop", 1.0)
 	chest_drop_mult = _iv("charm", "chest_drop", 1.0)
-	blade_mult = _iv("whetstone", "blade", 1.0)
-	dagger_mult = _iv("whetstone", "dagger", 1.0)
+	blade_mult = _iv("whetstone", "blade", 1.0) * _iv("whetstone", "damage", 1.0)
+	dagger_mult = _iv("whetstone", "dagger", 1.0) * _iv("whetstone", "damage", 1.0)
 	# Crits: the class's own chance and damage, plus Whetstone on top
 	crit_chance = float(cs.get("crit_chance", 0.0)) / 100.0 + _iv("whetstone", "crit", 0.0) + _cr("crit")
 	damage_mult = 1.0 + _cr("damage")

@@ -52,10 +52,17 @@ static func roll_rarity(rng: RandomNumberGenerator) -> int:
 
 ## Upgrades that can go on a normal card now. With `others_only`, locked
 ## unlock-upgrades are left out (they can't ride along as a second upgrade).
+## Move speed upgrades ("move": true) stop coming up once true: set by main
+## when your move speed has reached the cap (GameData.MAX_SPEED_BONUS).
+static var speed_capped := false
+
+
 static func _normal(def: Dictionary, state: Dictionary, others_only: bool) -> Array:
 	var out := []
 	for a in def["upgrades"]:
 		if a["type"] == "legendary":
+			continue
+		if speed_capped and a.get("move", false):
 			continue
 		if a["type"] == "once" and (others_only or state["taken"].has(a["id"])):
 			continue

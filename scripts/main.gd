@@ -583,6 +583,8 @@ func _new_choice(type: String, id: String, def: Dictionary) -> Dictionary:
 
 
 func _upgrade_choice(type: String, id: String, def: Dictionary, state: Dictionary) -> Dictionary:
+	# Already as fast as you can go: no more move speed cards
+	Upgrades.speed_capped = player.speed_mult >= 1.0 + GameData.MAX_SPEED_BONUS - 0.001
 	var card := Upgrades.make_card(def, state, rng)
 	if card.is_empty():
 		return {}

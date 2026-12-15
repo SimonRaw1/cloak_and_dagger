@@ -22,10 +22,10 @@ const TYPES := {
 	"hound": {"hp": 18.0, "speed": 0.0, "dmg": 10.0, "r": 14.0, "xp": 4,
 		"orb": 0.04, "food": 0.015, "kit": 0.005, "item": 0.01, "h": 34.0,
 		"eye": Color(1.0, 0.85, 0.25), "eyes": [Vector2(19, -27), Vector2(23, -27)], "eye_size": 1.8},
-	"brute": {"hp": 110.0, "speed": 122.5, "vary": 0.1, "dmg": 18.0, "r": 24.0, "xp": 16,
+	"brute": {"hp": 120.0, "speed": 122.5, "vary": 0.1, "dmg": 18.0, "r": 24.0, "xp": 10,
 		"orb": 0.05, "food": 0.02, "kit": 0.01, "item": 0.04, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
-	"horror": {"hp": 1100.0, "boss": true, "speed": 155.0, "vary": 0.0, "dmg": 30.0, "r": 40.0, "xp": 100,
+	"horror": {"hp": 1300.0, "boss": true, "speed": 155.0, "vary": 0.0, "dmg": 30.0, "r": 40.0, "xp": 100,
 		"orb": 1.0, "food": 1.0, "kit": 0.04, "item": 1.0, "h": 110.0,
 		"eye": Color(1.0, 0.3, 0.85), "eyes": [Vector2(-10, -78), Vector2(2, -84), Vector2(14, -78)], "eye_size": 3.4},
 }

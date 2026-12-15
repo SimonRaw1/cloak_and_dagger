@@ -12,8 +12,8 @@ const TICK := 0.25
 var main: Node
 var runner: SkillRunner
 var dir := Vector2.LEFT
-var length := 220.0
-var width := 40.0
+var length := 110.0
+var width := 30.0
 var dps := 9.0
 var duration := 4.0
 var slow := 0.0

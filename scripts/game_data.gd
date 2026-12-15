@@ -13,9 +13,9 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
-const XP_BASE := 0.0
-const XP_PER_LEVEL := 4.3
-const XP_CURVE := 2.4
+const XP_BASE := 2.0
+const XP_PER_LEVEL := 4.1
+const XP_CURVE := 2.8
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -487,8 +487,8 @@ const SKILLS := {
 		"desc": "Hurl a dagger at the nearest monster in your light.",
 		"base": {"damage": 12.0, "cooldown": 1.0, "count": 1, "pierce": 0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "cap": 2},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 		],
@@ -498,10 +498,10 @@ const SKILLS := {
 		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
 		"base": {"damage": 19.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "count", "name": "Blades", "type": "count", "stat": "count", "lo": 1, "hi": 2, "ulo": 3, "uhi": 3},
-			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 18, "hi": 25},
-			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 15, "hi": 25},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
+			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
+			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 10, "hi": 15},
+			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 10, "hi": 15},
 		],
 	},
 	"backstab": {
@@ -509,8 +509,8 @@ const SKILLS := {
 		"desc": "Strike the strongest monster in your light from behind for heavy damage. Bosses first.",
 		"base": {"damage": 30.0, "cooldown": 3.0, "count": 1},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "count", "name": "Targets", "type": "count", "stat": "count", "cap": 2},
 		],
 	},
@@ -519,8 +519,8 @@ const SKILLS := {
 		"desc": "Fire a dart that poisons a monster in your light for 4 seconds.",
 		"base": {"damage": 6.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
-			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 15, "hi": 22},
+			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
+			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
 			{"id": "count", "name": "Darts", "type": "count", "stat": "count", "cap": 2},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
 			{"id": "spread", "name": "Spreading poison", "type": "legendary", "stat": "spread", "value": 1,
@@ -532,11 +532,11 @@ const SKILLS := {
 		"desc": "Throw 6 knives out all around you.",
 		"base": {"damage": 20.0, "cooldown": 3.2, "count": 6, "pierce": 0, "radius": 260.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "count", "name": "Knives", "type": "count", "stat": "count", "lo": 2, "hi": 3, "ulo": 4, "uhi": 5},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
+			{"id": "count", "name": "Knives", "type": "count", "stat": "count", "lo": 1, "hi": 2, "ulo": 3, "uhi": 3},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
-			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 14, "hi": 20},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 8, "hi": 12},
 		],
 	},
 	"grenade": {
@@ -545,11 +545,11 @@ const SKILLS := {
 		# damage: per dagger. count: daggers. radius: how far they fly (px).
 		"base": {"damage": 6.0, "cooldown": 3.0, "count": 20, "pierce": 0, "radius": 150.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "lo": 3, "hi": 5, "ulo": 6, "uhi": 8},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
-			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 14, "hi": 20},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 8, "hi": 12},
 		],
 	},
 	"wake": {
@@ -557,12 +557,12 @@ const SKILLS := {
 		"desc": "Throw a spiked mat down behind you, across your path. Monsters walking over it take 9 damage a second. Lasts 4 seconds.",
 		# damage: per second on the mat. length/width: the mat (px), both grown by Size.
 		# barbed: how much monsters on it are slowed (Legendary card).
-		"base": {"damage": 9.0, "cooldown": 5.5, "length": 220.0, "width": 40.0, "size": 1.0, "duration": 4.0, "barbed": 0.0},
+		"base": {"damage": 9.0, "cooldown": 5.5, "length": 110.0, "width": 30.0, "size": 1.0, "duration": 4.0, "barbed": 0.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
-			{"id": "size", "name": "Size", "type": "pct", "stat": "size", "lo": 14, "hi": 20},
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 18, "hi": 25},
+			{"id": "size", "name": "Size", "type": "pct", "stat": "size", "lo": 5, "hi": 10},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
 			{"id": "barbed", "name": "Barbed", "type": "legendary", "stat": "barbed", "value": 0.3,
 				"text": "Monsters on the mat are slowed by 30%."},
 		],
@@ -574,11 +574,11 @@ const SKILLS := {
 		# distance: how far you blink (px)
 		"base": {"damage": 18.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 15},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "trail", "name": "Blade trail", "type": "unlock", "stat": "trail", "unlock": 2.0, "lo": 12, "hi": 18,
 				"text": "Leave a trail of blades that deals 90% of the dash's damage each second, for 2 seconds."},
-			{"id": "distance", "name": "Range", "type": "pct", "stat": "distance", "lo": 14, "hi": 20},
+			{"id": "distance", "name": "Range", "type": "pct", "stat": "distance", "lo": 8, "hi": 12},
 		],
 	},
 	"smoke": {
@@ -586,13 +586,13 @@ const SKILLS := {
 		"desc": "When you are hit, drop smoke. Monsters inside lose track of you for 2 seconds and try to run out of it.",
 		"base": {"cooldown": 12.0, "duration": 2.0, "radius": 130.0, "flee": 1.0, "touch": 0.0},
 		"upgrades": [
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 18, "hi": 25},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "flee", "name": "Run-out speed", "type": "unlock", "stat": "flee", "unlock": 1.10, "op": "add", "show": "bonus", "lo": 11, "hi": 15,
 				"text": "Monsters run out of the smoke 10% faster."},
 			{"id": "touch", "name": "Damage in smoke", "type": "unlock", "stat": "touch", "unlock": 5.0, "lo": 8, "hi": 12,
 				"text": "Any monster that touches the smoke takes 5 damage."},
-			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 14, "hi": 20},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 8, "hi": 12},
 		],
 	},
 	"cloak": {
@@ -600,9 +600,9 @@ const SKILLS := {
 		"desc": "Every few seconds, vanish for 1 second. Monsters lose you and wander off, and your light is hidden. New attacks wait until you reappear; Shadow Blades and running spells carry on.",
 		"base": {"cooldown": 10.0, "duration": 1.0, "move": 1.0, "attack": 0},
 		"upgrades": [
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 18, "hi": 25},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
-			{"id": "move", "name": "Move speed while hidden", "type": "unlock", "stat": "move", "unlock": 1.10, "op": "add", "show": "bonus", "lo": 8, "hi": 12,
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
+			{"id": "move", "name": "Move speed while hidden", "move": true, "type": "unlock", "stat": "move", "unlock": 1.10, "op": "add", "show": "bonus", "lo": 8, "hi": 12,
 				"text": "Run 10% faster while hidden."},
 			{"id": "attack", "name": "Cloaked attack", "type": "legendary", "stat": "attack", "value": 1,
 				"text": "Your spells keep attacking while you are cloaked."},
@@ -633,8 +633,8 @@ const ULTIMATES := {
 		"desc": "For 4 seconds, knives fly out all around you without stopping.",
 		"base": {"damage": 10.0, "cooldown": 25.0, "duration": 4.0, "count": 4, "pierce": 1},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 14},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
 			{"id": "count", "name": "Knives per volley", "type": "count", "stat": "count"},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
@@ -645,8 +645,8 @@ const ULTIMATES := {
 		"desc": "Strike the 5 strongest monsters in your light for 60 damage each.",
 		"base": {"damage": 60.0, "cooldown": 20.0, "count": 5, "execute": 0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 14},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "count", "name": "Targets", "type": "count", "stat": "count", "cap": 2},
 			{"id": "execute", "name": "Execute", "type": "legendary", "stat": "execute", "value": 1,
 				"text": "Monsters left below 25% health die at once (not bosses)."},
@@ -657,8 +657,8 @@ const ULTIMATES := {
 		"desc": "For 5 seconds, every monster in your light is slowed by 40% and takes 10 damage a second.",
 		"base": {"damage": 10.0, "cooldown": 15.0, "duration": 5.0, "slow": 0.4},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 14},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
 			{"id": "slow", "name": "Slow", "type": "pct", "stat": "slow", "op": "add", "show": "pct", "lo": 10, "hi": 15},
 		],
@@ -668,8 +668,8 @@ const ULTIMATES := {
 		"desc": "Release a poison cloud around you for 6 seconds. Monsters inside are poisoned for 12 damage a second.",
 		"base": {"damage": 12.0, "cooldown": 25.0, "duration": 6.0, "radius": 200.0},
 		"upgrades": [
-			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 10, "hi": 14},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
 		],
@@ -682,7 +682,7 @@ const ULTIMATES := {
 		"upgrades": [
 			{"id": "gather", "name": "Gathering rain", "type": "once", "stat": "gather", "value": 1,
 				"text": "Dagger Rain pulls in every drop lying in its circle."},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
 			{"id": "rate", "name": "Daggers per second", "type": "pct", "stat": "rate", "lo": 20, "hi": 30},
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
 			# "unit": "s" rolls plain seconds (1-2 s at Common) instead of a percent
@@ -694,10 +694,10 @@ const ULTIMATES := {
 		"desc": "For 6 seconds, all your other spells recharge twice as fast.",
 		"base": {"cooldown": 30.0, "duration": 6.0, "speed": 2.0, "move": 1.0},
 		"upgrades": [
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 10},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 15, "hi": 20},
 			{"id": "speed", "name": "Recharge speed", "type": "pct", "stat": "speed", "lo": 15, "hi": 22},
-			{"id": "move", "name": "Move speed in frenzy", "type": "unlock", "stat": "move", "unlock": 1.2, "op": "add", "show": "bonus", "lo": 20, "hi": 30,
+			{"id": "move", "name": "Move speed in frenzy", "move": true, "type": "unlock", "stat": "move", "unlock": 1.2, "op": "add", "show": "bonus", "lo": 20, "hi": 30,
 				"text": "Move 20% faster during the frenzy."},
 		],
 	},
@@ -743,8 +743,8 @@ const ITEMS := {
 		"desc": "Move 12% faster.",
 		"base": {"speed": 1.12, "dark_speed": 1.0, "hit_speed": 0.0, "dodge": 0.0},
 		"upgrades": [
-			{"id": "speed", "name": "Move speed", "type": "pct", "stat": "speed", "lo": 6, "hi": 9},
-			{"id": "hit", "name": "Speed after being hit", "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "op": "add", "show": "pct", "lo": 20, "hi": 30,
+			{"id": "speed", "name": "Move speed", "move": true, "type": "pct", "stat": "speed", "lo": 6, "hi": 9},
+			{"id": "hit", "name": "Speed after being hit", "move": true, "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "op": "add", "show": "pct", "lo": 20, "hi": 30,
 				"text": "Move 20% faster for 1.5 seconds after you are hit."},
 			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "show": "pct", "lo": 8, "hi": 12,
 				"text": "5% chance to dodge a monster's hit."},

@@ -358,10 +358,14 @@ func _spawn_enemy(kind: String) -> void:
 	e.main = self
 	# Health goes up in steps, once a minute from 6:00 (GameData.MONSTER_GROWTH).
 	# Bosses instead get stronger with each one that comes.
+	var mult: float
 	if Enemy.TYPES[kind].get("boss", false):
-		e.setup(kind, GameData.boss_hp_mult(int(wave_of.get(kind, 0)) + 1))
+		mult = GameData.boss_hp_mult(int(wave_of.get(kind, 0)) + 1)
 	else:
-		e.setup(kind, GameData.monster_hp_mult(elapsed))
+		mult = GameData.monster_hp_mult(elapsed)
+	e.setup(kind, mult)
+	# Their hits get harder too, by a share of the health growth
+	e.damage *= 1.0 + (mult - 1.0) * GameData.MONSTER_DAMAGE_SHARE
 	e.position = pos
 	world.add_child(e)
 	enemies.append(e)

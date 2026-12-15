@@ -160,8 +160,8 @@ const SOUNDS := {
 }
 
 # Healing from drops (Monsters tab, Healing section)
-const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
-const FOOD_HEAL := 30.0             # health a piece of food heals, before food healing bonuses
+const HEALTH_ORB_HEAL := 0.05       # share of max health an orb heals
+const FOOD_HEAL := 0.10             # share of max health a piece of food heals, before food healing bonuses
 
 # Torch
 const TORCH_MAX_FUEL := 100.0       # seconds of light at base burn rate
@@ -428,7 +428,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 1.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.5, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade", "wake"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
@@ -439,7 +439,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 1.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 250.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.5, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 250.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
@@ -449,7 +449,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 5.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 200.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 2.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 200.0},
 		"spells": [],
 	},
 }
@@ -755,8 +755,8 @@ const ITEMS := {
 	},
 	"stew": {
 		"name": "Hearty Stew", "abbr": "STW", "class": "any", "color": Color(0.75, 0.4, 0.35),
-		"desc": "+20 max health, regenerate 0.5/sec while in light.",
-		"base": {"hp_bonus": 20.0, "hp_mult": 1.0, "regen": 0.5, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
+		"desc": "+10 max health, regenerate 0.5/sec while in light.",
+		"base": {"hp_bonus": 10.0, "hp_mult": 1.0, "regen": 0.5, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
 		"upgrades": [
 			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 2, "hi": 3},
 			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 1, "hi": 2},

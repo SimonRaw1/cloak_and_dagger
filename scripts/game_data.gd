@@ -182,9 +182,9 @@ const MOONBEAM_SPACING := 600.0  # moon beams are at least this far apart
 ## luck: chest luck there. chests / debris: [least, most] of each. fire:
 ## the chance of a campfire. glint: the chance of a Silver glint as well.
 const SITES := {
-	"camp": {"name": "Old camp", "count": [0.6, 1.0, 0.6, 0.4, 0.0, 0.0], "size": 3, "luck": 1.1, "chests": [0, 1], "fire": 0.5, "glint": 0.0,
+	"camp": {"name": "Old camp", "count": [1.0, 1.5, 0.8, 0.5, 0.0, 0.4], "size": 4, "luck": 1.2, "chests": [0, 2], "fire": 0.6, "glint": 0.0,
 		"debris": {"camp": [2, 3], "branches": [2, 4], "grass": [1, 2]}},
-	"ruin": {"name": "Ruined building", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 6.0], "size": 3, "gap": 0, "luck": 1.6, "chests": [0, 1], "fire": 0.0, "glint": 0.005,
+	"ruin": {"name": "Ruined building", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 6.0], "size": 4, "gap": 0, "luck": 1.6, "chests": [0, 1], "fire": 0.0, "glint": 0.005,
 		"debris": {"rubble": [3, 6], "stones": [0, 2]}},
 }
 
@@ -213,7 +213,7 @@ const COMPONENTS := {
 ## Monster drop chances per kill (0.01 = 1%), from the Crafting Components tab.
 const MONSTER_COMPONENTS := {
 	"crawler": {"chitin": 0.01},
-	"hound": {"fang": 0.03, "leather": 0.005},
+	"hound": {"fang": 0.03, "leather": 0.01},
 	"brute": {"bone": 0.05, "iron": 0.01},
 	"horror": {"essence": 0.25},
 }
@@ -230,13 +230,13 @@ const DEBRIS := {
 	"grass": {"name": "Grass clump", "count": [20, 40, 4, 4, 2, 4], "find": 0.25,
 		"loot": [["fibre", 0.9, 1, 2], ["twig", 0.15, 1, 1]]},
 	"stones": {"name": "Stone pile", "count": [8, 8, 8, 40, 10, 12], "find": 0.25,
-		"loot": [["stone", 0.9, 1, 2], ["flint", 0.4, 1, 1]]},
+		"loot": [["stone", 0.9, 1, 2], ["flint", 0.7, 1, 3]]},
 	"stump": {"name": "Dead stump", "count": [0, 0, 28, 4, 0, 0], "find": 0.25,
-		"loot": [["resin", 0.6, 1, 1], ["twig", 0.4, 1, 2]]},
+		"loot": [["resin", 0.8, 1, 1], ["twig", 0.4, 1, 2]]},
 	"camp": {"name": "Abandoned camp", "count": [0, 0, 0, 0, 0, 0], "find": 0.25,
-		"loot": [["twig", 0.4, 1, 1], ["fibre", 0.3, 1, 1], ["ash", 0.65, 1, 2], ["leather", 0.45, 1, 2], ["glass", 0.2, 1, 2]]},
+		"loot": [["twig", 0.4, 1, 1], ["flint", 0.3, 1, 1], ["fibre", 0.3, 1, 1], ["ash", 0.65, 1, 2], ["leather", 0.8, 1, 3], ["glass", 0.45, 1, 1]]},
 	"rubble": {"name": "Rubble", "count": [0, 0, 0, 4, 2, 24], "find": 0.25,
-		"loot": [["stone", 0.9, 1, 1], ["glass", 0.35, 1, 1], ["iron", 0.3, 1, 1]]},
+		"loot": [["stone", 0.9, 1, 1], ["glass", 0.5, 1, 1], ["iron", 0.5, 1, 2]]},
 	"glint": {"name": "Silver glint", "count": [0.0, 0.0, 0.0, 0.0, 3.0, 0.0], "find": 1.0, "dark": 1200.0,
 		"loot": [["moonsilver", 1.0, 1, 1]]},
 }

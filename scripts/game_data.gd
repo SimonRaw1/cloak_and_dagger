@@ -29,10 +29,10 @@ const PLAYER_BASE_SPEED := 165.0
 ## Starting pickup range: 10% shorter than the starting torch light's radius.
 const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
 ## Item chests open when you come within this many px of them (they don't fly to you).
-const CHEST_PICKUP_RANGE := 100.0
+const CHEST_PICKUP_RANGE := 80.0
 ## Crafting components start sliding to you from this far (like XP gems);
 ## Lodestone Charm and Forager's Bag pickup range make it reach further.
-const COMPONENT_PICKUP_RANGE := 110.0
+const COMPONENT_PICKUP_RANGE := 90.0
 
 # Monsters
 ## Monster health is set in Thrown Daggers hits at the start of a run

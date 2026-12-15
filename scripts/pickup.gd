@@ -14,6 +14,7 @@ var record = null  # chests: their entry in WorldChunks, which remembers them wh
 var luck := 1.0    # chests: rarity luck of the area they are in
 var speed := 0.0
 var twinkle: GlowEyes
+var open_t := -1.0  # chests: time since the lid started opening (-1 = shut)
 var t := 0.0
 
 
@@ -77,8 +78,14 @@ func _process(delta: float) -> void:
 		if twinkle.size != sz:
 			twinkle.size = sz
 			twinkle.queue_redraw()
-		if dist < GameData.CHEST_PICKUP_RANGE:
-			_collect(p)
+		# Close enough: the lid swings open, then the item choice comes up
+		if open_t < 0.0 and dist < GameData.CHEST_PICKUP_RANGE:
+			open_t = 0.0
+		if open_t >= 0.0:
+			open_t += delta
+			queue_redraw()
+			if open_t >= CHEST_OPEN_TIME + CHEST_OPEN_HOLD:
+				_collect(p)
 		return
 	if not attracted and dist < p.pickup_radius:
 		attracted = true
@@ -142,12 +149,9 @@ func _draw() -> void:
 			draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 16, 5, 10, 0, 0.0), Color(0, 0, 0, 0.35))
 			var wood := Color(0.42, 0.27, 0.14)
 			Scribble.shape(self, PackedVector2Array([Vector2(-13, 0), Vector2(13, 0), Vector2(13, -13), Vector2(-13, -13)]), wood, 1, 2.0, 0.6)
-			Scribble.shape(self, PackedVector2Array([Vector2(-13, -13), Vector2(13, -13), Vector2(11, -20), Vector2(-11, -20)]), wood.lightened(0.1), 2, 2.0, 0.6)
-			draw_line(Vector2(-7, 0), Vector2(-7, -20), Scribble.INK, 2.0)
-			draw_line(Vector2(7, 0), Vector2(7, -20), Scribble.INK, 2.0)
-			draw_rect(Rect2(-2.5, -15, 5, 5), Color(0.85, 0.7, 0.3))
-			# Gold trim along the lid so it catches the eye
-			draw_line(Vector2(-11, -20), Vector2(11, -20), Color(0.95, 0.78, 0.35), 1.5)
+			draw_line(Vector2(-7, 0), Vector2(-7, -13), Scribble.INK, 2.0)
+			draw_line(Vector2(7, 0), Vector2(7, -13), Scribble.INK, 2.0)
+			_draw_lid(wood)
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		"orb":  # glowing red health orb
 			draw_circle(Vector2(0, -9), 9.0, Color(1.0, 0.2, 0.25, 0.25))
@@ -158,6 +162,53 @@ func _draw() -> void:
 		"meat":
 			Scribble.shape(self, Scribble.ellipse(Vector2(-2, -7), 7, 5, 10, 3, 0.1), Color(0.7, 0.3, 0.25), 4, 1.5)
 			Scribble.stroke(self, Vector2(4, -6), Vector2(11, -3), 5, 2.5, Color(0.9, 0.85, 0.75))
+
+
+const CHEST_OPEN_TIME := 0.45  # s for the lid to swing open
+const CHEST_OPEN_HOLD := 0.2   # s it stays open, glowing, before the item choice
+
+
+## The chest's lid: shut, or swinging back on its hinge (the top back edge,
+## y -20) as it opens, with gold light spilling out of the open chest.
+func _draw_lid(wood: Color) -> void:
+	var k := 0.0
+	if open_t >= 0.0:
+		k = clampf(open_t / CHEST_OPEN_TIME, 0.0, 1.0)
+		k = 1.0 - pow(1.0 - k, 3.0)  # quick at first, settling at the end
+	if k <= 0.0:
+		Scribble.shape(self, PackedVector2Array([Vector2(-13, -13), Vector2(13, -13), Vector2(11, -20), Vector2(-11, -20)]), wood.lightened(0.1), 2, 2.0, 0.6)
+		draw_line(Vector2(-7, -13), Vector2(-7, -20), Scribble.INK, 2.0)
+		draw_line(Vector2(7, -13), Vector2(7, -20), Scribble.INK, 2.0)
+		draw_rect(Rect2(-2.5, -15, 5, 5), Color(0.85, 0.7, 0.3))
+		draw_line(Vector2(-11, -20), Vector2(11, -20), Color(0.95, 0.78, 0.35), 1.5)
+		return
+	# The open mouth of the chest, dark inside with gold glowing up out of it
+	var mouth := PackedVector2Array([Vector2(-13, -13), Vector2(13, -13), Vector2(11, -20), Vector2(-11, -20)])
+	draw_colored_polygon(mouth, Color(0.12, 0.07, 0.04))
+	draw_colored_polygon(PackedVector2Array([Vector2(-9, -14), Vector2(9, -14), Vector2(8, -19), Vector2(-8, -19)]), Color(1.0, 0.8, 0.3, 0.8 * k))
+	draw_polyline(PackedVector2Array([mouth[0], mouth[1], mouth[2], mouth[3], mouth[0]]), Scribble.INK, 2.0)
+	# Light rising from it
+	var glow := Color(1.0, 0.85, 0.4, 0.35 * k)
+	draw_colored_polygon(PackedVector2Array([Vector2(-8, -18), Vector2(8, -18), Vector2(14, -18 - 22 * k), Vector2(-14, -18 - 22 * k)]), glow)
+	# The lid, swung back: its tip goes from the front edge (y -13) up over the hinge
+	var ang := k * 1.9
+	var tip := -20.0 + 7.0 * cos(ang) - 14.0 * sin(ang)
+	var w := 11.0 + 2.0 * sin(ang)
+	var lid := PackedVector2Array([Vector2(-11, -20), Vector2(11, -20), Vector2(w, tip), Vector2(-w, tip)])
+	var face := wood.lightened(0.1) if cos(ang) > 0.0 else wood.darkened(0.25)  # its underside once it's past upright
+	draw_colored_polygon(lid, face)
+	draw_polyline(PackedVector2Array([lid[0], lid[1], lid[2], lid[3], lid[0]]), Scribble.INK, 2.0)
+	draw_line(Vector2(-11, tip), Vector2(11, tip), Color(0.95, 0.78, 0.35), 1.5)
+	# A burst of sparkle as it finishes opening
+	if open_t > CHEST_OPEN_TIME * 0.6:
+		var b := clampf((open_t - CHEST_OPEN_TIME * 0.6) / (CHEST_OPEN_TIME * 0.4 + CHEST_OPEN_HOLD), 0.0, 1.0)
+		var a := sin(b * PI)
+		for i in 6:
+			var dir := Vector2.from_angle(-PI * (0.15 + 0.7 * i / 5.0))
+			var at := Vector2(0, -20) + dir * (8.0 + 18.0 * b)
+			var r := 1.5 + 2.5 * a
+			draw_line(at - Vector2(r, 0), at + Vector2(r, 0), Color(1, 0.95, 0.6, a), 1.2)
+			draw_line(at - Vector2(0, r), at + Vector2(0, r), Color(1, 0.95, 0.6, a), 1.2)
 
 
 ## A small crafting component on the ground, by its look (GameData.COMPONENTS).

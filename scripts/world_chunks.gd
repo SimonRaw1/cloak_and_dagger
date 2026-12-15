@@ -71,10 +71,6 @@ func populate(rng: RandomNumberGenerator) -> void:
 				continue
 			var a: Dictionary = GameData.AREAS[MapLayout.area[i]]
 			var corner := MapLayout.origin + Vector2(tx, ty) * MapLayout.TILE
-			if rng.randf() < float(a["fires"]) * per_tile:
-				var p := corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226))
-				if MapLayout.is_open(p, 90.0) and _near(fires_at, p, GameData.WORLD_FIRE_SPACING) == null:
-					_add_fire(p, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
 			if rng.randf() < float(a.get("beams", 0.0)) * per_tile:
 				var bp := corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226))
 				if MapLayout.is_open(bp, 60.0) and _near(beams_at, bp, GameData.MOONBEAM_SPACING) == null:
@@ -88,6 +84,7 @@ func populate(rng: RandomNumberGenerator) -> void:
 			var chest_n: float = lerpf(float(a["chests"][0]), float(a["chests"][1]), pick)
 			if rng.randf() < chest_n * per_tile:
 				chest_spots.append([corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226)), float(a["luck"])])
+	_place_fires(rng)
 	_populate_sites(rng)
 	populate_progress = 0.95
 	# Chests go in after the fires so they can keep out of campfire light
@@ -116,7 +113,7 @@ func _populate_sites(rng: RandomNumberGenerator) -> void:
 			return null
 		if rng.randf() < float(d["fire"]):
 			var fp = spot.call(90.0)
-			if fp != null:
+			if fp != null and _near(fires_at, fp, GameData.WORLD_FIRE_SPACING) == null:
 				_add_fire(fp, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
 		for i in rng.randi_range(int(d["chests"][0]), int(d["chests"][1])):
 			var cp = spot.call(40.0)
@@ -133,6 +130,56 @@ func _populate_sites(rng: RandomNumberGenerator) -> void:
 					if not debris_at.has(k):
 						debris_at[k] = []
 					debris_at[k].append(_debris_record(dp, kind, rng))
+
+
+## Campfires, spread evenly rather than dropped at random (random drops clump
+## together and leave long empty stretches). Each area type lays its own grid
+## over the map, sized so it gets its "fires" per density square: one fire in
+## each grid square, at a random spot in the middle part of it, kept only if
+## that spot is in this area. If the spot is blocked (a tree, rocks), nearby
+## open ground in the same area is tried instead of giving up.
+func _place_fires(rng: RandomNumberGenerator) -> void:
+	var lo := MapLayout.origin
+	var hi := MapLayout.origin + Vector2.ONE * MapLayout.n * MapLayout.TILE
+	for ai in GameData.AREAS.size():
+		var per: float = GameData.AREAS[ai]["fires"]
+		if per <= 0.0:
+			continue
+		var s: float = GameData.DENSITY_SQUARE / sqrt(per)
+		var off := Vector2(rng.randf() * s, rng.randf() * s)
+		var y := lo.y - off.y
+		while y < hi.y:
+			var x := lo.x - off.x
+			while x < hi.x:
+				var p := Vector2(x + rng.randf_range(0.15, 0.85) * s, y + rng.randf_range(0.15, 0.85) * s)
+				if _area_at(p) == ai:
+					var spot = _open_near(p, ai, s * 0.3, rng)
+					if spot != null and _near(fires_at, spot, GameData.WORLD_FIRE_SPACING) == null:
+						_add_fire(spot, rng.randf_range(GameData.WORLD_FIRE_FUEL_MIN, GameData.WORLD_FIRE_FUEL_MAX))
+				x += s
+			y += s
+
+
+## The area type at a point, or -1 off the map / on water or cliffs.
+func _area_at(p: Vector2) -> int:
+	var t := MapLayout.tile_of(p)
+	var n := MapLayout.n
+	if t.x < 0 or t.y < 0 or t.x >= n or t.y >= n:
+		return -1
+	var i := t.y * n + t.x
+	if MapLayout.terrain[i] == MapLayout.WATER or MapLayout.terrain[i] == MapLayout.CLIFF:
+		return -1
+	return MapLayout.area[i]
+
+
+## `p` if a campfire fits there, else the first of a few tries within
+## `reach` of it that fits and is still in area `ai`; null if none do.
+func _open_near(p: Vector2, ai: int, reach: float, rng: RandomNumberGenerator):
+	for k in 24:
+		var q := p if k == 0 else p + Vector2.from_angle(rng.randf() * TAU) * reach * sqrt(rng.randf())
+		if MapLayout.is_open(q, 90.0) and _area_at(q) == ai:
+			return q
+	return null
 
 
 func _add_fire(p: Vector2, fuel: float) -> void:

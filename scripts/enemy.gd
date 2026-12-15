@@ -15,7 +15,7 @@ const TYPES := {
 	# Drop chances per kill (0.02 = 2%): "orb" health orb, "food", "kit" fire
 	# kit, "item" item chest. Lodestone Charm adds to food and chest chances;
 	# Ember Pouch and Flint and Steel multiply the fire kit chance.
-	"crawler": {"hp": 9.0, "speed": 135.0, "vary": 0.075, "dmg": 5.0, "r": 12.0, "xp": 2,
+	"crawler": {"hp": 11.0, "speed": 135.0, "vary": 0.075, "dmg": 5.0, "r": 12.0, "xp": 2,
 		"orb": 0.005, "food": 0.0025, "kit": 0.001, "item": 0.0, "h": 26.0,
 		"eye": Color(1.0, 0.25, 0.2), "eyes": [Vector2(7, -14), Vector2(11, -13)], "eye_size": 1.6},
 	# Wolves have one fixed speed (GameData.HOUND_SPEED), no random spread

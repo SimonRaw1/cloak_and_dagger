@@ -471,7 +471,7 @@ func _step(delta: float) -> void:
 	fx.mode = "step"
 	fx.a = from
 	fx.b = to
-	fx.dur = 0.4
+	fx.dur = 0.65
 	main.fx_layer.add_child(fx)
 
 

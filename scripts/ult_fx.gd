@@ -68,12 +68,9 @@ func _draw() -> void:
 			draw_line(Vector2(-4, y - 16), Vector2(4, y - 16), Scribble.INK, 2.0)
 			draw_arc(Vector2.ZERO, 10.0 * k, 0, TAU, 16, Color(0, 0, 0, 0.3 * k), 2.0)
 		"zone":
-			# A faint steel-blue disc with a ring that slowly turns
-			draw_circle(Vector2.ZERO, radius, Color(0.6, 0.65, 0.8, 0.08))
-			for i in 12:
-				var a0 := TAU * i / 12.0 + t * 0.6
-				draw_arc(Vector2.ZERO, radius, a0, a0 + TAU / 24.0, 6, Color(0.82, 0.86, 0.95, 0.55), 2.0)
-			draw_arc(Vector2.ZERO, radius * 0.97, 0, TAU, 48, Color(0.75, 0.8, 0.92, 0.18), 1.0)
+			# Just a soft pale pool of light: brightest in the middle, fading
+			# out toward the edge, with no ring around it
+			draw_texture_rect(_pool(), Rect2(-radius, -radius, radius * 2.0, radius * 2.0), false)
 		"cloud":
 			for i in 16:
 				var ang := TAU * i / 16.0 + t * 0.25 * (1.0 if i % 2 == 0 else -1.0)
@@ -84,3 +81,20 @@ func _draw() -> void:
 			var r: float = main.player.light_reach()
 			draw_arc(Vector2.ZERO, r, 0, TAU, 64, Color(0.35, 0.2, 0.65, 0.55), 6.0, true)
 			draw_circle(Vector2.ZERO, r, Color(0.2, 0.1, 0.35, 0.12))
+
+
+## A soft round pool of pale light (made once, shared by every Dagger Rain).
+static var _pool_tex: GradientTexture2D
+static func _pool() -> GradientTexture2D:
+	if _pool_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.7, 1.0])
+		g.colors = PackedColorArray([Color(0.78, 0.82, 0.96, 0.26), Color(0.75, 0.8, 0.95, 0.16), Color(0.75, 0.8, 0.95, 0.0)])
+		_pool_tex = GradientTexture2D.new()
+		_pool_tex.gradient = g
+		_pool_tex.fill = GradientTexture2D.FILL_RADIAL
+		_pool_tex.fill_from = Vector2(0.5, 0.5)
+		_pool_tex.fill_to = Vector2(1.0, 0.5)
+		_pool_tex.width = 256
+		_pool_tex.height = 256
+	return _pool_tex

@@ -103,7 +103,9 @@ var ultimate := ""  # ultimate id, once learned
 var ult_state := {}
 var frenzy_move := 1.0  # Shadow Frenzy move speed while it's active
 # Shadow Step: a quick dash from dash_from to dash_to (dash_t counts up to DASH_TIME)
-const DASH_TIME := 0.18
+const DASH_TIME := 0.43
+const DASH_SAFE_AFTER := 0.5  # no damage of any kind during the dash and this long after
+var step_immune := 0.0
 var dashing := false
 var dash_from := Vector2.ZERO
 var dash_to := Vector2.ZERO
@@ -165,7 +167,7 @@ func start_dash(to: Vector2) -> void:
 	_ghost_t = 0.0
 	if absf(to.x - position.x) > 1.0:
 		facing = signf(to.x - position.x)
-	invuln = maxf(invuln, DASH_TIME + 0.15)
+	step_immune = DASH_TIME + DASH_SAFE_AFTER
 
 
 func _dash(delta: float) -> void:
@@ -300,6 +302,7 @@ func _process(delta: float) -> void:
 	_update_darkness(delta)
 
 	invuln = maxf(0.0, invuln - delta)
+	step_immune = maxf(0.0, step_immune - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	modulate = Color(1.0, 0.35, 0.35) if hurt_flash > 0.0 else Color.WHITE
 	if cloaked:
@@ -363,7 +366,7 @@ func _update_darkness(delta: float) -> void:
 
 ## Damage from a monster touching you. Short invulnerability afterwards.
 func take_hit(amount: float, from: Node = null) -> void:
-	if invuln > 0.0 or dead:
+	if invuln > 0.0 or step_immune > 0.0 or dead:
 		return
 	invuln = 0.75
 	if dodge > 0.0 and randf() < dodge:
@@ -381,7 +384,7 @@ func take_hit(amount: float, from: Node = null) -> void:
 
 ## Raw damage with no invulnerability (used by darkness).
 func hurt(amount: float) -> void:
-	if dead:
+	if dead or step_immune > 0.0:
 		return
 	hp -= amount
 	if hp <= 0.0:

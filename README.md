@@ -94,10 +94,9 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Backstab | Light | Stabs the strongest monster in your light for heavy damage: bosses first, then the highest max health. |
 | Poison Darts | Light | Poisons a monster for 6 seconds. Prefers monsters that aren't poisoned yet. |
 | Fan of Knives | Area | Throws 6 knives out all around you. |
+| Shadow Step | Area | Every 6 seconds while you're moving, you blink 187 px the way you're going, cutting every monster you pass through for 10 damage and taking no hits for a moment. Upgrades can slow the monsters you cut, leave a trail of blades behind you, and make the blink longer (Range). |
 | Smoke Bomb | Area | When you're hit, drops smoke. Monsters in it lose you and run out of it. |
 | Night Cloak | — | Every 10 seconds you vanish for 1 second (its icon shows the seconds left, and its cooldown starts when you reappear): your light goes out and monsters wander off. While hidden you don't start new attacks (unless you get the Legendary **Cloaked attack**), but nothing is wasted: Shadow Blades keep cutting, anything already running (Blade Storm, Dagger Rain, Nightfall, Toxic Cloud, Shadow Frenzy) carries on, and cooldowns keep counting down. A spell that's ready while you're hidden fires the moment the cloak ends. |
-
-**Shadow Step** is cut for now. Its code is still there (`"step"` in `game_data.gd` and `_step()` in `skill_runner.gd`), so it can come back by adding `"step"` to the Rogue's spell list.
 
 ### Rogue ultimates
 

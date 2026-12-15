@@ -260,8 +260,7 @@ const CLASSES := {
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
 		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
-		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
-		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
+		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
 	"firelighter": {
@@ -380,7 +379,8 @@ const SKILLS := {
 	"step": {
 		"name": "Shadow Step", "abbr": "STP", "class": "rogue", "range": "area", "color": Color(0.4, 0.35, 0.6),
 		"desc": "Blink a short way in the direction you move, cutting monsters you pass through.",
-		"base": {"damage": 15.0, "cooldown": 6.0, "distance": 170.0, "slow": 0.0, "trail": 0.0},
+		# distance: how far you blink (px)
+		"base": {"damage": 10.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
@@ -388,6 +388,7 @@ const SKILLS := {
 				"text": "Monsters you cut are slowed by 10% for 1.5 seconds."},
 			{"id": "trail", "name": "Blade trail duration", "type": "unlock", "stat": "trail", "unlock": 2.0, "lo": 6, "hi": 12,
 				"text": "Leave a trail of blades that deals 15% of the damage each second, for 2 seconds."},
+			{"id": "distance", "name": "Range", "type": "pct", "stat": "distance", "lo": 5, "hi": 10},
 		],
 	},
 	"smoke": {

@@ -149,7 +149,8 @@ func _card(id: String) -> Control:
 	var name_l := _label(20, r["name"])
 	name_l.add_theme_color_override("font_color", Color(0.97, 0.93, 0.85))
 	v.add_child(name_l)
-	var desc := _label(14, r["desc"] + " per level")
+	# What the next level gives; once it's fully crafted, what it gives in all
+	var desc := _label(14, _effect_text(id, lv) if lv < mx else _effect_text(id, -1) + (" in all" if mx > 1 else ""))
 	desc.add_theme_color_override("font_color", Color(0.8, 0.76, 0.68))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(desc)
@@ -199,6 +200,21 @@ func _card(id: String) -> Control:
 		ub.pressed.connect(_ask_undo.bind(id))
 		btns.add_child(ub)
 	return p
+
+
+## The recipe's effect for one level (its own number), or for every level
+## together when `lv` is -1. Fractions are percentages (0.05 -> 5%).
+func _effect_text(id: String, lv: int) -> String:
+	var r: Dictionary = GameData.RECIPES[id]
+	var v := 0.0
+	if lv < 0:
+		for x in r["per"]:
+			v += float(x)
+	else:
+		v = float(r["per"][lv])
+	var pct: bool = String(r["desc"]).contains("{v}%")
+	var shown := v * 100.0 if pct else v
+	return String(r["desc"]).replace("{v}", str(snappedf(shown, 0.1)).trim_suffix(".0"))
 
 
 func _cost_line(c: String, need: int) -> Control:

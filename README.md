@@ -267,3 +267,13 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/player_hit_1.wav` to `_9.wav` | Weapons, Blunt, Police Baton, Attack, Hit, Impact (its 9 hits, each cut out on its own, at most 0.9 s, with a short fade at the end) |
 | `sounds/dagger_rain.wav` | Weapons, Knife, Knives, Large, Scrape Together, Bright (silence at the start trimmed; made louder) |
 | `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (cut the same way) |
+
+## Making a build to share
+
+The Windows export preset is set up (`export_presets.cfg`): one .exe with the whole game packed inside. Install the export templates once (Godot: Editor → Manage Export Templates → Download and Install), then Project → Export → Export Project, or from a terminal:
+
+```
+Godot_v4.8-stable_win64.exe --headless --path . --export-release "Windows Desktop" export/CloakAndDagger.exe
+```
+
+Zip the .exe and send it. The `export` folder is kept out of git. The build includes the Epidemic Sound clips on this computer.

@@ -94,7 +94,7 @@ var dark_time := 0.0
 # Progress
 var xp := 0
 var level := 1
-var xp_to_next := int(5 * GameData.XP_LEVEL_MULT)
+var xp_to_next := int(GameData.XP_FIRST * GameData.XP_LEVEL_MULT)
 var kills := 0
 var rerolls := 3  # level-up rerolls left this run
 var skills := {}  # spell id -> state (see Upgrades.new_state)
@@ -401,7 +401,7 @@ func add_xp(amount: int) -> void:
 	while xp >= xp_to_next:
 		xp -= xp_to_next
 		level += 1
-		xp_to_next = int((4 + level * 3 + pow(level, 1.3)) * GameData.XP_LEVEL_MULT)
+		xp_to_next = int((GameData.XP_BASE + GameData.XP_PER_LEVEL * level + pow(level, GameData.XP_CURVE)) * GameData.XP_LEVEL_MULT)
 		main.queue_level_up(level)
 
 

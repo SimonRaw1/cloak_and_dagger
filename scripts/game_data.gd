@@ -9,7 +9,13 @@ const MAX_ITEM_SLOTS := 6
 const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their turn
 
 # Levels
-## XP needed for each level is the old formula times this (2 = level up half as fast).
+## XP to go from level L to L+1 (the Levelling tab of the design sheet):
+## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
+## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
+const XP_FIRST := 7.0
+const XP_BASE := 7.0
+const XP_PER_LEVEL := 4.0
+const XP_CURVE := 1.5
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -144,22 +150,22 @@ const DENSITY_SQUARE := 5000.0
 ## rocks or "ruin" broken pillars). beams: moon beams per density square (Moonlit rocks only).
 ## tint: ground colour, mixed over the normal ground.
 const AREAS := [
-	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": [4.0, 8.0], "luck": 1.0, "blocked": 3.0,
+	{"name": "Clearing", "weight": 10.0, "fires": 8.0, "chests": [4.0, 8.0], "luck": 1.0, "blocked": 3.0,
 		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 30.0, "fires": 5.0, "chests": [6.0, 10.0], "luck": 0.8, "blocked": 6.0,
+	{"name": "Grassland", "weight": 30.0, "fires": 7.0, "chests": [6.0, 10.0], "luck": 0.8, "blocked": 6.0,
 		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 30.0, "fires": 4.0, "chests": [4.0, 6.0], "luck": 1.15, "blocked": 22.0,
+	{"name": "Deadwood", "weight": 30.0, "fires": 6.0, "chests": [4.0, 6.0], "luck": 1.15, "blocked": 22.0,
 		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 25.0, "fires": 3.0, "chests": [3.0, 5.0], "luck": 1.25, "blocked": 18.0,
+	{"name": "Rocky flats", "weight": 25.0, "fires": 5.0, "chests": [3.0, 5.0], "luck": 1.25, "blocked": 18.0,
 		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
 	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
 	# but moon beams (safe from the dark, though they don't refill your torch),
 	# rich chests and Moonsilver.
-	{"name": "Moonlit rocks", "weight": 3.0, "fires": 0.5, "chests": [1.0, 3.0], "luck": 2.2, "blocked": 16.0,
+	{"name": "Moonlit rocks", "weight": 3.0, "fires": 1.0, "chests": [1.0, 3.0], "luck": 2.2, "blocked": 16.0,
 		"obstacle": "moon", "scatter": 90.0, "scatter_kind": "moon", "beams": 8.0, "tint": Color(0.2, 0.16, 0.32, 0.75)},
 	# Pale flagstones, piles of fallen stone and the broken walls of old
 	# buildings (ruin sites, see SITES). Few fires, but the best chests.
-	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": [6.0, 6.0], "luck": 1.6, "blocked": 8.0,
+	{"name": "Ruins", "weight": 8.0, "fires": 2.0, "chests": [6.0, 6.0], "luck": 1.6, "blocked": 8.0,
 		"obstacle": "rocks", "scatter": 60.0, "scatter_kind": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
 ]
 const MOONBEAM_RADIUS := 150.0   # px of safe light under a moon beam
@@ -418,8 +424,8 @@ const SKILLS := {
 		"desc": "Hurl a dagger at the nearest monster in your light.",
 		"base": {"damage": 10.0, "cooldown": 1.0, "count": 1, "pierce": 0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 10},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 9, "hi": 15},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "cap": 2},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 		],
@@ -429,10 +435,10 @@ const SKILLS := {
 		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
 		"base": {"damage": 15.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
-			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 8, "hi": 14},
-			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 5, "hi": 8},
+			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 15, "hi": 21},
+			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 9, "hi": 12},
 		],
 	},
 	"backstab": {
@@ -440,8 +446,8 @@ const SKILLS := {
 		"desc": "Strike the strongest monster in your light from behind for heavy damage. Bosses first.",
 		"base": {"damage": 30.0, "cooldown": 3.0, "count": 1},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
 			{"id": "count", "name": "Targets", "type": "count", "stat": "count", "cap": 2},
 		],
 	},
@@ -450,10 +456,10 @@ const SKILLS := {
 		"desc": "Fire a dart that poisons a monster in your light for 6 seconds.",
 		"base": {"damage": 4.0, "duration": 6.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
-			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 8, "hi": 15},
+			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 15, "hi": 22},
 			{"id": "count", "name": "Darts", "type": "count", "stat": "count", "cap": 2},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
 			{"id": "spread", "name": "Spreading poison", "type": "legendary", "stat": "spread", "value": 1,
 				"text": "When a poisoned monster dies, the poison spreads to the nearest monster."},
 		],
@@ -463,11 +469,11 @@ const SKILLS := {
 		"desc": "Throw 6 knives out all around you.",
 		"base": {"damage": 6.0, "cooldown": 3.5, "count": 6, "pierce": 0, "radius": 260.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
 			{"id": "count", "name": "Knives", "type": "count", "stat": "count"},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 2, "hi": 6},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 5, "hi": 9},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
-			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
 		],
 	},
 	# CUT for now (not in the Rogue's spell list). Kept so it can come back.
@@ -477,11 +483,11 @@ const SKILLS := {
 		# distance: how far you blink (px)
 		"base": {"damage": 10.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "trail", "name": "Blade trail", "type": "unlock", "stat": "trail", "unlock": 2.0, "lo": 6, "hi": 12,
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "trail", "name": "Blade trail", "type": "unlock", "stat": "trail", "unlock": 2.0, "lo": 12, "hi": 18,
 				"text": "Leave a trail of blades that deals 90% of the dash's damage each second, for 2 seconds."},
-			{"id": "distance", "name": "Range", "type": "pct", "stat": "distance", "lo": 5, "hi": 10},
+			{"id": "distance", "name": "Range", "type": "pct", "stat": "distance", "lo": 10, "hi": 15},
 		],
 	},
 	"smoke": {
@@ -489,13 +495,13 @@ const SKILLS := {
 		"desc": "When you are hit, drop smoke. Monsters inside lose track of you for 2 seconds and try to run out of it.",
 		"base": {"cooldown": 12.0, "duration": 2.0, "radius": 130.0, "flee": 1.0, "touch": 0.0},
 		"upgrades": [
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "flee", "name": "Run-out speed", "type": "unlock", "stat": "flee", "unlock": 1.10, "op": "add", "show": "bonus", "lo": 6, "hi": 10,
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "flee", "name": "Run-out speed", "type": "unlock", "stat": "flee", "unlock": 1.10, "op": "add", "show": "bonus", "lo": 11, "hi": 15,
 				"text": "Monsters run out of the smoke 10% faster."},
-			{"id": "touch", "name": "Damage in smoke", "type": "unlock", "stat": "touch", "unlock": 5.0, "lo": 4, "hi": 8,
+			{"id": "touch", "name": "Damage in smoke", "type": "unlock", "stat": "touch", "unlock": 5.0, "lo": 8, "hi": 12,
 				"text": "Any monster that touches the smoke takes 5 damage."},
-			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
 		],
 	},
 	"cloak": {
@@ -503,9 +509,9 @@ const SKILLS := {
 		"desc": "Every few seconds, vanish for 1 second. Monsters lose you and wander off, and your light is hidden. New attacks wait until you reappear; Shadow Blades and running spells carry on.",
 		"base": {"cooldown": 10.0, "duration": 1.0, "move": 1.0, "attack": 0},
 		"upgrades": [
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "move", "name": "Move speed while hidden", "type": "unlock", "stat": "move", "unlock": 1.10, "op": "add", "show": "bonus", "lo": 4, "hi": 8,
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "move", "name": "Move speed while hidden", "type": "unlock", "stat": "move", "unlock": 1.10, "op": "add", "show": "bonus", "lo": 8, "hi": 12,
 				"text": "Run 10% faster while hidden."},
 			{"id": "attack", "name": "Cloaked attack", "type": "legendary", "stat": "attack", "value": 1,
 				"text": "Your spells keep attacking while you are cloaked."},
@@ -536,9 +542,9 @@ const ULTIMATES := {
 		"desc": "For 4 seconds, knives fly out all around you without stopping.",
 		"base": {"damage": 8.0, "cooldown": 30.0, "duration": 4.0, "count": 4, "pierce": 1},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
 			{"id": "count", "name": "Knives per volley", "type": "count", "stat": "count"},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 		],
@@ -548,8 +554,8 @@ const ULTIMATES := {
 		"desc": "Strike the 5 strongest monsters in your light for 60 damage each.",
 		"base": {"damage": 60.0, "cooldown": 25.0, "count": 5, "execute": 0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
 			{"id": "count", "name": "Targets", "type": "count", "stat": "count", "cap": 2},
 			{"id": "execute", "name": "Execute", "type": "legendary", "stat": "execute", "value": 1,
 				"text": "Monsters left below 25% health die at once (not bosses)."},
@@ -560,10 +566,10 @@ const ULTIMATES := {
 		"desc": "For 5 seconds, every monster in your light is slowed by 40% and takes 10 damage a second.",
 		"base": {"damage": 10.0, "cooldown": 30.0, "duration": 5.0, "slow": 0.4},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
-			{"id": "slow", "name": "Slow", "type": "pct", "stat": "slow", "op": "add", "show": "pct", "lo": 5, "hi": 10},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
+			{"id": "slow", "name": "Slow", "type": "pct", "stat": "slow", "op": "add", "show": "pct", "lo": 10, "hi": 15},
 		],
 	},
 	"toxic_cloud": {
@@ -571,10 +577,10 @@ const ULTIMATES := {
 		"desc": "Release a poison cloud around you for 6 seconds. Monsters inside are poisoned for 8 damage a second.",
 		"base": {"damage": 8.0, "cooldown": 28.0, "duration": 6.0, "radius": 200.0},
 		"upgrades": [
-			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
-			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
 		],
 	},
 	"dagger_rain": {
@@ -583,10 +589,10 @@ const ULTIMATES := {
 		# rate: daggers a second. duration: seconds. radius: of the circle (px).
 		"base": {"damage": 25.0, "cooldown": 28.0, "rate": 10.0, "duration": 2.0, "radius": 150.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "rate", "name": "Daggers per second", "type": "pct", "stat": "rate", "lo": 10, "hi": 20},
-			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "rate", "name": "Daggers per second", "type": "pct", "stat": "rate", "lo": 20, "hi": 30},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
 			# "unit": "s" rolls plain seconds (1-2 s at Common) instead of a percent
 			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "op": "add", "unit": "s", "lo": 1, "hi": 2},
 		],
@@ -596,10 +602,10 @@ const ULTIMATES := {
 		"desc": "For 6 seconds, all your other spells recharge twice as fast.",
 		"base": {"cooldown": 35.0, "duration": 6.0, "speed": 2.0, "move": 1.0},
 		"upgrades": [
-			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 10, "hi": 15},
-			{"id": "speed", "name": "Recharge speed", "type": "pct", "stat": "speed", "lo": 8, "hi": 15},
-			{"id": "move", "name": "Move speed in frenzy", "type": "unlock", "stat": "move", "unlock": 1.2, "op": "add", "show": "bonus", "lo": 10, "hi": 20,
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 17, "hi": 22},
+			{"id": "speed", "name": "Recharge speed", "type": "pct", "stat": "speed", "lo": 15, "hi": 22},
+			{"id": "move", "name": "Move speed in frenzy", "type": "unlock", "stat": "move", "unlock": 1.2, "op": "add", "show": "bonus", "lo": 20, "hi": 30,
 				"text": "Move 20% faster during the frenzy."},
 		],
 	},
@@ -614,9 +620,9 @@ const ITEMS := {
 		"desc": "Your torch burns 20% slower.",
 		"base": {"burn_time": 1.25, "max_fuel": 1.0, "kill_fuel": 0.0, "restoke": 1.0, "dark_resist": 1.0},
 		"upgrades": [
-			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 6, "hi": 10},
-			{"id": "fuel", "name": "Max fuel", "type": "pct", "stat": "max_fuel", "lo": 5, "hi": 10},
-			{"id": "kill", "name": "Fuel per kill", "type": "unlock", "stat": "kill_fuel", "unlock": 0.25, "lo": 10, "hi": 20,
+			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 11, "hi": 15},
+			{"id": "fuel", "name": "Max fuel", "type": "pct", "stat": "max_fuel", "lo": 10, "hi": 15},
+			{"id": "kill", "name": "Fuel per kill", "type": "unlock", "stat": "kill_fuel", "unlock": 0.25, "lo": 20, "hi": 30,
 				"text": "Each kill adds 0.25 seconds of torch fuel."},
 		],
 	},
@@ -625,7 +631,7 @@ const ITEMS := {
 		"desc": "Your torch light reaches 20% further.",
 		"base": {"radius": 1.2, "brightness": 1.0, "fire_radius": 1.0, "chest_reveal": 0.0, "eyes": 1.0},
 		"upgrades": [
-			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 6, "hi": 10},
+			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 11, "hi": 15},
 		],
 	},
 	"pouch": {
@@ -633,10 +639,10 @@ const ITEMS := {
 		"desc": "Fires you place last 40% longer.",
 		"base": {"fire_time": 1.4, "fire_size": 1.0, "kit_chance": 1.0, "fire_heal": 0.0, "fire_aura": 0.0},
 		"upgrades": [
-			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 12, "hi": 16},
-			{"id": "size", "name": "Placed fire size", "type": "pct", "stat": "fire_size", "lo": 8, "hi": 12},
-			{"id": "kits", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 8, "hi": 14},
-			{"id": "heal", "name": "Healing at fires", "type": "unlock", "stat": "fire_heal", "unlock": 1.0, "lo": 10, "hi": 20,
+			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 20, "hi": 24},
+			{"id": "size", "name": "Placed fire size", "type": "pct", "stat": "fire_size", "lo": 14, "hi": 18},
+			{"id": "kits", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 15, "hi": 21},
+			{"id": "heal", "name": "Healing at fires", "type": "unlock", "stat": "fire_heal", "unlock": 1.0, "lo": 20, "hi": 30,
 				"text": "Heal 1 health per second near any lit fire."},
 		],
 	},
@@ -645,10 +651,10 @@ const ITEMS := {
 		"desc": "Move 12% faster.",
 		"base": {"speed": 1.12, "dark_speed": 1.0, "hit_speed": 0.0, "dodge": 0.0},
 		"upgrades": [
-			{"id": "speed", "name": "Move speed", "type": "pct", "stat": "speed", "lo": 3, "hi": 6},
-			{"id": "hit", "name": "Speed after being hit", "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "op": "add", "show": "pct", "lo": 10, "hi": 20,
+			{"id": "speed", "name": "Move speed", "type": "pct", "stat": "speed", "lo": 6, "hi": 9},
+			{"id": "hit", "name": "Speed after being hit", "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "op": "add", "show": "pct", "lo": 20, "hi": 30,
 				"text": "Move 20% faster for 1.5 seconds after you are hit."},
-			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "show": "pct", "lo": 4, "hi": 8,
+			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "show": "pct", "lo": 8, "hi": 12,
 				"text": "5% chance to dodge a monster's hit."},
 		],
 	},
@@ -657,9 +663,9 @@ const ITEMS := {
 		"desc": "+25 max health, regenerate 0.5/sec while in light.",
 		"base": {"hp_bonus": 25.0, "hp_mult": 1.0, "regen": 0.5, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
 		"upgrades": [
-			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 6, "hi": 10},
-			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 10, "hi": 20},
-			{"id": "food", "name": "Food healing", "type": "pct", "stat": "food", "lo": 10, "hi": 20},
+			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 11, "hi": 15},
+			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 20, "hi": 30},
+			{"id": "food", "name": "Food healing", "type": "pct", "stat": "food", "lo": 20, "hi": 30},
 		],
 	},
 	"charm": {
@@ -668,10 +674,10 @@ const ITEMS := {
 		# food_drop / chest_drop multiply every monster's own drop chance
 		"base": {"pickup": 1.2, "xp": 1.0, "pull": 1.0, "food_drop": 1.0, "chest_drop": 1.0, "chest_reveal": 0.0},
 		"upgrades": [
-			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 10, "hi": 15},
-			{"id": "chestdrop", "name": "More chest drops", "type": "pct", "stat": "chest_drop", "lo": 3, "hi": 5},
-			{"id": "food", "name": "More food drops", "type": "pct", "stat": "food_drop", "lo": 5, "hi": 8},
-			{"id": "chest", "name": "Chest reveal range", "type": "unlock", "stat": "chest_reveal", "unlock": 350.0, "lo": 10, "hi": 20,
+			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 17, "hi": 22},
+			{"id": "chestdrop", "name": "More chest drops", "type": "pct", "stat": "chest_drop", "lo": 5, "hi": 7},
+			{"id": "food", "name": "More food drops", "type": "pct", "stat": "food_drop", "lo": 9, "hi": 12},
+			{"id": "chest", "name": "Chest reveal range", "type": "unlock", "stat": "chest_reveal", "unlock": 350.0, "lo": 20, "hi": 30,
 				"text": "Chests within 350 px glint brightly and never stop."},
 		],
 	},
@@ -681,11 +687,11 @@ const ITEMS := {
 		"base": {"kits": 1, "kit_chance": 1.25, "fire_time": 1.0, "place_time": 0.8, "fire_burn": 0.0},
 		"upgrades": [
 			{"id": "kits", "name": "Fire kits", "type": "count", "stat": "kits", "grant": "kits"},
-			{"id": "chance", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 20},
-			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 8, "hi": 15},
-			{"id": "burn", "name": "Fire burns", "type": "unlock", "stat": "fire_burn", "unlock": 4.0, "lo": 5, "hi": 10,
+			{"id": "chance", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 20, "hi": 30},
+			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 15, "hi": 22},
+			{"id": "burn", "name": "Fire burns", "type": "unlock", "stat": "fire_burn", "unlock": 4.0, "lo": 10, "hi": 15,
 				"text": "Campfires you place deal 4 damage a second to monsters in their light."},
-			{"id": "place", "name": "Placing speed", "type": "pct", "stat": "place_time", "op": "faster", "lo": 6, "hi": 12},
+			{"id": "place", "name": "Placing speed", "type": "pct", "stat": "place_time", "op": "faster", "lo": 12, "hi": 18},
 		],
 	},
 	"lantern": {
@@ -693,8 +699,8 @@ const ITEMS := {
 		"desc": "Your torch light stays full size until it is down to 50% fuel.",
 		"base": {"full_until": 0.5, "radius": 1.0, "burn_time": 1.0, "brightness": 1.0, "dark_resist": 1.0},
 		"upgrades": [
-			{"id": "full", "name": "Stays full size until", "type": "pct", "stat": "full_until", "op": "sub", "show": "fuel", "lo": 5, "hi": 10},
-			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 10},
+			{"id": "full", "name": "Stays full size until", "type": "pct", "stat": "full_until", "op": "sub", "show": "fuel", "lo": 10, "hi": 15},
+			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 10, "hi": 15},
 		],
 	},
 	"armor": {
@@ -704,8 +710,8 @@ const ITEMS := {
 		# monster that hits you takes, burning over 2 seconds.
 		"base": {"armour": 0.05, "burn": 0.0},
 		"upgrades": [
-			{"id": "armour", "name": "Armour", "type": "pct", "stat": "armour", "op": "add", "show": "armour", "lo": 5, "hi": 10},
-			{"id": "burn", "name": "Burn attackers", "type": "unlock", "stat": "burn", "unlock": 10.0, "lo": 8, "hi": 10,
+			{"id": "armour", "name": "Armour", "type": "pct", "stat": "armour", "op": "add", "show": "armour", "lo": 10, "hi": 15},
+			{"id": "burn", "name": "Burn attackers", "type": "unlock", "stat": "burn", "unlock": 10.0, "lo": 13, "hi": 15,
 				"text": "Monsters that hit you burn for 10 damage."},
 		],
 	},
@@ -716,8 +722,8 @@ const ITEMS := {
 		# double: chance an attack spell casts twice.
 		"base": {"cdr": 0.10, "double": 0.0},
 		"upgrades": [
-			{"id": "cdr", "name": "Cooldown Reduction", "type": "pct", "stat": "cdr", "op": "add", "show": "pct", "lo": 5, "hi": 10},
-			{"id": "double", "name": "Double cast", "type": "unlock", "stat": "double", "unlock": 0.10, "op": "add", "show": "pct", "lo": 4, "hi": 6,
+			{"id": "cdr", "name": "Cooldown Reduction", "type": "pct", "stat": "cdr", "op": "add", "show": "pct", "lo": 10, "hi": 15},
+			{"id": "double", "name": "Double cast", "type": "unlock", "stat": "double", "unlock": 0.10, "op": "add", "show": "pct", "lo": 7, "hi": 9,
 				"text": "Your attack spells have a 10% chance to cast a second time."},
 		],
 	},
@@ -727,8 +733,8 @@ const ITEMS := {
 		# area: radius of area spells. light: torch light radius.
 		"base": {"area": 1.1, "light": 1.0},
 		"upgrades": [
-			{"id": "area", "name": "Area size", "type": "pct", "stat": "area", "lo": 4, "hi": 8},
-			{"id": "light", "name": "Light radius", "type": "pct", "stat": "light", "lo": 2, "hi": 4},
+			{"id": "area", "name": "Area size", "type": "pct", "stat": "area", "lo": 8, "hi": 12},
+			{"id": "light", "name": "Light radius", "type": "pct", "stat": "light", "lo": 4, "hi": 6},
 		],
 	},
 	"whetstone": {
@@ -736,11 +742,11 @@ const ITEMS := {
 		"desc": "Blade and dagger spells deal 10% more damage.",
 		"base": {"blade": 1.10, "dagger": 1.10, "crit": 0.0, "crit_dmg": 0.0, "pierce": 0},
 		"upgrades": [
-			{"id": "blade", "name": "Blade damage", "type": "pct", "stat": "blade", "lo": 4, "hi": 8},
-			{"id": "dagger", "name": "Dagger damage", "type": "pct", "stat": "dagger", "lo": 4, "hi": 8},
-			{"id": "crit", "name": "Crit chance", "type": "unlock", "stat": "crit", "unlock": 0.05, "op": "add", "show": "crit_chance", "lo": 1, "hi": 3,
+			{"id": "blade", "name": "Blade damage", "type": "pct", "stat": "blade", "lo": 8, "hi": 12},
+			{"id": "dagger", "name": "Dagger damage", "type": "pct", "stat": "dagger", "lo": 8, "hi": 12},
+			{"id": "crit", "name": "Crit chance", "type": "unlock", "stat": "crit", "unlock": 0.05, "op": "add", "show": "crit_chance", "lo": 2, "hi": 4,
 				"text": "Your spells gain 5% crit chance."},
-			{"id": "critdmg", "name": "Crit damage", "type": "pct", "stat": "crit_dmg", "op": "add", "show": "crit_damage", "lo": 10, "hi": 20},
+			{"id": "critdmg", "name": "Crit damage", "type": "pct", "stat": "crit_dmg", "op": "add", "show": "crit_damage", "lo": 20, "hi": 30},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 		],
 	},

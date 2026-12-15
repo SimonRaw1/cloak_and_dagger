@@ -61,7 +61,7 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 - **The Camp** (from the main menu): craft permanent upgrades from the components you've gathered, kept for every run after. Every upgrade is shown from the start with a pip for each of its levels and what its next level gives (once fully crafted, what it gives in all), but only the next level's recipe is shown; the one after appears once that level is crafted. Each ingredient shows how many you have (green when you have enough). **Undo** takes an upgrade down one level and gives back that level's components minus half of each, rounded down: a single rare part always comes back, but of 2 you lose 1. The upgrades (from the Crafting Recipes tab, `RECIPES` in `game_data.gd`): Padded Clothes (+10 max health a level), Chitin Plates (+2 armour), Bone Charm (+10% food healing), Whetted Edge (+5% damage with everything), Fang Necklace (+2% crit chance), Prismatic Stone (5% cooldown reduction, sharing Time Stone's 60% cap), Sturdy Handle (+5% torch burn time), Clear Lantern Glass (+4% torch light), Kindling Bundle (+1 fire kit at the start of each run), Fire Powder (campfires heal you 2 / 5 / 10 health a second), Light Boots (+3% speed a level, +5% at level 4), Forager's Bag (+10% pickup range), Scholar's Lens (+5% XP), Lucky Stone (+1 reroll each run) and Second Satchel (+1 item slot). Crafted levels are saved with your components (`Stash`).
 - **Class stats**: each class has its own movement speed, HP, health regen (while in light), armour (% less damage from monster hits), crit chance (% of spell hits that crit), crit damage (% of normal damage a crit deals) and starting torch radius (how far a full torch lights: Rogue 200 px, Fire Lighter 250, Survivalist 200). The Rogue has 170 speed, 100 HP, no regen, 5% armour, 10% crit chance and 160% crit damage. The two classes still to come are placeholders at 165 speed, 100 HP and no regen; the Fire Lighter has no armour and 0% crit chance, the Survivalist 20% armour and 5% crit chance, both with 150% crit damage. Light Armour adds armour on top. Whetstone adds crit chance on top, and its Crit damage cards raise the class's crit damage. Wolves run at a fixed 155, so keep every class faster than that.
 - **Slots**: 4 spell slots, 1 **Ultimate** slot (edged in gold) and 6 item slots.
-- **Levelling** is half as fast as it used to be: each level needs twice the XP (10 for level 2, 24 for level 3, and so on). The multiplier is `XP_LEVEL_MULT` in `game_data.gd`.
+- **Levelling** (the Levelling tab of the design sheet): going from level L to L+1 needs (7 + 4 × L + L^1.5) × 2 XP, rounded down; level 1 to 2 needs 7 × 2 = 14. That's 14, 35, 48, 62 … 157 for level 11, 352 for level 21 and 839 for level 41. Monsters give Bugs 2, Wolves 3, Brutes 12 and Night Horrors 90 XP. Because levels come slowly, every percent upgrade range was raised by half its top number (8-15% became 15-22%). The numbers are `XP_FIRST`, `XP_BASE`, `XP_PER_LEVEL`, `XP_CURVE` and `XP_LEVEL_MULT` in `game_data.gd`.
 
 ### Range: your light is your reach
 
@@ -72,11 +72,11 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 
 Spells and items don't have fixed levels. Each one has up to 5 things you can upgrade (damage, cooldown, number of blades and so on). Every upgrade card names one of them and has a rarity:
 
-| Rarity | Chance | Percent upgrade (e.g. Damage 4-8%) | Count upgrade (e.g. +1 blade) |
+| Rarity | Chance | Percent upgrade (e.g. Cooldown Reduction 8-12%) | Count upgrade (e.g. +1 blade) |
 |---|---|---|---|
-| Common | 38% | rolls the range (4-8%) | +1 |
-| Uncommon | 28% | ×1.5 (6-12%) | +2 |
-| Rare | 19% | ×2 (8-16%) | +1 and an Uncommon of another upgrade, or +2 and a Common of another |
+| Common | 38% | rolls the range (8-12%) | +1 |
+| Uncommon | 28% | ×1.5 (12-18%) | +2 |
+| Rare | 19% | ×2 (16-24%) | +1 and an Uncommon of another upgrade, or +2 and a Common of another |
 | Epic | 10% | Rare, plus a Common or Uncommon of another upgrade | +2 and an Uncommon of another |
 | Legendary | 5% | Rare on two different upgrades | +3 and a Common of another |
 
@@ -110,7 +110,7 @@ At **level 6** the level-up offers 3 of these 6 ultimates instead of spells. At 
 | Assassinate | Light | Strikes the 5 strongest monsters in your light for 60 damage each. Legendary **Execute**: monsters left under 25% health die. | 25 s |
 | Nightfall | Light | For 5 seconds, monsters in your light are slowed by 40% and take 10 damage a second. | 30 s |
 | Toxic Cloud | Area | A poison cloud around you for 6 seconds: 8 damage a second to monsters inside. | 28 s |
-| Dagger Rain | Area | A soft 150 px pool of pale light appears on the strongest monster in your light (bosses first, then highest max health) and daggers rain into it: 10 a second for 2 seconds, 25 damage each, each one landing on a monster in the circle. The circle stays where it was cast for the whole rain and keeps hitting anything inside, even if that spot falls into darkness. Upgrades: damage, Cooldown Reduction, daggers per second (10-20%), radius (5-10%) and duration (+1-2 seconds). | 28 s |
+| Dagger Rain | Area | A soft 150 px pool of pale light appears on the strongest monster in your light (bosses first, then highest max health) and daggers rain into it: 10 a second for 2 seconds, 25 damage each, each one landing on a monster in the circle. The circle stays where it was cast for the whole rain and keeps hitting anything inside, even if that spot falls into darkness. Upgrades: damage, Cooldown Reduction, daggers per second (20-30%), radius (10-15%) and duration (+1-2 seconds). | 28 s |
 | Shadow Frenzy | — | For 6 seconds, all your other spells recharge twice as fast. | 35 s |
 
 The ultimate levels are `ULT_LEARN_LEVEL` and `ULT_UPGRADE_LEVELS` in `game_data.gd`; the ultimates themselves are in `ULTIMATES`.
@@ -162,7 +162,7 @@ Tips:
 | Darkness level, torch length, fire counts, how much darkness hurts, how far direct attacks reach | `scripts/game_data.gd`, at the top |
 | Classes: base stats (speed, HP, regen, armour, crit chance, crit damage), spells and ultimates | `CLASSES` in `scripts/game_data.gd` |
 | Ultimates, and the levels that offer them | `ULTIMATES`, `ULT_LEARN_LEVEL`, `ULT_UPGRADE_LEVELS` in `scripts/game_data.gd` |
-| How fast you level up | `XP_LEVEL_MULT` in `scripts/game_data.gd` |
+| How fast you level up | `XP_FIRST`, `XP_BASE`, `XP_PER_LEVEL`, `XP_CURVE`, `XP_LEVEL_MULT` in `scripts/game_data.gd` |
 | Sound effects: files, volume, pitch variation | `SOUNDS` and `SFX_VOLUME_DB` in `scripts/game_data.gd` (files go in `sounds/`) |
 | Spell and item names, starting numbers and upgrade amounts | `SKILLS` and `ITEMS` in `scripts/game_data.gd` |
 | Rarity chances and multipliers | `RARITIES` and `PCT_MULT` in `scripts/game_data.gd` |

@@ -14,8 +14,8 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
 const XP_BASE := 2.0
-const XP_PER_LEVEL := 4.1
-const XP_CURVE := 2.8
+const XP_PER_LEVEL := 4.2
+const XP_CURVE := 3.2
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -50,7 +50,7 @@ const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
 ## the 4th 60% more than the 3rd, and so on.
 ## Monster damage grows on the same schedule as their health, but only this
 ## share of it: when health has gone up 10x (+900%), damage goes up +315%.
-const MONSTER_DAMAGE_SHARE := 0.35
+const MONSTER_DAMAGE_SHARE := 0.75
 const BOSS_GROWTH_FROM := 2
 const BOSS_GROWTH_FIRST := 0.4
 const BOSS_GROWTH_STEP := 0.1
@@ -76,7 +76,7 @@ static func boss_hp_mult(n: int) -> float:
 	return mult
 ## Wolves (hounds) run at this one fixed speed, slower than every class, so
 ## you can just outrun them but not get round them easily from in front.
-const HOUND_SPEED := 160.0
+const HOUND_SPEED := 162.0
 ## Spawning is a fixed schedule: the same monsters at the same times every
 ## run, however fast you kill. (The Spawning tab of the design sheet.)
 ##
@@ -276,9 +276,9 @@ const COMPONENTS := {
 
 ## Monster drop chances per kill (0.01 = 1%), from the Crafting Components tab.
 const MONSTER_COMPONENTS := {
-	"crawler": {"chitin": 0.01},
-	"hound": {"fang": 0.03, "leather": 0.01},
-	"brute": {"bone": 0.05, "iron": 0.01},
+	"crawler": {"chitin": 0.0075},
+	"hound": {"fang": 0.01, "leather": 0.005},
+	"brute": {"bone": 0.05, "iron": 0.0075},
 	"horror": {"essence": 0.25},
 }
 const CHEST_EMBER_CHANCE := 0.15  # chests with an Ember Stone lying beside them
@@ -298,7 +298,7 @@ const DEBRIS := {
 	"stump": {"name": "Dead stump", "count": [0, 0, 28, 4, 0, 0], "find": 0.25,
 		"loot": [["resin", 0.6, 1, 1], ["twig", 0.3, 1, 2]]},
 	"camp": {"name": "Abandoned camp", "count": [0, 0, 0, 0, 0, 0], "find": 0.25,
-		"loot": [["twig", 0.3, 1, 1], ["flint", 0.3, 1, 1], ["fibre", 0.2, 1, 1], ["ash", 0.6, 1, 2], ["leather", 0.6, 1, 2], ["glass", 0.4, 1, 1]]},
+		"loot": [["twig", 0.3, 1, 1], ["flint", 0.3, 1, 1], ["fibre", 0.2, 1, 1], ["ash", 0.6, 1, 2], ["leather", 0.5, 1, 2], ["glass", 0.4, 1, 1]]},
 	"rubble": {"name": "Rubble", "count": [0, 0, 0, 4, 2, 24], "find": 0.25,
 		"loot": [["stone", 0.7, 1, 1], ["glass", 0.45, 1, 1], ["iron", 0.4, 1, 1]]},
 	"glint": {"name": "Silver glint", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "find": 1.0, "dark": 1200.0,
@@ -456,14 +456,14 @@ const CLASSES := {
 # Every upgrade card has a rarity. How each rarity builds a card is in
 # upgrades.gd; the weights here set how often each one turns up.
 const RARITIES := [
-	{"name": "Common", "color": Color(0.55, 0.52, 0.47), "weight": 31.0},
-	{"name": "Uncommon", "color": Color(0.2, 0.6, 0.25), "weight": 27.0},
-	{"name": "Rare", "color": Color(0.2, 0.42, 0.85), "weight": 22.0},
-	{"name": "Epic", "color": Color(0.58, 0.25, 0.78), "weight": 15.0},
+	{"name": "Common", "color": Color(0.55, 0.52, 0.47), "weight": 38.0},
+	{"name": "Uncommon", "color": Color(0.2, 0.6, 0.25), "weight": 29.0},
+	{"name": "Rare", "color": Color(0.2, 0.42, 0.85), "weight": 18.0},
+	{"name": "Epic", "color": Color(0.58, 0.25, 0.78), "weight": 10.0},
 	{"name": "Legendary", "color": Color(0.95, 0.55, 0.05), "weight": 5.0},
 ]
 # Percent upgrades: Common rolls the range from the sheet, then these multiply it.
-const PCT_MULT := [1.0, 1.3, 1.8]
+const PCT_MULT := [1.0, 1.3, 1.7]
 
 # ---------------------------------------------------------------- spells --
 # "base" holds the spell's starting numbers. Each entry in "upgrades" is one
@@ -546,7 +546,7 @@ const SKILLS := {
 		"name": "Dagger Grenade", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
 		"desc": "Throw a grenade at the strongest monster in your light. It bursts into 20 tiny daggers that fly out 150 px, each hitting the first monster it meets.",
 		# damage: per dagger. count: daggers. radius: how far they fly (px).
-		"base": {"damage": 6.0, "cooldown": 3.0, "count": 20, "pierce": 0, "radius": 150.0},
+		"base": {"damage": 6.0, "cooldown": 5.0, "count": 20, "pierce": 0, "radius": 150.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "lo": 3, "hi": 5, "ulo": 6, "uhi": 8},

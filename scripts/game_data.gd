@@ -14,7 +14,7 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
 const XP_BASE := 0.0
-const XP_PER_LEVEL := 4.4
+const XP_PER_LEVEL := 4.3
 const XP_CURVE := 2.4
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
@@ -370,7 +370,7 @@ const CLASSES := {
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
 		"stats": {"speed": 170.0, "hp": 100.0, "regen": 1.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
-		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak"],
+		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
 	"firelighter": {
@@ -445,7 +445,7 @@ const SKILLS := {
 		"base": {"damage": 19.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
+			{"id": "count", "name": "Blades", "type": "count", "stat": "count", "lo": 1, "hi": 2, "ulo": 3, "uhi": 3},
 			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 18, "hi": 25},
 			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 15, "hi": 25},
 		],
@@ -479,7 +479,20 @@ const SKILLS := {
 		"base": {"damage": 20.0, "cooldown": 3.2, "count": 6, "pierce": 0, "radius": 260.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
-			{"id": "count", "name": "Knives", "type": "count", "stat": "count"},
+			{"id": "count", "name": "Knives", "type": "count", "stat": "count", "lo": 2, "hi": 3, "ulo": 4, "uhi": 5},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
+			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 14, "hi": 20},
+		],
+	},
+	"grenade": {
+		"name": "Dagger Grenade", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
+		"desc": "Throw a grenade at the strongest monster in your light. It bursts into 20 tiny daggers that fly out 150 px, each hitting the first monster it meets.",
+		# damage: per dagger. count: daggers. radius: how far they fly (px).
+		"base": {"damage": 6.0, "cooldown": 3.0, "count": 20, "pierce": 0, "radius": 150.0},
+		"upgrades": [
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
+			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "lo": 3, "hi": 5, "ulo": 6, "uhi": 8},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 14, "hi": 20},
@@ -596,9 +609,10 @@ const ULTIMATES := {
 		"name": "Dagger Rain", "abbr": "RAN", "class": "rogue", "range": "light", "color": Color(0.7, 0.75, 0.85),
 		"desc": "Daggers rain down in a 150 px circle on the strongest monster in your light: 10 a second for 2 seconds, 30 damage each. The circle stays put, even in the dark.",
 		# rate: daggers a second. duration: seconds. radius: of the circle (px).
-		"base": {"damage": 30.0, "cooldown": 25.0, "rate": 10.0, "duration": 2.0, "radius": 150.0},
+		"base": {"damage": 30.0, "cooldown": 25.0, "rate": 10.0, "duration": 2.0, "radius": 150.0, "gather": 0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 15, "hi": 22},
+			{"id": "gather", "name": "Gathering rain", "type": "once", "stat": "gather", "value": 1,
+				"text": "Dagger Rain pulls in every drop lying in its circle."},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 8, "hi": 12},
 			{"id": "rate", "name": "Daggers per second", "type": "pct", "stat": "rate", "lo": 20, "hi": 30},
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 10, "hi": 15},
@@ -637,10 +651,10 @@ const ITEMS := {
 	},
 	"lens": {
 		"name": "Polished Reflector", "abbr": "LNS", "class": "any", "color": Color(0.9, 0.9, 0.7),
-		"desc": "Your torch light reaches 20% further.",
-		"base": {"radius": 1.2, "brightness": 1.0, "fire_radius": 1.0, "chest_reveal": 0.0, "eyes": 1.0},
+		"desc": "Your torch light reaches 10% further.",
+		"base": {"radius": 1.1, "brightness": 1.0, "fire_radius": 1.0, "chest_reveal": 0.0, "eyes": 1.0},
 		"upgrades": [
-			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 11, "hi": 15},
+			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 7, "hi": 10},
 		],
 	},
 	"pouch": {

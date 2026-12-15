@@ -96,10 +96,11 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Shadow Blades | Area | Two shadow blades circle you, cutting anything between you and their tips, even monsters right on top of you. Their reach is fixed at 82 px: more blades, items and area upgrades never make the circle bigger. Each hit knocks a monster back 80 px (Knockback upgrades push further; Brutes and the Night Horror go a quarter as far). |
 | Backstab | Light | Stabs the strongest monster in your light for heavy damage: bosses first, then the highest max health. |
 | Poison Darts | Light | Poisons a monster for 6 seconds. Prefers monsters that aren't poisoned yet. |
-| Fan of Knives | Area | Throws 6 knives out all around you. |
+| Fan of Knives | Area | Throws 6 knives out all around you. Its Knives card adds 2-3 at Common, 4-5 at Uncommon (Shadow Blades: 1-2 blades, then 3). |
 | Shadow Step | Area | Every 6 seconds while you're moving, you dash 187 px the way you're going in a lunge (0.43 s, fast then easing in), leaving fading purple afterimages and cutting every monster you pass through for 14 damage. You take no damage of any kind (monsters or darkness) during the dash and for 0.5 s after it. The dash goes through monsters, trees and rocks, but if the spot it would land on is blocked (a rock pile, a grove, water) it stops at the furthest point along the way with room to stand (`MapLayout.dash_target`), so it can never leave you stuck inside anything. Upgrades can leave a trail of blades behind you (90% of the dash's damage a second, for 2 seconds) and make the dash longer (Range). |
 | Smoke Bomb | Area | When you're hit, drops smoke. Monsters in it lose you and run out of it. |
 | Night Cloak | — | Every 10 seconds you vanish for 1 second (its icon shows the seconds left, and its cooldown starts when you reappear): your light goes out and monsters wander off. While hidden you don't start new attacks (unless you get the Legendary **Cloaked attack**), but nothing is wasted: Shadow Blades keep cutting, anything already running (Blade Storm, Dagger Rain, Nightfall, Toxic Cloud, Shadow Frenzy) carries on, and cooldowns keep counting down. A spell that's ready while you're hidden fires the moment the cloak ends. |
+| Dagger Grenade | Light | Every 3 s, lobs a grenade at the strongest monster in your light. It bursts into 20 tiny daggers (6 damage each) that fly out 150 px. Each dagger hits the first living monster it meets, so several can hit the same one, but once a monster has taken enough to die the rest fly on past it. Upgrades: Damage, Daggers (3-5 at Common, 6-8 at Uncommon), Cooldown, Pierce, Radius. |
 
 ### Rogue ultimates
 
@@ -111,7 +112,7 @@ At **level 6** the level-up offers 3 of these 6 ultimates instead of spells. At 
 | Assassinate | Light | Strikes the 5 strongest monsters in your light for 60 damage each. Legendary **Execute**: monsters left under 25% health die. | 25 s |
 | Nightfall | Light | For 5 seconds, monsters in your light are slowed by 40% and take 10 damage a second. | 30 s |
 | Toxic Cloud | Area | A poison cloud around you for 6 seconds: 8 damage a second to monsters inside. | 28 s |
-| Dagger Rain | Area | A soft 150 px pool of pale light appears on the strongest monster in your light (bosses first, then highest max health) and daggers rain into it: 10 a second for 2 seconds, 25 damage each, each one landing on a monster in the circle. The circle stays where it was cast for the whole rain and keeps hitting anything inside, even if that spot falls into darkness. Upgrades: damage, Cooldown Reduction, daggers per second (20-30%), radius (10-15%) and duration (+1-2 seconds). | 28 s |
+| Dagger Rain | Area | A soft 150 px pool of pale light appears on the strongest monster in your light (bosses first, then highest max health) and daggers rain into it: 10 a second for 2 seconds, 25 damage each, each one landing on a monster in the circle. The circle stays where it was cast for the whole rain and keeps hitting anything inside, even if that spot falls into darkness. Upgrades: damage, Cooldown Reduction, daggers per second (20-30%), radius (10-15%) and duration (+1-2 seconds). | 28 s Its one-time Gathering rain card makes the rain pull in every drop lying in its circle (it replaces the Damage card). |
 | Shadow Frenzy | — | For 6 seconds, all your other spells recharge twice as fast. | 35 s |
 
 The ultimate levels are `ULT_LEARN_LEVEL` and `ULT_UPGRADE_LEVELS` in `game_data.gd`; the ultimates themselves are in `ULTIMATES`.
@@ -206,6 +207,7 @@ scripts/
   dagger.gd            Thrown daggers, knives and poison darts
   slash_fx.gd, blade_trail.gd, smoke_cloud.gd          Rogue spell effects
   ult_fx.gd            Dagger Rain, Toxic Cloud and Nightfall effects
+  grenade.gd           Dagger Grenade: the lobbed grenade and its burst
   firebomb.gd, burn_patch.gd, nova_fx.gd               Fire Lighter spell effects
   glow_eyes.gd         Monster eyes that show up in the dark
   spell_icon.gd        Icons for spells, ultimates and items (drawn in code), and their tooltips

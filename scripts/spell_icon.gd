@@ -131,7 +131,7 @@ static func tooltip_for(p_def: Dictionary, state: Dictionary, is_ult: bool, is_i
 			continue
 		var a := _stat_attr(p_def, k)
 		var nm := str(a.get("name", k.capitalize())).to_lower()
-		if a.get("type", "") in ["legendary", "unlock"] and typeof(base[k]) == TYPE_INT:
+		if a.get("type", "") in ["legendary", "unlock", "once"] and typeof(base[k]) == TYPE_INT:
 			bonus.append(str(a.get("name", k)))
 		elif typeof(base[k]) == TYPE_INT:
 			bonus.append("+%d %s" % [int(now - b), nm])
@@ -282,6 +282,13 @@ func _glyph(col: Color) -> void:
 			draw_colored_polygon(drop, Color(0.4, 0.9, 0.25))
 			draw_circle(Vector2(-6, 10), 5, Color(0.8, 1.0, 0.7))
 			_blade(Vector2(10, -16), -PI / 5, 34, steel)
+		"grenade":
+			for i in 8:
+				var a := TAU * i / 8.0
+				_blade(Vector2.from_angle(a) * 8, a, 30, steel)
+			draw_circle(Vector2.ZERO, 15, Color(0.05, 0.05, 0.05))
+			draw_circle(Vector2.ZERO, 12, Color(0.38, 0.36, 0.34))
+			draw_circle(Vector2(-4, -4), 4, Color(0.7, 0.68, 0.65))
 		"fan":
 			for i in 5:
 				_blade(Vector2(0, 18), -PI / 2 + (i - 2) * 0.38, 56, steel)

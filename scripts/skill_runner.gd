@@ -95,7 +95,7 @@ func _rad(s: Dictionary) -> float:
 
 
 ## Time Stone's double cast: after a real cast, maybe cast it once more.
-const DOUBLE_CASTS := {"dagger": "_daggers", "backstab": "_backstab", "poison": "_poison", "fan": "_fan"}
+const DOUBLE_CASTS := {"dagger": "_daggers", "backstab": "_backstab", "poison": "_poison", "fan": "_fan", "grenade": "_grenade"}
 var double_queue := {}  # spell id -> seconds until its second cast
 var recasting := false
 
@@ -138,6 +138,7 @@ func _process(delta: float) -> void:
 	if has("backstab"): _backstab(sd)
 	if has("poison"): _poison(sd)
 	if has("fan"): _fan(sd)
+	if has("grenade"): _grenade(sd)
 	if has("step"):
 		if step_active:
 			_step_cuts()  # the player has moved this frame: cut along it
@@ -254,6 +255,14 @@ func _ult_running(delta: float, s: Dictionary) -> void:
 			fx.damage = s["damage"]
 			fx.position = land
 			main.fx_layer.add_child(fx)
+		# Gathering rain: every drop lying in the circle flies to you
+		if int(s.get("gather", 0)) > 0:
+			for pk in main.ground_fx.get_children():
+				if pk is Pickup and pk.kind != "item" and not pk.attracted and pk.position.distance_to(rain_center) < r:
+					pk.attracted = true
+			for pk in main.pickups:
+				if is_instance_valid(pk) and pk.kind != "item" and not pk.attracted and pk.position.distance_to(rain_center) < r:
+					pk.attracted = true
 		if rain_left <= 0.0:
 			rain_acc = 0.0
 	if frenzy_left > 0.0:
@@ -440,6 +449,47 @@ func _fan(delta: float) -> void:
 	for i in n:
 		_throw(Vector2.from_angle(off + TAU * i / n), {"damage": s["damage"], "style": "knife", "tag": "blade",
 			"speed": 480.0, "life": _rad(s) / 480.0, "pierce": int(s["pierce"]) + player.extra_pierce})
+
+
+## Dagger Grenade: thrown at the strongest monster in your light; it bursts
+## into tiny daggers there (see Grenade).
+func _grenade(delta: float) -> void:
+	if not _ready_timer("grenade", delta):
+		return
+	var target := _strongest_in_light()
+	if target == null:
+		timers["grenade"] = 0.1
+		cd_full["grenade"] = 0.0
+		return
+	var s := v("grenade")
+	timers["grenade"] = maxf(0.4, _cd(s))
+	cd_full["grenade"] = timers["grenade"]
+	_after_cast("grenade")
+	var g := Grenade.new()
+	g.main = main
+	g.runner = self
+	g.target = target
+	g.aim = target.position
+	g.position = player.position
+	g.damage = float(s["damage"])
+	g.count = int(s["count"])
+	g.pierce = int(s["pierce"]) + player.extra_pierce
+	g.radius = _rad(s)
+	main.fx_layer.add_child(g)
+
+
+## Called by a Grenade when it bursts: its daggers fly out all round. Each
+## is a Dagger, which hits the first living monster it touches; one that's
+## killed is marked dead at once, so the daggers after it fly on past.
+func grenade_burst(at: Vector2, g: Grenade) -> void:
+	main.sfx.play("fan_knives")
+	var sound := {"id": "dagger_hit", "played": false}
+	var off := randf() * TAU
+	for i in g.count:
+		var d := _throw(Vector2.from_angle(off + TAU * i / g.count + randf_range(-0.08, 0.08)), {"damage": g.damage,
+			"style": "knife", "tag": "dagger", "speed": 420.0, "life": g.radius / 420.0,
+			"pierce": g.pierce, "cast_sound": sound})
+		d.position = at
 
 
 func _step(delta: float) -> void:

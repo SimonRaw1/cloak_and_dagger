@@ -57,6 +57,8 @@ static func _normal(def: Dictionary, state: Dictionary, others_only: bool) -> Ar
 	for a in def["upgrades"]:
 		if a["type"] == "legendary":
 			continue
+		if a["type"] == "once" and (others_only or state["taken"].has(a["id"])):
+			continue
 		if a["type"] == "unlock" and others_only and not state["unlocked"].has(a["id"]):
 			continue
 		out.append(a)
@@ -84,6 +86,9 @@ static func make_card(def: Dictionary, state: Dictionary, rng: RandomNumberGener
 	var a: Dictionary = pool[rng.randi() % pool.size()]
 	if a["type"] == "unlock" and not state["unlocked"].has(a["id"]):
 		return {"rarity": COMMON, "parts": [{"attr": a, "kind": "unlock", "amount": a["unlock"]}]}
+	# A one-time card (any rarity can roll it; it's the same either way)
+	if a["type"] == "once":
+		return {"rarity": rarity, "parts": [{"attr": a, "kind": "once", "amount": a["value"]}]}
 
 	var others := []
 	for o in _normal(def, state, true):
@@ -94,21 +99,21 @@ static func make_card(def: Dictionary, state: Dictionary, rng: RandomNumberGener
 		var cap: int = a.get("cap", 99)
 		match rarity:
 			COMMON:
-				parts = [_count(a, 1)]
+				parts = [_count(a, 1, rng)]
 			UNCOMMON:
-				parts = [_count(a, 2)]
+				parts = [_count(a, 2, rng)]
 			RARE:
 				if rng.randf() < 0.5:
-					parts = [_count(a, 1), _other(others, UNCOMMON, rng)]
+					parts = [_count(a, 1, rng), _other(others, UNCOMMON, rng)]
 				else:
-					parts = [_count(a, 2), _other(others, COMMON, rng)]
+					parts = [_count(a, 2, rng), _other(others, COMMON, rng)]
 			EPIC:
-				parts = [_count(a, 2), _other(others, UNCOMMON, rng)]
+				parts = [_count(a, 2, rng), _other(others, UNCOMMON, rng)]
 			LEGENDARY:
 				if cap >= 3:
-					parts = [_count(a, 3), _other(others, COMMON, rng)]
+					parts = [_count(a, 3, rng), _other(others, COMMON, rng)]
 				else:
-					parts = [_count(a, 2), _other(others, RARE, rng)]
+					parts = [_count(a, 2, rng), _other(others, RARE, rng)]
 	else:
 		match rarity:
 			COMMON, UNCOMMON, RARE:
@@ -131,8 +136,21 @@ static func make_card(def: Dictionary, state: Dictionary, rng: RandomNumberGener
 	return {"rarity": rarity, "parts": out}
 
 
-static func _count(a: Dictionary, n: int) -> Dictionary:
-	return {"attr": a, "kind": "count", "amount": mini(n, int(a.get("cap", 99)))}
+## A count upgrade at step n (1 = Common, 2 = Uncommon, 3 = more). Counts
+## with "lo"/"hi" roll that range at Common and "ulo"/"uhi" at Uncommon
+## (Fan of Knives: 2-3 knives, then 4-5); step 3 adds a Common roll on top.
+## Counts without a range give n.
+static func _count(a: Dictionary, n: int, rng: RandomNumberGenerator = null) -> Dictionary:
+	var amt := n
+	if a.has("lo") and rng != null:
+		match n:
+			1:
+				amt = rng.randi_range(int(a["lo"]), int(a["hi"]))
+			2:
+				amt = rng.randi_range(int(a.get("ulo", a["lo"])), int(a.get("uhi", a["hi"])))
+			_:
+				amt = rng.randi_range(int(a.get("ulo", a["lo"])), int(a.get("uhi", a["hi"]))) + rng.randi_range(int(a["lo"]), int(a["hi"]))
+	return {"attr": a, "kind": "count", "amount": mini(amt, int(a.get("cap", 99)))}
 
 
 static func _pct(a: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -145,7 +163,7 @@ static func _pct(a: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dictio
 ## An upgrade at a tier (Common, Uncommon or Rare), whatever its type.
 static func _tier(a: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dictionary:
 	if a["type"] == "count":
-		return _count(a, 1 if tier == COMMON else 2)
+		return _count(a, 1 if tier == COMMON else 2, rng)
 	return _pct(a, tier, rng)
 
 
@@ -168,7 +186,7 @@ static func apply(state: Dictionary, card: Dictionary) -> Array:
 			"unlock":
 				v[stat] = p["amount"]
 				state["unlocked"][a["id"]] = true
-			"legendary":
+			"legendary", "once":
 				v[stat] = p["amount"]
 				state["taken"][a["id"]] = true
 			"pct":
@@ -231,7 +249,7 @@ static func part_text(p: Dictionary) -> String:
 	match p["kind"]:
 		"count":
 			return "%s +%d" % [a["name"], int(p["amount"])]
-		"unlock":
+		"unlock", "once":
 			return "NEW: " + a["text"]
 		"legendary":
 			return a["name"] + ": " + a["text"]
@@ -249,7 +267,7 @@ static func part_bbcode(p: Dictionary, state := {}) -> String:
 	match p["kind"]:
 		"count":
 			return G % ["+%d" % int(p["amount"]), str(a["name"]).to_lower()]
-		"unlock":
+		"unlock", "once":
 			return G % ["New:", a["text"]]
 		"legendary":
 			return "[color=#ff9a1f]%s:[/color] %s" % [a["name"], a["text"]]

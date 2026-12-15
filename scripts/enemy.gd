@@ -211,6 +211,7 @@ static func knock_speed(dist: float) -> float:
 func take_damage(amount: float, kb: Vector2) -> void:
 	if dead:
 		return
+	amount *= main.player.damage_mult  # Whetted Edge (crafted at the Camp)
 	hp -= amount
 	flash = 0.08
 	knock += kb * (0.25 if kind == "brute" or kind == "horror" else 1.0)

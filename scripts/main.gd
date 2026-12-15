@@ -511,7 +511,7 @@ func _item_choice_pool() -> Array:
 			var c := _upgrade_choice("item", id, def, player.items[id])
 			if not c.is_empty():
 				pool.append(c)
-		elif player.items.size() < GameData.MAX_ITEM_SLOTS:
+		elif player.items.size() < player.max_items:
 			pool.append(_new_choice("item", id, def))
 	pool.shuffle()
 	var out := pool.slice(0, 3)

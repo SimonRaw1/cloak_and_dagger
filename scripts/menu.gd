@@ -53,6 +53,15 @@ func _ready() -> void:
 	start_button.pressed.connect(_start)
 	v.add_child(start_button)
 
+	# The Camp: craft permanent upgrades from the components you've gathered
+	var camp_button := Button.new()
+	camp_button.text = "Camp  (crafting)"
+	camp_button.custom_minimum_size = Vector2(260, 44)
+	camp_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	camp_button.add_theme_font_size_override("font_size", 20)
+	camp_button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/camp.tscn"))
+	v.add_child(camp_button)
+
 	var help := _label(14, Hud.RANGE_HELP)
 	help.add_theme_color_override("font_color", Color(0.7, 0.66, 0.58))
 	v.add_child(help)

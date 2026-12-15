@@ -80,6 +80,8 @@ var cd_mult := 1.0       # all cooldowns (Time Stone)
 var double_cast := 0.0   # chance an attack spell casts twice (Time Stone)
 var area_mult := 1.0     # radius of area spells (Amplifier Glass)
 var burn_attackers := 0.0  # damage a monster that hits you takes (Light Armour)
+var damage_mult := 1.0   # all damage you deal (Whetted Edge, crafted at the Camp)
+var max_items := GameData.MAX_ITEM_SLOTS  # item slots (Second Satchel adds one)
 
 # Night Cloak
 var cloaked := false
@@ -115,6 +117,10 @@ func _ready() -> void:
 	base_speed = cs["speed"]
 	max_hp = cs["hp"]
 	hp = max_hp
+	# Crafted at the Camp: things you start each run with
+	rerolls += int(Stash.craft_total("rerolls"))
+	fire_kits += int(Stash.craft_total("kits"))
+	max_items = GameData.MAX_ITEM_SLOTS + int(Stash.craft_total("slots"))
 	torch_light = GameData.make_light(float(class_stats().get("torch_radius", GameData.TORCH_BASE_RADIUS)), Color(1.0, 0.72, 0.42), 1.15)
 	add_child(torch_light)
 	skill_runner = SkillRunner.new()
@@ -142,6 +148,11 @@ func add_item(id: String) -> void:
 	recalc()
 
 
+## The total of a stat from the upgrades crafted at the Camp.
+func _cr(stat: String) -> float:
+	return Stash.craft_total(stat)
+
+
 ## A number from an item you hold, or `default` if you don't have it.
 func _iv(id: String, stat: String, default: float) -> float:
 	if not items.has(id):
@@ -149,16 +160,17 @@ func _iv(id: String, stat: String, default: float) -> float:
 	return float(items[id]["v"][stat])
 
 
-## Recomputes stats from items. Call after any item changes.
+## Recomputes stats from items, and from the upgrades crafted at the Camp
+## (Stash.craft_total). Call after any item changes.
 func recalc() -> void:
-	torch_burn_rate = GameData.TORCH_BURN_MULT / (_iv("oil", "burn_time", 1.0) * _iv("lantern", "burn_time", 1.0))
+	torch_burn_rate = GameData.TORCH_BURN_MULT / (_iv("oil", "burn_time", 1.0) * _iv("lantern", "burn_time", 1.0) * (1.0 + _cr("burn")))
 	var new_fuel := GameData.TORCH_MAX_FUEL * _iv("oil", "max_fuel", 1.0)
 	torch_fuel += maxf(0.0, new_fuel - torch_max_fuel)
 	torch_max_fuel = new_fuel
 	kill_fuel = _iv("oil", "kill_fuel", 0.0)
 	restoke_mult = _iv("oil", "restoke", 1.0)
 	dark_mult = _iv("oil", "dark_resist", 1.0) * _iv("stew", "dark_resist", 1.0) * _iv("lantern", "dark_resist", 1.0)
-	torch_radius_mult = _iv("lens", "radius", 1.0) * _iv("lantern", "radius", 1.0) * _iv("amp", "light", 1.0)
+	torch_radius_mult = _iv("lens", "radius", 1.0) * _iv("lantern", "radius", 1.0) * _iv("amp", "light", 1.0) * (1.0 + _cr("light"))
 	brightness = _iv("lens", "brightness", 1.0) * _iv("lantern", "brightness", 1.0)
 	full_until = maxf(0.05, _iv("lantern", "full_until", 1.0))
 	fire_radius_mult = _iv("lens", "fire_radius", 1.0) * _iv("pouch", "fire_size", 1.0)
@@ -171,36 +183,37 @@ func recalc() -> void:
 	wick_spread = _iv("wick", "spread", 0.0) > 0.0
 	fire_duration_mult = _iv("pouch", "fire_time", 1.0) * _iv("flint", "fire_time", 1.0)
 	kit_chance_mult = _iv("pouch", "kit_chance", 1.0) * _iv("flint", "kit_chance", 1.0)
-	fire_heal = _iv("pouch", "fire_heal", 0.0)
+	fire_heal = _iv("pouch", "fire_heal", 0.0) + _cr("fire_heal")
 	fire_aura = _iv("pouch", "fire_aura", 0.0)
 	fire_burn = _iv("flint", "fire_burn", 0.0)
 	place_time = GameData.FIRE_PLACE_TIME * _iv("flint", "place_time", 1.0)
-	cd_mult = 1.0 - minf(_iv("timestone", "cdr", 0.0), 0.6)
+	cd_mult = 1.0 - minf(_iv("timestone", "cdr", 0.0) + _cr("cdr"), 0.6)
 	double_cast = _iv("timestone", "double", 0.0)
 	area_mult = _iv("amp", "area", 1.0)
 	burn_attackers = _iv("armor", "burn", 0.0)
-	speed_mult = _iv("boots", "speed", 1.0)
+	speed_mult = _iv("boots", "speed", 1.0) * (1.0 + _cr("speed"))
 	dark_speed = _iv("boots", "dark_speed", 1.0)
 	hit_speed = _iv("boots", "hit_speed", 0.0)
 	dodge = _iv("boots", "dodge", 0.0)
 	var cs := class_stats()
-	var new_max := (float(cs["hp"]) + _iv("stew", "hp_bonus", 0.0)) * _iv("stew", "hp_mult", 1.0)
+	var new_max := (float(cs["hp"]) + _iv("stew", "hp_bonus", 0.0) + _cr("hp")) * _iv("stew", "hp_mult", 1.0)
 	hp += maxf(0.0, new_max - max_hp)
 	max_hp = new_max
 	hp = minf(hp, max_hp)
 	regen = float(cs["regen"]) + _iv("stew", "regen", 0.0)
-	food_mult = _iv("stew", "food", 1.0)
+	food_mult = _iv("stew", "food", 1.0) * (1.0 + _cr("food"))
 	# Armour is percent less damage from monsters, capped at 80%
-	armour = maxf(0.2, 1.0 - float(cs["armour"]) / 100.0 - _iv("armor", "armour", 0.0)) * _iv("stew", "armour", 1.0)
-	pickup_radius = base_pickup * _iv("charm", "pickup", 1.0)
-	xp_mult = _iv("charm", "xp", 1.0)
+	armour = maxf(0.2, 1.0 - (float(cs["armour"]) + _cr("armour")) / 100.0 - _iv("armor", "armour", 0.0)) * _iv("stew", "armour", 1.0)
+	pickup_radius = base_pickup * _iv("charm", "pickup", 1.0) * (1.0 + _cr("pickup"))
+	xp_mult = _iv("charm", "xp", 1.0) * (1.0 + _cr("xp"))
 	pull_mult = _iv("charm", "pull", 1.0)
 	food_drop_mult = _iv("charm", "food_drop", 1.0)
 	chest_drop_mult = _iv("charm", "chest_drop", 1.0)
 	blade_mult = _iv("whetstone", "blade", 1.0)
 	dagger_mult = _iv("whetstone", "dagger", 1.0)
 	# Crits: the class's own chance and damage, plus Whetstone on top
-	crit_chance = float(cs.get("crit_chance", 0.0)) / 100.0 + _iv("whetstone", "crit", 0.0)
+	crit_chance = float(cs.get("crit_chance", 0.0)) / 100.0 + _iv("whetstone", "crit", 0.0) + _cr("crit")
+	damage_mult = 1.0 + _cr("damage")
 	crit_mult = float(cs.get("crit_damage", 150.0)) / 100.0 + _iv("whetstone", "crit_dmg", 0.0)
 	extra_pierce = int(_iv("whetstone", "pierce", 0.0))
 

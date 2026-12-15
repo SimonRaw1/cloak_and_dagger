@@ -287,7 +287,7 @@ func refresh_slots() -> void:
 	else:
 		skills_row.add_child(_slot("", {}, {}, "ult"))
 	ids = p.items.keys()
-	for i in GameData.MAX_ITEM_SLOTS:
+	for i in p.max_items:
 		if i < ids.size():
 			items_row.add_child(_slot(ids[i], GameData.ITEMS[ids[i]], p.items[ids[i]], "item"))
 		else:
@@ -684,7 +684,7 @@ func _card(c: Dictionary, index: int) -> Button:
 		"skill":
 			foot = "Takes a spell slot · %d/%d" % [p.skills.size() + 1, GameData.MAX_SKILL_SLOTS] if c.get("new", false) else "Improves a spell you know"
 		"item":
-			foot = "Takes an item slot · %d/%d" % [p.items.size() + 1, GameData.MAX_ITEM_SLOTS] if c.get("new", false) else "Improves an item you carry"
+			foot = "Takes an item slot · %d/%d" % [p.items.size() + 1, p.max_items] if c.get("new", false) else "Improves an item you carry"
 		"ultimate":
 			foot = "Takes your Ultimate slot" if c.get("new", false) else "Improves your Ultimate"
 		"restoke":

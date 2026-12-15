@@ -510,12 +510,20 @@ func _grenade(delta: float) -> void:
 func grenade_burst(at: Vector2, g: Grenade) -> void:
 	main.sfx.play("fan_knives")
 	var sound := {"id": "dagger_hit", "played": false}
+	# The burst hits the monster it landed on once, for one dagger's damage.
+	# The daggers all start inside it, so they skip it and fly out past it:
+	# otherwise a tough target would soak up every one of them.
+	var skip := {}
+	if is_instance_valid(g.target) and not g.target.dead and g.target.position.distance_to(at) < g.target.radius + 30.0:
+		skip[g.target.get_instance_id()] = true
+		hit(g.target, g.damage, Vector2.ZERO, "dagger")
 	var off := randf() * TAU
 	for i in g.count:
 		var d := _throw(Vector2.from_angle(off + TAU * i / g.count + randf_range(-0.08, 0.08)), {"damage": g.damage,
 			"style": "knife", "tag": "dagger", "speed": 420.0, "life": g.radius / 420.0,
 			"pierce": g.pierce, "cast_sound": sound})
 		d.position = at
+		d.hit = skip.duplicate()
 
 
 func _step(delta: float) -> void:

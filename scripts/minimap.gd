@@ -5,8 +5,8 @@ extends Control
 ## you built while they burn, and chests you have seen in any light until
 ## you pick them up (and rare crafting components the same way, as small
 ## coloured dots). Chests off the edge of the minimap get a gold arrow on
-## the edge pointing at them (the nearest MAX_ARROWS). Campfires and
-## monsters are never shown, so you still have to explore.
+## the edge pointing at them (the nearest MAX_ARROWS). Campfires show as
+## flames (dim once burnt out). Monsters are never shown.
 
 const SIZE := 170.0
 const VIEW := 4000.0     # world px across the minimap
@@ -70,6 +70,20 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## A small flame mark for a campfire.
+func _draw_flame(at: Vector2, lit: bool) -> void:
+	var outer := PackedVector2Array([at + Vector2(0, -6.5), at + Vector2(4.2, 0.5), at + Vector2(2.6, 3.8),
+		at + Vector2(-2.6, 3.8), at + Vector2(-4.2, 0.5)])
+	var shape := PackedVector2Array([at + Vector2(0, -5), at + Vector2(3, 0.5), at + Vector2(1.8, 2.8),
+		at + Vector2(-1.8, 2.8), at + Vector2(-3, 0.5)])
+	draw_colored_polygon(outer, Color(0, 0, 0, 0.65))
+	if lit:
+		draw_colored_polygon(shape, Color(1.0, 0.45, 0.1))
+		draw_circle(at + Vector2(0, 0.8), 1.4, Color(1.0, 0.9, 0.45))
+	else:
+		draw_colored_polygon(shape, Color(0.4, 0.33, 0.28))
+
+
 func _draw() -> void:
 	var p: Player = main.player
 	if p == null:
@@ -88,6 +102,21 @@ func _draw() -> void:
 		_redraw_ground(p.position)
 	var corner := (p.position - Vector2(half, half) - _img_origin) / MapLayout.CELL
 	draw_texture_rect_region(_img_tex, inner, Rect2(corner, Vector2(VIEW, VIEW) / MapLayout.CELL))
+
+	# Campfires round you: a little flame, dim once burnt out
+	var c0 := WorldChunks.chunk_of(p.position - Vector2(half, half))
+	var c1 := WorldChunks.chunk_of(p.position + Vector2(half, half))
+	for cy in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			for rec in main.chunks.fires_at.get(Vector2i(cx, cy), []):
+				var fpos: Vector2 = rec["pos"]
+				if absf(fpos.x - p.position.x) >= half or absf(fpos.y - p.position.y) >= half:
+					continue
+				var fuel: float = rec["fuel"]
+				var node = rec["node"]
+				if node != null and is_instance_valid(node):
+					fuel = node.fuel
+				_draw_flame(to_map.call(fpos), fuel > 0.0)
 
 	# Fires you built, while they're lit
 	for f in main.fires:

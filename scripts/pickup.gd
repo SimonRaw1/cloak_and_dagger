@@ -23,9 +23,10 @@ func _ready() -> void:
 		# Only a faint glint shows in the dark; the chest itself needs light
 		twinkle = GlowEyes.new()
 		twinkle.color = Color(1.0, 0.9, 0.5)
-		twinkle.points = [Vector2(7, -19)]
+		twinkle.points = [Vector2(9, -25)]
 		twinkle.size = 1.6
 		add_child(twinkle)
+		add_child(ChestSparkle.new())
 		return
 	if kind == "comp":
 		if GameData.COMPONENTS[comp]["rarity"] == "rare":
@@ -131,7 +132,8 @@ func _draw() -> void:
 			for i in 3:
 				Scribble.stroke(self, Vector2(-8, -3 - i * 3), Vector2(8, -5 - i * 3), i, 3.0, Color(0.45, 0.3, 0.15))
 			draw_line(Vector2(0, -2), Vector2(0, -12), Color(0.8, 0.15, 0.1), 2.0)
-		"item":  # small iron-bound chest
+		"item":  # small iron-bound chest, drawn a bit bigger than life
+			draw_set_transform(Vector2.ZERO, 0, Vector2(CHEST_SCALE, CHEST_SCALE))
 			draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 16, 5, 10, 0, 0.0), Color(0, 0, 0, 0.35))
 			var wood := Color(0.42, 0.27, 0.14)
 			Scribble.shape(self, PackedVector2Array([Vector2(-13, 0), Vector2(13, 0), Vector2(13, -13), Vector2(-13, -13)]), wood, 1, 2.0, 0.6)
@@ -139,6 +141,9 @@ func _draw() -> void:
 			draw_line(Vector2(-7, 0), Vector2(-7, -20), Scribble.INK, 2.0)
 			draw_line(Vector2(7, 0), Vector2(7, -20), Scribble.INK, 2.0)
 			draw_rect(Rect2(-2.5, -15, 5, 5), Color(0.85, 0.7, 0.3))
+			# Gold trim along the lid so it catches the eye
+			draw_line(Vector2(-11, -20), Vector2(11, -20), Color(0.95, 0.78, 0.35), 1.5)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		"orb":  # glowing red health orb
 			draw_circle(Vector2(0, -9), 9.0, Color(1.0, 0.2, 0.25, 0.25))
 			Scribble.shape(self, Scribble.ellipse(Vector2(0, -9), 6, 6, 10, 6, 0.05), Color(0.95, 0.2, 0.25), 7, 1.5, 0.3)
@@ -203,3 +208,45 @@ static func draw_look(ci: CanvasItem, id: String, s: int) -> void:
 		"wisp":
 			ci.draw_circle(Vector2(0, -7), 9.0, Color(c.r, c.g, c.b, 0.25))
 			Scribble.shape(ci, Scribble.ellipse(Vector2(0, -7), 5, 6, 8, s, 0.35), c, s, 1.2, 0.3)
+
+const CHEST_SCALE := 1.3
+
+
+## Little four-point sparkles that wink on and off round a chest, so it
+## stands out once your light reaches it.
+class ChestSparkle extends Node2D:
+	const COUNT := 5
+	var spots := []
+
+	func _ready() -> void:
+		# Unshaded, so they glitter even at the dim edge of your light
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+		for i in COUNT:
+			spots.append({"t": randf() * 1.3, "pos": _spot()})
+
+	func _spot() -> Vector2:
+		return Vector2(randf_range(-20.0, 20.0), randf_range(-32.0, -2.0))
+
+	func _process(delta: float) -> void:
+		for sp in spots:
+			sp["t"] += delta
+			if sp["t"] > 1.3:
+				sp["t"] -= 1.3
+				sp["pos"] = _spot()
+		queue_redraw()
+
+	func _draw() -> void:
+		for sp in spots:
+			var k: float = sp["t"] / 0.7  # each sparkle lasts 0.7 s, then rests
+			if k >= 1.0:
+				continue
+			var a := sin(k * PI)
+			var r := 2.5 + 6.0 * a
+			var c := Color(1.0, 0.9, 0.55, a * 0.85)
+			var at: Vector2 = sp["pos"]
+			draw_line(at - Vector2(r, 0), at + Vector2(r, 0), c, 1.5)
+			draw_line(at - Vector2(0, r), at + Vector2(0, r), c, 1.5)
+			draw_circle(at, 1.2 + a, Color(1, 1, 0.9, a))

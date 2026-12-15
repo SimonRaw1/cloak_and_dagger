@@ -137,7 +137,11 @@ func _process(delta: float) -> void:
 	if has("backstab"): _backstab(sd)
 	if has("poison"): _poison(sd)
 	if has("fan"): _fan(sd)
-	if has("step"): _step(sd)
+	if has("step"):
+		if step_active:
+			_step_cuts()  # the player has moved this frame: cut along it
+			step_active = player.dashing
+		_step(sd)
 	if has("smoke"): timers["smoke"] = maxf(0.0, float(timers.get("smoke", 0.0)) - sd)
 	if has("cloak"): _cloak(sd)
 	if has("nova"): _nova(sd)
@@ -415,18 +419,12 @@ func _step(delta: float) -> void:
 	cd_full["step"] = timers["step"]
 	var from := player.position
 	var to := MapLayout.resolve(from + player.velocity.normalized() * float(s["distance"]), player.radius)
-	# Cut everything along the path
-	var cut := {}
-	var steps := int(ceil(from.distance_to(to) / 18.0))
-	for k in steps + 1:
-		var p := from.lerp(to, float(k) / maxf(1.0, float(steps)))
-		for e in main.query_enemies(p, 22.0):
-			cut[e.get_instance_id()] = e
-	for e in cut.values():
-		if is_instance_valid(e) and not e.dead:
-			hit(e, s["damage"], Vector2.ZERO, "blade")
-			if float(s["slow"]) > 0.0 and is_instance_valid(e):
-				e.apply_slow(float(s["slow"]), 1.5)
+	# The player dashes there over a moment (Player.start_dash); _step_cuts
+	# cuts each monster once as you pass through it
+	step_cut.clear()
+	step_last = from
+	step_active = true
+	player.start_dash(to)
 	if float(s["trail"]) > 0.0:
 		var tr := BladeTrail.new()
 		tr.main = main
@@ -441,9 +439,31 @@ func _step(delta: float) -> void:
 	fx.mode = "step"
 	fx.a = from
 	fx.b = to
+	fx.dur = 0.4
 	main.fx_layer.add_child(fx)
-	player.position = to
-	player.invuln = maxf(player.invuln, 0.25)
+
+
+## While Shadow Step's dash is moving you, cut every monster along the bit
+## of path covered since last frame (each one only once per dash).
+var step_cut := {}
+var step_last := Vector2.ZERO
+var step_active := false
+func _step_cuts() -> void:
+	var s := v("step")
+	var from := step_last
+	var to := player.position
+	step_last = to
+	var steps := int(ceil(from.distance_to(to) / 18.0))
+	for k in steps + 1:
+		var p := from.lerp(to, float(k) / maxf(1.0, float(steps)))
+		for e in main.query_enemies(p, 22.0):
+			var key: int = e.get_instance_id()
+			if step_cut.has(key) or e.dead:
+				continue
+			step_cut[key] = true
+			hit(e, s["damage"], Vector2.ZERO, "blade")
+			if float(s["slow"]) > 0.0 and is_instance_valid(e):
+				e.apply_slow(float(s["slow"]), 1.5)
 
 
 ## Called by the player when a monster hits them.

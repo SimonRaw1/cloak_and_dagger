@@ -102,6 +102,13 @@ var items := {}   # item id -> state
 var ultimate := ""  # ultimate id, once learned
 var ult_state := {}
 var frenzy_move := 1.0  # Shadow Frenzy move speed while it's active
+# Shadow Step: a quick dash from dash_from to dash_to (dash_t counts up to DASH_TIME)
+const DASH_TIME := 0.18
+var dashing := false
+var dash_from := Vector2.ZERO
+var dash_to := Vector2.ZERO
+var dash_t := 0.0
+var _ghost_t := 0.0
 
 var skill_runner: SkillRunner
 var sprite: Sprite2D
@@ -146,6 +153,35 @@ func add_item(id: String) -> void:
 	if id == "flint":
 		fire_kits += int(items[id]["v"]["kits"])
 	recalc()
+
+
+## Shadow Step: dash to `to` over DASH_TIME, fast at first and easing in at
+## the end, so it reads as a quick lunge rather than a jump cut.
+func start_dash(to: Vector2) -> void:
+	dashing = true
+	dash_from = position
+	dash_to = to
+	dash_t = 0.0
+	_ghost_t = 0.0
+	if absf(to.x - position.x) > 1.0:
+		facing = signf(to.x - position.x)
+	invuln = maxf(invuln, DASH_TIME + 0.15)
+
+
+func _dash(delta: float) -> void:
+	dash_t = minf(dash_t + delta, DASH_TIME)
+	var k := dash_t / DASH_TIME
+	position = dash_from.lerp(dash_to, 1.0 - pow(1.0 - k, 3.0))  # ease out
+	# Fading shadow copies of you along the way
+	_ghost_t -= delta
+	if _ghost_t <= 0.0:
+		_ghost_t = 0.03
+		var g := DashGhost.new()
+		g.facing = facing
+		g.position = position
+		main.fx_layer.add_child(g)
+	if dash_t >= DASH_TIME:
+		dashing = false
 
 
 ## The total of a stat from the upgrades crafted at the Camp.
@@ -249,9 +285,12 @@ func _process(delta: float) -> void:
 		spd *= cloak_speed
 	spd *= frenzy_move
 	velocity = input * spd
-	position += velocity * delta
-	position = MapLayout.resolve(position, radius)  # walls, groves, rocks and the forest edge
-	if absf(input.x) > 0.1:
+	if dashing:
+		_dash(delta)
+	else:
+		position += velocity * delta
+		position = MapLayout.resolve(position, radius)  # walls, groves, rocks and the forest edge
+	if absf(input.x) > 0.1 and not dashing:
 		facing = signf(input.x)
 	var moving := input.length() > 0.1
 	stride = move_toward(stride, 1.0 if moving else 0.0, delta * 6.0)
@@ -421,3 +460,23 @@ func _draw() -> void:
 		draw_circle(Vector2(19, -47), 2.5, Color(0.15, 0.1, 0.08))
 
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+
+## A fading purple silhouette of you (cloak and hood), left behind by Shadow Step.
+class DashGhost extends Node2D:
+	const LIFE := 0.28
+	var facing := 1.0
+	var t := 0.0
+	func _process(delta: float) -> void:
+		t += delta
+		if t >= LIFE:
+			queue_free()
+			return
+		queue_redraw()
+	func _draw() -> void:
+		var col := Color(0.42, 0.32, 0.78, 0.5 * (1.0 - t / LIFE))
+		draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-13, -12), Vector2(-8, -8), Vector2(-4, -12), Vector2(0, -7), Vector2(4, -12),
+			Vector2(8, -8), Vector2(13, -12), Vector2(9, -36), Vector2(0, -42), Vector2(-9, -36)]), col)
+		draw_circle(Vector2(0, -45), 10.5, col)

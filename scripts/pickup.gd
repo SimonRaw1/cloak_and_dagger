@@ -48,7 +48,7 @@ func _process(delta: float) -> void:
 	var p: Player = main.player
 	var d := p.position - position
 	var dist := d.length()
-	if kind == "comp":  # no magnet either
+	if kind == "comp":  # slides to you once you're close, like XP
 		if twinkle != null:
 			t += delta
 			twinkle.visible = fmod(t, 2.0) < 0.4
@@ -56,8 +56,13 @@ func _process(delta: float) -> void:
 				seen = true
 				if record != null:
 					main.chunks.mark_seen_comp(record)
-		if dist < p.comp_pickup:
-			_collect(p)
+		if not attracted and dist < p.comp_pickup:
+			attracted = true
+		if attracted:
+			speed = minf(speed + 1600.0 * p.pull_mult * delta, 700.0 * p.pull_mult)
+			position += d / maxf(dist, 0.01) * minf(speed * delta, dist)
+			if dist < 18.0:
+				_collect(p)
 		return
 	if kind == "item":  # no magnet: you have to walk over it
 		t += delta
@@ -92,15 +97,15 @@ func _collect(p: Player) -> void:
 			p.add_xp(value)
 		"kit":
 			p.fire_kits += 1
-			main.hud.toast("+1 Fire kit  (press E to place)")
+			main.hud.pickup_toast("+1 Fire kit  (press E to place)")
 		"meat":
 			var heal := 30.0 * p.food_mult
 			p.hp = minf(p.max_hp, p.hp + heal)
-			main.hud.toast("+%d Health" % roundi(heal))
+			main.hud.pickup_toast("+%d Health" % roundi(heal))
 		"orb":
 			var orb := p.max_hp * GameData.HEALTH_ORB_HEAL
 			p.hp = minf(p.max_hp, p.hp + orb)
-			main.hud.toast("+%d Health" % roundi(orb))
+			main.hud.pickup_toast("+%d Health" % roundi(orb))
 		"item":
 			if record != null:
 				main.chunks.mark_taken(record)

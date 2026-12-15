@@ -85,6 +85,7 @@ func populate(rng: RandomNumberGenerator) -> void:
 			if rng.randf() < chest_n * per_tile:
 				chest_spots.append([corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226)), float(a["luck"])])
 	_place_fires(rng)
+	_place_moonsilver(rng)
 	_populate_sites(rng)
 	populate_progress = 0.95
 	# Chests go in after the fires so they can keep out of campfire light
@@ -96,6 +97,63 @@ func populate(rng: RandomNumberGenerator) -> void:
 			continue
 		add_chest(p, spot[1])
 	populate_progress = 1.0
+
+
+## Moonsilver lies in the moon beams: every Moonlit rocks area (each
+## separate patch of it) gets one in one of its beams, and a 20% chance
+## (GameData.MOONSILVER_SECOND_CHANCE) of a second in a different beam.
+func _place_moonsilver(rng: RandomNumberGenerator) -> void:
+	var n := MapLayout.n
+	# Which patch of Moonlit rocks each tile belongs to
+	var patch := {}
+	var count := 0
+	for i in n * n:
+		if MapLayout.area[i] != MOONLIT or patch.has(i):
+			continue
+		var stack := [i]
+		patch[i] = count
+		while not stack.is_empty():
+			var j: int = stack.pop_back()
+			var x := j % n
+			var y := j / n
+			for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+				var nx: int = x + d[0]
+				var ny: int = y + d[1]
+				if nx < 0 or ny < 0 or nx >= n or ny >= n:
+					continue
+				var o := ny * n + nx
+				if MapLayout.area[o] == MOONLIT and not patch.has(o):
+					patch[o] = count
+					stack.append(o)
+		count += 1
+	var beams := {}  # patch -> its beam positions
+	for k in beams_at:
+		for rec in beams_at[k]:
+			var t := MapLayout.tile_of(rec["pos"])
+			var id = patch.get(t.y * n + t.x)
+			if id == null:
+				continue
+			if not beams.has(id):
+				beams[id] = []
+			beams[id].append(rec["pos"])
+	for id in beams:
+		var list: Array = beams[id]
+		list.shuffle()
+		var want := 1 + (1 if rng.randf() < GameData.MOONSILVER_SECOND_CHANCE else 0)
+		for b in mini(want, list.size()):
+			var c: Vector2 = list[b]
+			var rec := {"pos": c, "kind": "glint", "seed": rng.randi() % 100000, "loot": []}
+			for tries in 12:
+				var lp := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, GameData.MOONBEAM_RADIUS * 0.5)
+				if MapLayout.is_open(lp, 8.0):
+					rec["loot"].append({"pos": lp, "id": "moonsilver", "seen": false, "taken": false, "node": null})
+					break
+			if rec["loot"].is_empty():
+				rec["loot"].append({"pos": c, "id": "moonsilver", "seen": false, "taken": false, "node": null})
+			var ck := chunk_of(c)
+			if not debris_at.has(ck):
+				debris_at[ck] = []
+			debris_at[ck].append(rec)
 
 
 ## What's at each old camp and ruin (GameData.SITES): debris, chests with

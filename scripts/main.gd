@@ -321,7 +321,7 @@ func _spawn(delta: float) -> void:
 		event_count[i] = n + 1
 		event_next[i] = event_next[i] + ev["every"] if ev["every"] > 0.0 else -1.0
 		if ev["toast"] != "":
-			hud.toast(ev["toast"])
+			hud.event_toast(ev["toast"])
 		for kind in ev["mobs"]:
 			wave_of[kind] = n
 			for k in int(ev["mobs"][kind]) + int(ev["grow"].get(kind, 0)) * n:

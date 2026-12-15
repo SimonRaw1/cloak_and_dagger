@@ -21,6 +21,12 @@ var time_label: Label
 var kits_label: Label
 var status_label: Label
 var toast_label: Label
+# Pickups show halfway between the top message and your head; monster events
+# (swarms, packs, bosses) just above them
+var pickup_label: Label
+var event_label: Label
+var pickup_t := 0.0
+var event_t := 0.0
 var comp_list: VBoxContainer
 const COMP_RARITY_COLOR := {"common": Color(0.85, 0.82, 0.76), "uncommon": Color(0.45, 0.85, 0.5), "rare": Color(0.5, 0.7, 1.0)}
 var toast_t := 0.0
@@ -91,6 +97,10 @@ func _ready() -> void:
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6))
 	root.add_child(toast_label)
+	pickup_label = _toast_label(170.0, 20, Color(1.0, 0.9, 0.65))
+	event_label = _toast_label(132.0, 22, Color(1.0, 0.55, 0.4))
+	root.add_child(pickup_label)
+	root.add_child(event_label)
 
 	status_label = _label(24)
 	status_label.set_anchors_preset(Control.PRESET_CENTER)
@@ -179,6 +189,12 @@ func _process(delta: float) -> void:
 	toast_t -= delta
 	toast_label.modulate.a = clampf(toast_t, 0.0, 1.0)
 	toast_label.visible = not levelup_panel.visible
+	pickup_t -= delta
+	pickup_label.modulate.a = clampf(pickup_t, 0.0, 1.0)
+	pickup_label.visible = not levelup_panel.visible
+	event_t -= delta
+	event_label.modulate.a = clampf(event_t, 0.0, 1.0)
+	event_label.visible = not levelup_panel.visible
 
 	if levelup_panel.visible:
 		_levelup_process(delta)
@@ -203,12 +219,12 @@ func _process(delta: float) -> void:
 var _comp_last := ""
 var _comp_n := 0
 func comp_toast(id: String) -> void:
-	if id == _comp_last and toast_t > 0.0:
+	if id == _comp_last and pickup_t > 0.0:
 		_comp_n += 1
 	else:
 		_comp_last = id
 		_comp_n = 1
-	toast("+%d %s  (%d)" % [_comp_n, GameData.COMPONENTS[id]["name"], Stash.counts.get(id, 0)])
+	pickup_toast("+%d %s  (%d)" % [_comp_n, GameData.COMPONENTS[id]["name"], Stash.counts.get(id, 0)])
 	refresh_comp_list()
 
 
@@ -260,6 +276,29 @@ class CompIcon extends Control:
 func toast(text: String) -> void:
 	toast_label.text = text
 	toast_t = 2.5
+
+
+## What you just picked up, shown above your head.
+func pickup_toast(text: String) -> void:
+	pickup_label.text = text
+	pickup_t = 1.8
+
+
+## Monster events (a swarm, a pack, a boss waking), just above the pickups.
+func event_toast(text: String) -> void:
+	event_label.text = text
+	event_t = 3.0
+
+
+func _toast_label(y: float, font: int, col: Color) -> Label:
+	var l := _label(font)
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.position = Vector2(-300, y)
+	l.size = Vector2(600, 30)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_color", col)
+	l.modulate.a = 0.0
+	return l
 
 
 func refresh_slots() -> void:

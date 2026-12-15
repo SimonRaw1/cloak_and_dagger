@@ -33,6 +33,7 @@ var stride := 0.0
 # Pickups
 var base_pickup := GameData.BASE_PICKUP_RANGE
 var pickup_radius := GameData.BASE_PICKUP_RANGE
+var comp_pickup := GameData.COMPONENT_PICKUP_RANGE  # crafting components, grows with pickup range
 var pull_mult := 1.0
 var xp_mult := 1.0
 var xp_part := 0.0
@@ -244,6 +245,7 @@ func recalc() -> void:
 	# Armour is percent less damage from monsters, capped at 80%
 	armour = maxf(0.2, 1.0 - (float(cs["armour"]) + _cr("armour")) / 100.0 - _iv("armor", "armour", 0.0)) * _iv("stew", "armour", 1.0)
 	pickup_radius = base_pickup * _iv("charm", "pickup", 1.0) * (1.0 + _cr("pickup"))
+	comp_pickup = GameData.COMPONENT_PICKUP_RANGE * _iv("charm", "pickup", 1.0) * (1.0 + _cr("pickup"))
 	xp_mult = _iv("charm", "xp", 1.0) * (1.0 + _cr("xp"))
 	pull_mult = _iv("charm", "pull", 1.0)
 	food_drop_mult = _iv("charm", "food_drop", 1.0)

@@ -14,8 +14,8 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
 const XP_BASE := 0.0
-const XP_PER_LEVEL := 4.0
-const XP_CURVE := 2.3
+const XP_PER_LEVEL := 4.4
+const XP_CURVE := 2.4
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -29,7 +29,10 @@ const PLAYER_BASE_SPEED := 165.0
 ## Starting pickup range: 10% shorter than the starting torch light's radius.
 const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
 ## Item chests open when you come within this many px of them (they don't fly to you).
-const CHEST_PICKUP_RANGE := 100.0
+const CHEST_PICKUP_RANGE := 150.0
+## Crafting components are picked up from this far; Lodestone Charm and
+## Forager's Bag pickup range make it reach further.
+const COMPONENT_PICKUP_RANGE := 150.0
 
 # Monsters
 ## Monster health is set in Thrown Daggers hits at the start of a run
@@ -731,11 +734,11 @@ const ITEMS := {
 	},
 	"amp": {
 		"name": "Amplifier Glass", "abbr": "AMP", "class": "any", "color": Color(0.75, 0.55, 0.95),
-		"desc": "Your area spells reach 10% further.",
+		"desc": "The range/radius of all your area of effect abilities is 10% bigger.",
 		# area: radius of area spells. light: torch light radius.
 		"base": {"area": 1.1, "light": 1.0},
 		"upgrades": [
-			{"id": "area", "name": "Area size", "type": "pct", "stat": "area", "lo": 8, "hi": 12},
+			{"id": "area", "name": "Radius", "type": "pct", "stat": "area", "lo": 8, "hi": 12},
 			{"id": "light", "name": "Light radius", "type": "pct", "stat": "light", "lo": 4, "hi": 6},
 		],
 	},

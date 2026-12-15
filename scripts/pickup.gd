@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 				seen = true
 				if record != null:
 					main.chunks.mark_seen_comp(record)
-		if dist < 24.0:
+		if dist < p.comp_pickup:
 			_collect(p)
 		return
 	if kind == "item":  # no magnet: you have to walk over it

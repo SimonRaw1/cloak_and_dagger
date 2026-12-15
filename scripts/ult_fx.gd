@@ -4,6 +4,7 @@ extends Node2D
 ##   "rain":  one dagger falling from the sky; it hurts monsters where it lands
 ##   "cloud": Toxic Cloud, poisoning every monster inside it
 ##   "night": Nightfall's dark ring that follows the player
+##   "zone":  Dagger Rain's circle on the ground, fixed where it was cast
 
 var main: Node
 var runner: SkillRunner
@@ -13,6 +14,15 @@ var radius := 200.0
 var duration := 6.0
 var t := 0.0
 var tick := 0.0
+
+
+func _ready() -> void:
+	# Dagger Rain keeps going where you cast it, even once that spot is dark,
+	# so its circle and daggers glow faintly instead of being shaded black
+	if mode == "zone" or mode == "rain":
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = m
 
 
 func _process(delta: float) -> void:
@@ -35,6 +45,11 @@ func _process(delta: float) -> void:
 				for e in main.query_enemies(position, radius):
 					e.apply_poison(damage * main.player.dagger_mult, 1.0, false)
 			modulate.a = clampf((duration - t) / 0.6, 0.0, 1.0) * clampf(t / 0.3, 0.0, 1.0)
+		"zone":
+			if t >= duration:
+				queue_free()
+				return
+			modulate.a = clampf((duration - t) / 0.3, 0.0, 1.0) * clampf(t / 0.15, 0.0, 1.0)
 		"night":
 			position = main.player.position
 			if t >= duration:
@@ -52,6 +67,13 @@ func _draw() -> void:
 			draw_line(Vector2(0, y - 16), Vector2(0, y), Color(0.85, 0.87, 0.92), 3.0)
 			draw_line(Vector2(-4, y - 16), Vector2(4, y - 16), Scribble.INK, 2.0)
 			draw_arc(Vector2.ZERO, 10.0 * k, 0, TAU, 16, Color(0, 0, 0, 0.3 * k), 2.0)
+		"zone":
+			# A faint steel-blue disc with a ring that slowly turns
+			draw_circle(Vector2.ZERO, radius, Color(0.6, 0.65, 0.8, 0.08))
+			for i in 12:
+				var a0 := TAU * i / 12.0 + t * 0.6
+				draw_arc(Vector2.ZERO, radius, a0, a0 + TAU / 24.0, 6, Color(0.82, 0.86, 0.95, 0.55), 2.0)
+			draw_arc(Vector2.ZERO, radius * 0.97, 0, TAU, 48, Color(0.75, 0.8, 0.92, 0.18), 1.0)
 		"cloud":
 			for i in 16:
 				var ang := TAU * i / 16.0 + t * 0.25 * (1.0 if i % 2 == 0 else -1.0)

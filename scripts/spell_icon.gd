@@ -135,6 +135,8 @@ static func tooltip_for(p_def: Dictionary, state: Dictionary, is_ult: bool, is_i
 			bonus.append(str(a.get("name", k)))
 		elif typeof(base[k]) == TYPE_INT:
 			bonus.append("+%d %s" % [int(now - b), nm])
+		elif a.get("unit", "") == "s":
+			bonus.append("+%s s %s" % [Upgrades._num(now - b), nm])
 		elif a.has("show"):
 			# Percentage stats: show where it is now, e.g. "dodge chance 14%"
 			bonus.append("%s %s%%" % [nm, Upgrades._num(Upgrades.shown(a, now))] + (" fuel" if a["show"] == "fuel" else ""))

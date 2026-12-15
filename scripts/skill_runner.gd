@@ -25,8 +25,9 @@ var storm_tick := 0.0
 var storm_angle := 0.0
 var night_left := 0.0    # Nightfall time left
 var night_tick := 0.0
-var rain_left := 0        # Dagger Rain daggers still to fall
-var rain_tick := 0.0
+var rain_left := 0.0      # Dagger Rain: seconds of rain left
+var rain_acc := 0.0       # daggers owed (rate x time), one falls per whole one
+var rain_center := Vector2.ZERO  # where the rain's circle is (it never moves)
 
 
 func has(id: String) -> bool:
@@ -195,7 +196,20 @@ func _ultimate(delta: float) -> void:
 			c.position = player.position
 			main.ground_fx.add_child(c)
 		"dagger_rain":
-			rain_left = int(s["count"])
+			# A fixed circle on the strongest monster in your light. It stays
+			# there for the whole rain and hits whatever is in it, light or dark.
+			var target := _strongest_in_light()
+			rain_center = target.position if target != null else player.position
+			rain_left = float(s["duration"])
+			rain_acc = 1.0  # the first dagger falls straight away
+			var zone := UltFx.new()
+			zone.main = main
+			zone.runner = self
+			zone.mode = "zone"
+			zone.radius = _rad(s)
+			zone.duration = rain_left + 0.25
+			zone.position = rain_center
+			main.ground_fx.add_child(zone)
 		"frenzy":
 			frenzy_left = float(s["duration"])
 
@@ -221,21 +235,27 @@ func _ult_running(delta: float, s: Dictionary) -> void:
 			for e in targets_in_light():
 				e.apply_slow(float(s["slow"]), 0.5)
 				hit(e, float(s["damage"]) * 0.25, Vector2.ZERO, "")
-	if rain_left > 0:
-		rain_tick -= delta
-		while rain_tick <= 0.0 and rain_left > 0:
-			rain_tick += 2.0 / maxf(1.0, float(s["count"]))
-			rain_left -= 1
-			var t: Enemy = main.random_enemy_near(player.position, _rad(s))
-			if t == null:
-				continue
+	if rain_left > 0.0:
+		rain_left -= delta
+		rain_acc += float(s["rate"]) * delta
+		var r := _rad(s)
+		while rain_acc >= 1.0:
+			rain_acc -= 1.0
+			# Each dagger falls on a monster inside the circle (any of them, lit
+			# or not), or on an empty spot in it if there are none
+			var land := rain_center + Vector2.from_angle(randf() * TAU) * r * sqrt(randf())
+			var inside: Array = main.query_enemies(rain_center, r)
+			if not inside.is_empty():
+				land = inside.pick_random().position
 			var fx := UltFx.new()
 			fx.main = main
 			fx.runner = self
 			fx.mode = "rain"
 			fx.damage = s["damage"]
-			fx.position = t.position
+			fx.position = land
 			main.fx_layer.add_child(fx)
+		if rain_left <= 0.0:
+			rain_acc = 0.0
 	if frenzy_left > 0.0:
 		frenzy_left -= delta
 		player.frenzy_move = float(s["move"])
@@ -355,13 +375,7 @@ func _backstab(delta: float) -> void:
 	cd_full["backstab"] = timers["backstab"]
 	_after_cast("backstab")
 	main.sfx.play("backstab_hit")
-	# Strongest first: bosses, then the highest max health
-	list.sort_custom(func(a, b):
-		var ab := 1 if a.kind == "horror" else 0
-		var bb := 1 if b.kind == "horror" else 0
-		if ab != bb:
-			return ab > bb
-		return a.max_hp > b.max_hp)
+	_sort_strongest(list)
 	for i in mini(int(s["count"]), list.size()):
 		var e: Enemy = list[i]
 		hit(e, s["damage"], Vector2.ZERO, "dagger")
@@ -369,6 +383,24 @@ func _backstab(delta: float) -> void:
 		fx.position = e.position + Vector2(-e.facing * e.radius * 0.6, -e.radius)
 		fx.flip = e.facing
 		main.fx_layer.add_child(fx)
+
+
+## Strongest first: bosses, then the highest max health.
+func _sort_strongest(list: Array) -> void:
+	list.sort_custom(func(a, b):
+		var ab := 1 if a.kind == "horror" else 0
+		var bb := 1 if b.kind == "horror" else 0
+		if ab != bb:
+			return ab > bb
+		return a.max_hp > b.max_hp)
+
+
+func _strongest_in_light() -> Enemy:
+	var list := targets_in_light()
+	if list.is_empty():
+		return null
+	_sort_strongest(list)
+	return list[0]
 
 
 func _poison(delta: float) -> void:
@@ -431,7 +463,7 @@ func _step(delta: float) -> void:
 		tr.runner = self
 		tr.a = from
 		tr.b = to
-		tr.dps = float(s["damage"]) * 0.15
+		tr.dps = float(s["damage"]) * 0.9
 		tr.duration = float(s["trail"])
 		tr.slow = float(s["slow"])
 		main.ground_fx.add_child(tr)

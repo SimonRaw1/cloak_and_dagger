@@ -146,11 +146,11 @@ const DENSITY_SQUARE := 5000.0
 const AREAS := [
 	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": [4.0, 8.0], "luck": 1.0, "blocked": 3.0,
 		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 30.0, "fires": 4.0, "chests": [6.0, 10.0], "luck": 0.8, "blocked": 6.0,
+	{"name": "Grassland", "weight": 30.0, "fires": 5.0, "chests": [6.0, 10.0], "luck": 0.8, "blocked": 6.0,
 		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 30.0, "fires": 3.0, "chests": [4.0, 6.0], "luck": 1.15, "blocked": 22.0,
+	{"name": "Deadwood", "weight": 30.0, "fires": 4.0, "chests": [4.0, 6.0], "luck": 1.15, "blocked": 22.0,
 		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 25.0, "fires": 2.5, "chests": [3.0, 5.0], "luck": 1.25, "blocked": 18.0,
+	{"name": "Rocky flats", "weight": 25.0, "fires": 3.0, "chests": [3.0, 5.0], "luck": 1.25, "blocked": 18.0,
 		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
 	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
 	# but moon beams (safe from the dark, though they don't refill your torch),
@@ -479,10 +479,8 @@ const SKILLS := {
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "slow", "name": "Slow", "type": "unlock", "stat": "slow", "unlock": 0.10, "op": "add", "show": "pct", "lo": 6, "hi": 12,
-				"text": "Monsters you cut are slowed by 10% for 1.5 seconds."},
-			{"id": "trail", "name": "Blade trail duration", "type": "unlock", "stat": "trail", "unlock": 2.0, "lo": 6, "hi": 12,
-				"text": "Leave a trail of blades that deals 15% of the damage each second, for 2 seconds."},
+			{"id": "trail", "name": "Blade trail", "type": "unlock", "stat": "trail", "unlock": 2.0, "lo": 6, "hi": 12,
+				"text": "Leave a trail of blades that deals 90% of the dash's damage each second, for 2 seconds."},
 			{"id": "distance", "name": "Range", "type": "pct", "stat": "distance", "lo": 5, "hi": 10},
 		],
 	},
@@ -580,14 +578,17 @@ const ULTIMATES := {
 		],
 	},
 	"dagger_rain": {
-		"name": "Dagger Rain", "abbr": "RAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.75, 0.85),
-		"desc": "Over 2 seconds, 20 daggers fall on monsters around you for 25 damage each.",
-		"base": {"damage": 25.0, "cooldown": 28.0, "count": 20.0, "radius": 420.0},
+		"name": "Dagger Rain", "abbr": "RAN", "class": "rogue", "range": "light", "color": Color(0.7, 0.75, 0.85),
+		"desc": "Daggers rain down in a 150 px circle on the strongest monster in your light: 10 a second for 2 seconds, 25 damage each. The circle stays put, even in the dark.",
+		# rate: daggers a second. duration: seconds. radius: of the circle (px).
+		"base": {"damage": 25.0, "cooldown": 28.0, "rate": 10.0, "duration": 2.0, "radius": 150.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 8},
-			{"id": "count", "name": "Daggers", "type": "pct", "stat": "count", "lo": 10, "hi": 20},
+			{"id": "rate", "name": "Daggers per second", "type": "pct", "stat": "rate", "lo": 10, "hi": 20},
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 10},
+			# "unit": "s" rolls plain seconds (1-2 s at Common) instead of a percent
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "op": "add", "unit": "s", "lo": 1, "hi": 2},
 		],
 	},
 	"frenzy": {

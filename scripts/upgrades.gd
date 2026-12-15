@@ -136,7 +136,9 @@ static func _count(a: Dictionary, n: int) -> Dictionary:
 
 
 static func _pct(a: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dictionary:
-	var amt: float = rng.randf_range(float(a["lo"]), float(a["hi"])) / 100.0 * float(GameData.PCT_MULT[tier])
+	# "unit": "s" upgrades roll plain seconds; the rest roll percents
+	var per := 1.0 if a.get("unit", "") == "s" else 100.0
+	var amt: float = rng.randf_range(float(a["lo"]), float(a["hi"])) / per * float(GameData.PCT_MULT[tier])
 	return {"attr": a, "kind": "pct", "amount": amt}
 
 
@@ -233,6 +235,8 @@ static func part_text(p: Dictionary) -> String:
 			return "NEW: " + a["text"]
 		"legendary":
 			return a["name"] + ": " + a["text"]
+	if a.get("unit", "") == "s":
+		return "%s +%s s" % [a["name"], _num(float(p["amount"]))]
 	var pct: float = p["amount"] * 100.0
 	return "%s %s%s%%" % [a["name"], _sign(a), _num(pct)]
 
@@ -249,6 +253,8 @@ static func part_bbcode(p: Dictionary, state := {}) -> String:
 			return G % ["New:", a["text"]]
 		"legendary":
 			return "[color=#ff9a1f]%s:[/color] %s" % [a["name"], a["text"]]
+	if a.get("unit", "") == "s":
+		return G % ["+%s s" % _num(float(p["amount"])), str(a["name"]).to_lower()]
 	var pct: float = p["amount"] * 100.0
 	var num := "%s%s%%" % [_sign(a), _num(pct)]
 	var extra := before_after(p, state)

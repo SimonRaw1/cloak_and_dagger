@@ -411,6 +411,7 @@ func _build(k: Vector2i) -> void:
 	for cy in side:
 		for cx in side:
 			cell_t[cy * side + cx] = MapLayout.cell_at(c0.x + cx, c0.y + cy)
+	g.cells = cell_t
 	paint_jobs.append([WorkerThreadPool.add_task(ChunkGround.paint.bind(img, t0, cell_t)), img, g])
 	g.position = base
 	g.z_index = -9
@@ -543,6 +544,8 @@ class ChunkGround:
 		MapLayout.ROCKS: Color(0.2, 0.19, 0.17, 1.0), MapLayout.MOON: Color(0.12, 0.09, 0.18, 1.0), MapLayout.RUIN: Color(0.33, 0.32, 0.29, 1.0)}
 	var first_tile := Vector2i.ZERO
 	var tex: Texture2D
+	var cells := PackedByteArray()  # the chunk's cells with two more all round (see _build)
+	const FLOOR := Color(0.02, 0.02, 0.015, 0.6)  # the dark floor where you can't walk
 
 	## Fills `img` (one pixel more than the chunk all round, so neighbouring
 	## chunks blend into each other without a seam). Runs on a worker thread:
@@ -616,3 +619,78 @@ class ChunkGround:
 							var inward := Vector2(-d[0].x, -d[0].y) * 26.0
 							draw_colored_polygon(PackedVector2Array([a, b, b + inward, a + inward]), Color(0.16, 0.15, 0.14))
 							Scribble.stroke(self, a + inward, b + inward, tx * 31 + ty, 2.4, Scribble.INK, 3.0)
+		_draw_blocked()
+
+	## Where you can't walk: every blocked cell (trees, rocks, walls, cliffs)
+	## gets a dark floor, and each side that meets walkable ground gets a line
+	## of small stones, so a gap that looks passable but isn't is plain to see.
+	func _draw_blocked() -> void:
+		var side := MapLayout.CHUNK_TILES * MapLayout.CELLS_PER_TILE + 4
+		var cell := MapLayout.CELL
+		var cell0 := first_tile * MapLayout.CELLS_PER_TILE
+		var edges := []
+		# Everything is gathered first and drawn in a few big batches: one
+		# draw call per stone made whole chunks far too slow to draw
+		var floor_pts := PackedVector2Array()
+		var floor_idx := PackedInt32Array()
+		for y in range(2, side - 2):
+			for x in range(2, side - 2):
+				var t := cells[y * side + x] & 15
+				if t == MapLayout.OPEN or t == MapLayout.WATER:
+					continue
+				var at := Vector2(x - 2, y - 2) * cell
+				if t != MapLayout.CLIFF:
+					var b0 := floor_pts.size()
+					floor_pts.append_array([at, at + Vector2(cell, 0), at + Vector2(cell, cell), at + Vector2(0, cell)])
+					floor_idx.append_array([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3])
+				# [neighbour offset x, y, edge start, edge end, inward]
+				for d in [[-1, 0, Vector2(0, 0), Vector2(0, cell), Vector2(1, 0)], [1, 0, Vector2(cell, 0), Vector2(cell, cell), Vector2(-1, 0)],
+						[0, -1, Vector2(0, 0), Vector2(cell, 0), Vector2(0, 1)], [0, 1, Vector2(0, cell), Vector2(cell, cell), Vector2(0, -1)]]:
+					if (cells[(y + d[1]) * side + x + d[0]] & 15) != MapLayout.OPEN:
+						continue
+					edges.append([at + d[2], at + d[3], d[4], (cell0.x + x) * 92821 + (cell0.y + y) * 68917 + d[0] * 7 + d[1] * 13])
+		var ci := get_canvas_item()
+		if not floor_pts.is_empty():
+			var fc := PackedColorArray()
+			fc.resize(floor_pts.size())
+			fc.fill(FLOOR)
+			RenderingServer.canvas_item_add_triangle_array(ci, floor_idx, floor_pts, fc)
+		if edges.is_empty():
+			return
+		# A soft shadow along every edge, then the stones over it
+		var shadow := PackedVector2Array()
+		var st_pts := PackedVector2Array()
+		var st_cols := PackedColorArray()
+		var st_idx := PackedInt32Array()
+		var outline := PackedVector2Array()
+		var shine := PackedVector2Array()
+		for e in edges:
+			var a: Vector2 = e[0]
+			var b: Vector2 = e[1]
+			var inward: Vector2 = e[2]
+			var sd: int = e[3]
+			shadow.append_array([a + inward * 3.0, b + inward * 3.0])
+			var n := 5
+			for i in n + 1:
+				var f := (float(i) + Scribble.rnd(i, sd) * 0.25) / n
+				var c := a.lerp(b, clampf(f, 0.0, 1.0)) + inward * (5.0 + Scribble.rnd(i + 20, sd) * 2.0)
+				var rx := 5.0 + Scribble.rnd(i + 40, sd) * 1.5
+				var ry := 3.8 + Scribble.rnd(i + 60, sd) * 1.0
+				var g := 0.36 + Scribble.rnd(i + 80, sd) * 0.06
+				var col := Color(g, g * 0.96, g * 0.9)
+				var b0 := st_pts.size()
+				st_pts.append(c)
+				st_cols.append(col)
+				for k in 7:
+					var ang := TAU * k / 7.0 + Scribble.rnd(i * 7 + k, sd) * 0.3
+					var wob := 1.0 + Scribble.rnd(i * 7 + k + 99, sd) * 0.18
+					st_pts.append(c + Vector2(cos(ang) * rx, sin(ang) * ry) * wob)
+					st_cols.append(col)
+				for k in 7:
+					st_idx.append_array([b0, b0 + 1 + k, b0 + 1 + (k + 1) % 7])
+					outline.append_array([st_pts[b0 + 1 + k], st_pts[b0 + 1 + (k + 1) % 7]])
+				shine.append_array([c + Vector2(-rx * 0.45, -ry * 0.35), c + Vector2(rx * 0.1, -ry * 0.55)])
+		draw_multiline(shadow, Color(0, 0, 0, 0.45), 7.0)
+		RenderingServer.canvas_item_add_triangle_array(ci, st_idx, st_pts, st_cols)
+		draw_multiline(outline, Scribble.INK, 1.4)
+		draw_multiline(shine, Color(1, 1, 1, 0.18), 1.2)

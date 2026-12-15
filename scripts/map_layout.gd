@@ -286,6 +286,36 @@ static func cell_blocked(cx: int, cy: int) -> bool:
 	return (cell_at(cx, cy) & 15) != OPEN
 
 
+## How far each blocked cell's solid part is pulled in from the sides that
+## face open ground, so what stops you fits what's drawn there: [sides, top,
+## bottom] in px. Trees and rocks stand near the bottom of their cell and
+## rise up over the cell above, so the top comes in furthest. Rocks are wide,
+## so their sides barely move. Sides against another blocked cell stay put,
+## so clumps have no gaps inside.
+const INSETS := {FOREST: [8.0, 22.0, 6.0], DEAD: [14.0, 22.0, 8.0], ROCKS: [3.0, 14.0, 4.0],
+	MOON: [4.0, 16.0, 4.0], RUIN: [0.0, 16.0, 4.0]}
+
+
+## A blocked cell's insets [left, right, top, bottom] given which of its
+## sides face open ground.
+static func insets_for(t: int, open_l: bool, open_r: bool, open_t: bool, open_b: bool) -> Array:
+	var ins = INSETS.get(t)
+	if ins == null:
+		return [0.0, 0.0, 0.0, 0.0]
+	return [ins[0] if open_l else 0.0, ins[0] if open_r else 0.0, ins[1] if open_t else 0.0, ins[2] if open_b else 0.0]
+
+
+## The solid part of a blocked cell: its square, pulled in on the sides that
+## face open ground (INSETS). What actually stops you and monsters.
+static func solid_rect(cx: int, cy: int) -> Rect2:
+	var r := cell_rect(cx, cy)
+	var t := cell_at(cx, cy) & 15
+	if not INSETS.has(t):
+		return r
+	var i := insets_for(t, not cell_blocked(cx - 1, cy), not cell_blocked(cx + 1, cy), not cell_blocked(cx, cy - 1), not cell_blocked(cx, cy + 1))
+	return Rect2(r.position + Vector2(i[0], i[2]), r.size - Vector2(i[0] + i[1], i[2] + i[3]))
+
+
 static func _obst(tx: int, ty: int) -> int:
 	var t := _raw(tx, ty)
 	return t if t == FOREST or t == ROCKS or t == RUIN or t == DEAD or t == MOON else 0
@@ -530,7 +560,7 @@ static func is_open(p: Vector2, margin := 0.0) -> bool:
 		for cx in range(x0, x1 + 1):
 			if not cell_blocked(cx, cy):
 				continue
-			var r := cell_rect(cx, cy)
+			var r := solid_rect(cx, cy)
 			if r.has_point(p):
 				return false
 			var cl := p.clamp(r.position, r.end)
@@ -551,7 +581,7 @@ static func resolve(p: Vector2, r: float) -> Vector2:
 			for cx in range(x0, x1 + 1):
 				if not cell_blocked(cx, cy):
 					continue
-				var rect := cell_rect(cx, cy)
+				var rect := solid_rect(cx, cy)
 				var c := p.clamp(rect.position, rect.end)
 				if c == p:
 					# Inside the cell: push out through the nearest side that leads somewhere open

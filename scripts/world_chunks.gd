@@ -679,9 +679,10 @@ class ChunkGround:
 							Scribble.stroke(self, a + inward, b + inward, tx * 31 + ty, 2.4, Scribble.INK, 3.0)
 		_draw_blocked()
 
-	## Where you can't walk: every blocked cell (trees, rocks, walls, cliffs)
-	## gets a dark floor, and each side that meets walkable ground gets a line
-	## of small stones, so a gap that looks passable but isn't is plain to see.
+	## Where you can't walk: every cell of a clump of trees, rocks, walls or
+	## cliffs gets a dark floor over its solid part (MapLayout.solid_rect),
+	## lined with small stones wherever it meets walkable ground, so a gap that
+	## looks passable but isn't is plain to see. Lone trees and rocks get none.
 	func _draw_blocked() -> void:
 		var side := MapLayout.CHUNK_TILES * MapLayout.CELLS_PER_TILE + 4
 		var cell := MapLayout.CELL
@@ -693,20 +694,46 @@ class ChunkGround:
 		var floor_idx := PackedInt32Array()
 		for y in range(2, side - 2):
 			for x in range(2, side - 2):
+				if not _clump(x, y, side):
+					continue  # open ground, water, or a lone tree or rock (left plain)
 				var t := cells[y * side + x] & 15
-				if t == MapLayout.OPEN or t == MapLayout.WATER:
-					continue
 				var at := Vector2(x - 2, y - 2) * cell
+				var i := _ins(x, y, side)
+				var r := Rect2(at + Vector2(i[0], i[2]), Vector2(cell - i[0] - i[1], cell - i[2] - i[3]))
 				if t != MapLayout.CLIFF:
 					var b0 := floor_pts.size()
-					floor_pts.append_array([at, at + Vector2(cell, 0), at + Vector2(cell, cell), at + Vector2(0, cell)])
+					floor_pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 					floor_idx.append_array([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3])
-				# [neighbour offset x, y, edge start, edge end, inward]
-				for d in [[-1, 0, Vector2(0, 0), Vector2(0, cell), Vector2(1, 0)], [1, 0, Vector2(cell, 0), Vector2(cell, cell), Vector2(-1, 0)],
-						[0, -1, Vector2(0, 0), Vector2(cell, 0), Vector2(0, 1)], [0, 1, Vector2(0, cell), Vector2(cell, cell), Vector2(0, -1)]]:
-					if (cells[(y + d[1]) * side + x + d[0]] & 15) != MapLayout.OPEN:
+				var sd := (cell0.x + x) * 92821 + (cell0.y + y) * 68917
+				# Sides that face open ground
+				if _open(x - 1, y, side):
+					edges.append([r.position, Vector2(r.position.x, r.end.y), Vector2(1, 0), sd + 1])
+				if _open(x + 1, y, side):
+					edges.append([Vector2(r.end.x, r.position.y), r.end, Vector2(-1, 0), sd + 2])
+				if _open(x, y - 1, side):
+					edges.append([r.position, Vector2(r.end.x, r.position.y), Vector2(0, 1), sd + 3])
+				if _open(x, y + 1, side):
+					edges.append([Vector2(r.position.x, r.end.y), r.end, Vector2(0, -1), sd + 4])
+				# Steps: where a neighbour in the clump is pulled in further than
+				# this cell at their shared side, the bit of this cell's side
+				# left showing faces open ground too
+				for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+					if not _clump(x + d[0], y + d[1], side):
 						continue
-					edges.append([at + d[2], at + d[3], d[4], (cell0.x + x) * 92821 + (cell0.y + y) * 68917 + d[0] * 7 + d[1] * 13])
+					var nb := _ins(x + d[0], y + d[1], side)
+					var inward := Vector2(-d[0], -d[1])
+					if d[1] == 0:  # left/right neighbour: compare top and bottom insets
+						var ex := at.x + (cell if d[0] == 1 else 0.0)
+						if nb[2] > i[2]:
+							edges.append([Vector2(ex, at.y + i[2]), Vector2(ex, at.y + nb[2]), inward, sd + 5 + d[0]])
+						if nb[3] > i[3]:
+							edges.append([Vector2(ex, at.y + cell - nb[3]), Vector2(ex, at.y + cell - i[3]), inward, sd + 8 + d[0]])
+					else:  # up/down neighbour: compare left and right insets
+						var ey := at.y + (cell if d[1] == 1 else 0.0)
+						if nb[0] > i[0]:
+							edges.append([Vector2(at.x + i[0], ey), Vector2(at.x + nb[0], ey), inward, sd + 11 + d[1]])
+						if nb[1] > i[1]:
+							edges.append([Vector2(at.x + cell - nb[1], ey), Vector2(at.x + cell - i[1], ey), inward, sd + 14 + d[1]])
 		var ci := get_canvas_item()
 		if not floor_pts.is_empty():
 			var fc := PackedColorArray()
@@ -728,7 +755,7 @@ class ChunkGround:
 			var inward: Vector2 = e[2]
 			var sd: int = e[3]
 			shadow.append_array([a + inward * 3.0, b + inward * 3.0])
-			var n := 5
+			var n := maxi(1, int(round(a.distance_to(b) / 12.8)))
 			for i in n + 1:
 				var f := (float(i) + Scribble.rnd(i, sd) * 0.25) / n
 				var c := a.lerp(b, clampf(f, 0.0, 1.0)) + inward * (5.0 + Scribble.rnd(i + 20, sd) * 2.0)
@@ -752,3 +779,19 @@ class ChunkGround:
 		RenderingServer.canvas_item_add_triangle_array(ci, st_idx, st_pts, st_cols)
 		draw_multiline(outline, Scribble.INK, 1.4)
 		draw_multiline(shine, Color(1, 1, 1, 0.18), 1.2)
+
+	func _open(x: int, y: int, side: int) -> bool:
+		return (cells[y * side + x] & 15) == MapLayout.OPEN
+
+	## Part of a clump: blocked, not water, not a lone tree or rock.
+	func _clump(x: int, y: int, side: int) -> bool:
+		var v := cells[y * side + x]
+		var t := v & 15
+		return t != MapLayout.OPEN and t != MapLayout.WATER and (v & MapLayout.LONE) == 0
+
+	## The cell's insets [left, right, top, bottom] (MapLayout.INSETS), so the
+	## floor and stones line up with what actually stops you.
+	func _ins(x: int, y: int, side: int) -> Array:
+		if x <= 0 or y <= 0 or x >= side - 1 or y >= side - 1:
+			return [0.0, 0.0, 0.0, 0.0]
+		return MapLayout.insets_for(cells[y * side + x] & 15, _open(x - 1, y, side), _open(x + 1, y, side), _open(x, y - 1, side), _open(x, y + 1, side))

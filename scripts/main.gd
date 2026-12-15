@@ -356,13 +356,12 @@ func _spawn_enemy(kind: String) -> void:
 		return
 	var e := Enemy.new()
 	e.main = self
-	# Health goes up in steps, once a minute, so the start of a run stays at
-	# base difficulty. Bosses instead get stronger with each wave of them.
-	var per_wave: float = Enemy.TYPES[kind].get("hp_per_wave", 0.0)
-	if per_wave > 0.0:
-		e.setup(kind, 1.0 + per_wave * int(wave_of.get(kind, 0)))
+	# Health goes up in steps, once a minute from 6:00 (GameData.MONSTER_GROWTH).
+	# Bosses instead get stronger with each one that comes.
+	if Enemy.TYPES[kind].get("boss", false):
+		e.setup(kind, GameData.boss_hp_mult(int(wave_of.get(kind, 0)) + 1))
 	else:
-		e.setup(kind, 1.0 + floorf(elapsed / 60.0) * GameData.MONSTER_HP_PER_MINUTE)
+		e.setup(kind, GameData.monster_hp_mult(elapsed))
 	e.position = pos
 	world.add_child(e)
 	enemies.append(e)

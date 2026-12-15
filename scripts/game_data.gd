@@ -290,17 +290,17 @@ const FIRE_ASH := 1               # Ash left where a fire burns out
 ## "dark": only this far (px) or more from any campfire.
 const DEBRIS := {
 	"branches": {"name": "Fallen branches", "count": [24, 24, 32, 8, 3, 4], "find": 0.25,
-		"loot": [["twig", 0.9, 1, 3], ["fibre", 0.25, 1, 1]]},
+		"loot": [["twig", 0.7, 1, 2], ["fibre", 0.25, 1, 1]]},
 	"grass": {"name": "Grass clump", "count": [20, 40, 4, 4, 2, 4], "find": 0.25,
-		"loot": [["fibre", 0.9, 1, 2], ["twig", 0.15, 1, 1]]},
+		"loot": [["fibre", 0.7, 1, 2], ["twig", 0.15, 1, 1]]},
 	"stones": {"name": "Stone pile", "count": [8, 8, 8, 40, 10, 12], "find": 0.25,
-		"loot": [["stone", 0.9, 1, 2], ["flint", 0.7, 1, 3]]},
+		"loot": [["stone", 0.7, 1, 2], ["flint", 0.55, 1, 2]]},
 	"stump": {"name": "Dead stump", "count": [0, 0, 28, 4, 0, 0], "find": 0.25,
-		"loot": [["resin", 0.8, 1, 1], ["twig", 0.4, 1, 2]]},
+		"loot": [["resin", 0.6, 1, 1], ["twig", 0.3, 1, 2]]},
 	"camp": {"name": "Abandoned camp", "count": [0, 0, 0, 0, 0, 0], "find": 0.25,
-		"loot": [["twig", 0.4, 1, 1], ["flint", 0.3, 1, 1], ["fibre", 0.3, 1, 1], ["ash", 0.65, 1, 2], ["leather", 0.8, 1, 3], ["glass", 0.45, 1, 1]]},
+		"loot": [["twig", 0.3, 1, 1], ["flint", 0.3, 1, 1], ["fibre", 0.2, 1, 1], ["ash", 0.6, 1, 2], ["leather", 0.6, 1, 2], ["glass", 0.4, 1, 1]]},
 	"rubble": {"name": "Rubble", "count": [0, 0, 0, 4, 2, 24], "find": 0.25,
-		"loot": [["stone", 0.9, 1, 1], ["glass", 0.5, 1, 1], ["iron", 0.5, 1, 2]]},
+		"loot": [["stone", 0.7, 1, 1], ["glass", 0.45, 1, 1], ["iron", 0.4, 1, 1]]},
 	"glint": {"name": "Silver glint", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "find": 1.0, "dark": 1200.0,
 		"loot": [["moonsilver", 1.0, 1, 1]]},
 }

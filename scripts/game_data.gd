@@ -315,7 +315,7 @@ const SKILLS := {
 		"base": {"damage": 10.0, "cooldown": 1.0, "count": 1, "pierce": 0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 8, "hi": 15},
-			{"id": "speed", "name": "Attack speed", "type": "pct", "stat": "cooldown", "op": "faster", "lo": 4, "hi": 10},
+			{"id": "cooldown", "name": "Cooldown", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 10},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "cap": 2},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 		],

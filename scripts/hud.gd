@@ -281,7 +281,7 @@ func toast(text: String) -> void:
 ## What you just picked up, shown above your head.
 func pickup_toast(text: String) -> void:
 	pickup_label.text = text
-	pickup_t = 1.8
+	pickup_t = 2.6
 
 
 ## Monster events (a swarm, a pack, a boss waking), just above the pickups.
@@ -635,7 +635,7 @@ func _card(c: Dictionary, index: int) -> Button:
 		rarity_text = "Food"
 
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(230, 344)
+	b.custom_minimum_size = Vector2(206, 336)
 	b.focus_mode = Control.FOCUS_ALL
 	var edge: Color = CARD_EDGE if rarity == 0 else r["color"]
 	for state in ["normal", "hover", "pressed", "focus"]:
@@ -658,9 +658,9 @@ func _card(c: Dictionary, index: int) -> Button:
 
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 14
-	v.offset_right = -14
-	v.offset_top = 18
+	v.offset_left = 12
+	v.offset_right = -12
+	v.offset_top = 15
 	v.offset_bottom = -10
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", 2)
@@ -669,12 +669,12 @@ func _card(c: Dictionary, index: int) -> Button:
 	var icon_row := CenterContainer.new()
 	icon_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ic_id: String = c["id"] if c["id"] != "" else c["type"]
-	icon_row.add_child(SpellIcon.make(ic_id, def, 66, is_ult))
+	icon_row.add_child(SpellIcon.make(ic_id, def, 58, is_ult))
 	v.add_child(icon_row)
-	v.add_child(_spacer(8))
+	v.add_child(_spacer(6))
 	var rl := _card_label(12, " ".join(rarity_text.to_upper().split("")), Color(0.85, 0.82, 0.76) if rarity == 0 and not is_ult else accent)
 	v.add_child(rl)
-	v.add_child(_card_label(21, c["title"], accent))
+	v.add_child(_card_label(19, c["title"], accent))
 	var sub := "Upgrade"
 	match c["type"]:
 		"skill":
@@ -687,7 +687,7 @@ func _card(c: Dictionary, index: int) -> Button:
 			sub = "Refill"
 		"heal":
 			sub = "Heal"
-	v.add_child(_card_label(14, sub, Color(0.72, 0.68, 0.6)))
+	v.add_child(_card_label(13, sub, Color(0.72, 0.68, 0.6)))
 	v.add_child(_rule())
 
 	var desc := RichTextLabel.new()
@@ -695,7 +695,7 @@ func _card(c: Dictionary, index: int) -> Button:
 	desc.fit_content = true
 	desc.scroll_active = false
 	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desc.add_theme_font_size_override("normal_font_size", 14)
+	desc.add_theme_font_size_override("normal_font_size", 13)
 	desc.add_theme_color_override("default_color", Color(0.93, 0.91, 0.86))
 	var text := ""
 	if c.has("card"):
@@ -709,7 +709,9 @@ func _card(c: Dictionary, index: int) -> Button:
 			text += "\n\n[color=#a89f8c][font_size=13]%s[/font_size][/color]" % ("Only hits in your light" if def["range"] == "light" else "Reaches past your light")
 	else:
 		text = c["text"]
-	if text.length() > 130:
+	if text.length() > 160:
+		desc.add_theme_font_size_override("normal_font_size", 11)
+	elif text.length() > 115:
 		desc.add_theme_font_size_override("normal_font_size", 12)
 	desc.text = "[center]%s[/center]" % text
 	v.add_child(desc)

@@ -15,6 +15,7 @@ var light: PointLight2D
 var t := 0.0
 var last_seed := -1
 var aura_tick := 0.0
+var burn_tick := 0.0
 
 
 func _ready() -> void:
@@ -56,6 +57,13 @@ func _process(delta: float) -> void:
 					aura_tick = 0.5
 					for e in main.query_enemies(position, 90.0):
 						e.take_damage(main.player.fire_aura * 0.5, Vector2.ZERO)
+			# Flint and Steel "Fire burns": fires you place hurt monsters in their light
+			if placed and main.player.fire_burn > 0.0:
+				burn_tick -= delta
+				if burn_tick <= 0.0:
+					burn_tick = 0.5
+					for e in main.query_enemies(position, get_light_radius() * GameData.LIGHT_REACH):
+						e.take_damage(main.player.fire_burn * 0.5, Vector2.ZERO)
 	if main.boil_seed != last_seed:
 		last_seed = main.boil_seed
 		queue_redraw()

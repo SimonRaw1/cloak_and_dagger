@@ -77,7 +77,11 @@ func populate(rng: RandomNumberGenerator) -> void:
 					if not beams_at.has(bk):
 						beams_at[bk] = []
 					beams_at[bk].append({"pos": bp})
-			if rng.randf() < float(a["chests"]) * per_tile:
+			# Each density square picks its own chest count in the area's range
+			var sq := Vector2i(int(floor(corner.x / GameData.DENSITY_SQUARE)), int(floor(corner.y / GameData.DENSITY_SQUARE)))
+			var pick := MapLayout._hash01(sq.x * 7919 + MapLayout.area[i] * 104729, sq.y * 6271 + 31)
+			var chest_n: float = lerpf(float(a["chests"][0]), float(a["chests"][1]), pick)
+			if rng.randf() < chest_n * per_tile:
 				chest_spots.append([corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226)), float(a["luck"])])
 	_populate_sites(rng)
 	# Chests go in after the fires so they can keep out of campfire light

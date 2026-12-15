@@ -67,6 +67,7 @@ var fire_radius_mult := 1.0
 var kit_chance_mult := 1.0
 var fire_heal := 0.0
 var fire_aura := 0.0
+var fire_burn := 0.0  # Flint and Steel "Fire burns": damage a second to monsters in your placed fires' light
 var place_time := GameData.FIRE_PLACE_TIME  # seconds to build a fire
 
 # Spell bonuses from items
@@ -172,6 +173,7 @@ func recalc() -> void:
 	kit_chance_mult = _iv("pouch", "kit_chance", 1.0) * _iv("flint", "kit_chance", 1.0)
 	fire_heal = _iv("pouch", "fire_heal", 0.0)
 	fire_aura = _iv("pouch", "fire_aura", 0.0)
+	fire_burn = _iv("flint", "fire_burn", 0.0)
 	place_time = GameData.FIRE_PLACE_TIME * _iv("flint", "place_time", 1.0)
 	cd_mult = 1.0 - minf(_iv("timestone", "cdr", 0.0), 0.6)
 	double_cast = _iv("timestone", "double", 0.0)

@@ -30,7 +30,7 @@ const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
 const MONSTER_HP_PER_MINUTE := 0.25
 ## Wolves (hounds) run at this one fixed speed, slower than every class, so
 ## you can just outrun them but not get round them easily from in front.
-const HOUND_SPEED := 155.0
+const HOUND_SPEED := 160.0
 ## Spawning is a fixed schedule: the same monsters at the same times every
 ## run, however fast you kill. (The Spawning tab of the design sheet.)
 ##
@@ -42,15 +42,15 @@ const HOUND_SPEED := 155.0
 const SPAWN_WINDOWS := [
 	{"from": 0, "to": 30, "mobs": 4, "every": 2.5, "mix": {"crawler": 100}},
 	{"from": 30, "to": 60, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 60, "to": 120, "mobs": 7, "every": 4.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 120, "to": 180, "mobs": 6, "every": 3.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
-	{"from": 180, "to": 240, "mobs": 4, "every": 4.0, "mix": {"crawler": 65, "hound": 15, "brute": 20}},
-	{"from": 240, "to": 300, "mobs": 12, "every": 4.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
-	{"from": 300, "to": 360, "mobs": 13, "every": 4.0, "mix": {"crawler": 60, "hound": 20, "brute": 20}},
-	{"from": 360, "to": 420, "mobs": 12, "every": 3.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
-	{"from": 420, "to": 480, "mobs": 15, "every": 3.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
-	{"from": 480, "to": 540, "mobs": 20, "every": 3.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
-	{"from": 540, "to": -1, "mobs": 20, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 60, "to": 120, "mobs": 8, "every": 4.0, "mix": {"crawler": 65, "hound": 35}},
+	{"from": 120, "to": 180, "mobs": 7, "every": 3.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
+	{"from": 180, "to": 240, "mobs": 5, "every": 4.0, "mix": {"crawler": 65, "hound": 15, "brute": 20}},
+	{"from": 240, "to": 300, "mobs": 12, "every": 3.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 300, "to": 360, "mobs": 15, "every": 4.0, "mix": {"crawler": 60, "hound": 20, "brute": 20}},
+	{"from": 360, "to": 420, "mobs": 14, "every": 3.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 420, "to": 480, "mobs": 16, "every": 3.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
+	{"from": 480, "to": 540, "mobs": 22, "every": 3.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
+	{"from": 540, "to": -1, "mobs": 24, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 ]
 ## Timed spawns: groups that arrive all at once at set times.
 ##   at: first time (seconds); every: repeat gap (0 = once);
@@ -124,7 +124,8 @@ const WORLD_AREA_SIZE := 5000.0     # px across, roughly; areas vary around this
 const WORLD_BORDER_CLUMPS := 0.12   # share of the edges between areas with a clump of trees or rocks
 ## Campfire and chest densities are per square this many px across (about 30 screens).
 const DENSITY_SQUARE := 5000.0
-## Area types. weight: how common. fires / chests: per density square.
+## Area types. weight: how common. fires: per density square. chests:
+## [least, most] per density square (each square picks its own number).
 ## luck: chest rarity luck (1 = normal; each rarity step up gets luck^step
 ## times its normal weight). blocked: % of the area that is obstacles.
 ## obstacle: what those obstacles are ("forest", "dead", "rocks", "moon").
@@ -133,22 +134,22 @@ const DENSITY_SQUARE := 5000.0
 ## rocks or "ruin" broken pillars). beams: moon beams per density square (Moonlit rocks only).
 ## tint: ground colour, mixed over the normal ground.
 const AREAS := [
-	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": 6.0, "luck": 1.0, "blocked": 3.0,
+	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": [4.0, 8.0], "luck": 1.0, "blocked": 3.0,
 		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 30.0, "fires": 4.0, "chests": 8.0, "luck": 1.0, "blocked": 6.0,
+	{"name": "Grassland", "weight": 30.0, "fires": 4.0, "chests": [6.0, 10.0], "luck": 0.8, "blocked": 6.0,
 		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 30.0, "fires": 3.0, "chests": 9.0, "luck": 1.15, "blocked": 22.0,
+	{"name": "Deadwood", "weight": 30.0, "fires": 3.0, "chests": [4.0, 6.0], "luck": 1.15, "blocked": 22.0,
 		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 25.0, "fires": 2.5, "chests": 8.0, "luck": 1.25, "blocked": 18.0,
+	{"name": "Rocky flats", "weight": 25.0, "fires": 2.5, "chests": [3.0, 5.0], "luck": 1.25, "blocked": 18.0,
 		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
 	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
 	# but moon beams (safe from the dark, though they don't refill your torch),
 	# rich chests and Moonsilver.
-	{"name": "Moonlit rocks", "weight": 5.0, "fires": 0.5, "chests": 2.0, "luck": 2.2, "blocked": 16.0,
+	{"name": "Moonlit rocks", "weight": 3.0, "fires": 0.5, "chests": [1.0, 3.0], "luck": 2.2, "blocked": 16.0,
 		"obstacle": "moon", "scatter": 90.0, "scatter_kind": "moon", "beams": 8.0, "tint": Color(0.2, 0.16, 0.32, 0.75)},
 	# Pale flagstones, piles of fallen stone and the broken walls of old
 	# buildings (ruin sites, see SITES). Few fires, but the best chests.
-	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": 6.0, "luck": 1.6, "blocked": 8.0,
+	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": [6.0, 6.0], "luck": 1.6, "blocked": 8.0,
 		"obstacle": "rocks", "scatter": 60.0, "scatter_kind": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
 ]
 const MOONBEAM_RADIUS := 150.0   # px of safe light under a moon beam
@@ -163,9 +164,9 @@ const MOONBEAM_SPACING := 600.0  # moon beams are at least this far apart
 ## luck: chest luck there. chests / debris: [least, most] of each. fire:
 ## the chance of a campfire. glint: the chance of a Silver glint as well.
 const SITES := {
-	"camp": {"name": "Old camp", "count": [0.6, 1.0, 0.6, 0.4, 0.0, 0.0], "size": 2, "luck": 1.1, "chests": [0, 1], "fire": 0.5, "glint": 0.0,
+	"camp": {"name": "Old camp", "count": [0.6, 1.0, 0.6, 0.4, 0.0, 0.0], "size": 3, "luck": 1.1, "chests": [0, 1], "fire": 0.5, "glint": 0.0,
 		"debris": {"camp": [2, 3], "branches": [2, 4], "grass": [1, 2]}},
-	"ruin": {"name": "Ruined building", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 6.0], "size": 2, "gap": 0, "luck": 1.6, "chests": [0, 1], "fire": 0.0, "glint": 0.1,
+	"ruin": {"name": "Ruined building", "count": [0.0, 0.0, 0.0, 0.0, 0.0, 6.0], "size": 3, "gap": 0, "luck": 1.6, "chests": [0, 1], "fire": 0.0, "glint": 0.1,
 		"debris": {"rubble": [3, 6], "stones": [0, 2]}},
 }
 
@@ -207,17 +208,17 @@ const FIRE_ASH := 1               # Ash left where a fire burns out
 ## "dark": only this far (px) or more from any campfire.
 const DEBRIS := {
 	"branches": {"name": "Fallen branches", "count": [24, 24, 32, 8, 3, 4], "find": 0.25,
-		"loot": [["twig", 1.0, 1, 3], ["fibre", 0.25, 1, 1]]},
+		"loot": [["twig", 0.9, 1, 3], ["fibre", 0.25, 1, 1]]},
 	"grass": {"name": "Grass clump", "count": [20, 40, 4, 4, 2, 4], "find": 0.25,
-		"loot": [["fibre", 1.0, 1, 2], ["twig", 0.15, 1, 1]]},
+		"loot": [["fibre", 0.9, 1, 2], ["twig", 0.15, 1, 1]]},
 	"stones": {"name": "Stone pile", "count": [8, 8, 8, 40, 10, 12], "find": 0.25,
-		"loot": [["stone", 1.0, 1, 3], ["flint", 0.4, 1, 1]]},
+		"loot": [["stone", 0.9, 1, 2], ["flint", 0.4, 1, 1]]},
 	"stump": {"name": "Dead stump", "count": [0, 0, 28, 4, 0, 0], "find": 0.25,
-		"loot": [["resin", 0.6, 1, 1], ["twig", 0.7, 1, 2]]},
+		"loot": [["resin", 0.6, 1, 1], ["twig", 0.4, 1, 2]]},
 	"camp": {"name": "Abandoned camp", "count": [0, 0, 0, 0, 0, 0], "find": 0.25,
-		"loot": [["twig", 1.0, 1, 2], ["fibre", 0.5, 1, 1], ["ash", 0.6, 1, 1], ["leather", 0.5, 1, 1], ["glass", 0.2, 1, 1]]},
+		"loot": [["twig", 0.4, 1, 1], ["fibre", 0.3, 1, 1], ["ash", 0.65, 1, 2], ["leather", 0.45, 1, 2], ["glass", 0.2, 1, 2]]},
 	"rubble": {"name": "Rubble", "count": [0, 0, 0, 4, 2, 24], "find": 0.25,
-		"loot": [["stone", 1.0, 1, 2], ["glass", 0.35, 1, 1], ["iron", 0.3, 1, 1]]},
+		"loot": [["stone", 0.9, 1, 1], ["glass", 0.35, 1, 1], ["iron", 0.3, 1, 1]]},
 	"glint": {"name": "Silver glint", "count": [0.15, 0.15, 0.15, 0.15, 3.0, 0.4], "find": 1.0, "dark": 1200.0,
 		"loot": [["moonsilver", 1.0, 1, 1]]},
 }
@@ -248,7 +249,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 300.0},
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
 		# Shadow Step ("step") is cut for now: its code stays, but it isn't offered
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "smoke", "cloak"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
@@ -260,7 +261,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 300.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 250.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
@@ -270,7 +271,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 300.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 200.0},
 		"spells": [],
 	},
 }
@@ -570,11 +571,13 @@ const ITEMS := {
 	"flint": {
 		"name": "Flint and Steel", "abbr": "FLT", "class": "any", "color": Color(0.7, 0.7, 0.75),
 		"desc": "Gain a fire kit now. Fire kits drop 25% more often and take 20% less time to place.",
-		"base": {"kits": 1, "kit_chance": 1.25, "fire_time": 1.0, "place_time": 0.8},
+		"base": {"kits": 1, "kit_chance": 1.25, "fire_time": 1.0, "place_time": 0.8, "fire_burn": 0.0},
 		"upgrades": [
 			{"id": "kits", "name": "Fire kits", "type": "count", "stat": "kits", "grant": "kits"},
 			{"id": "chance", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 20},
 			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 8, "hi": 15},
+			{"id": "burn", "name": "Fire burns", "type": "unlock", "stat": "fire_burn", "unlock": 4.0, "lo": 5, "hi": 10,
+				"text": "Campfires you place deal 4 damage a second to monsters in their light."},
 			{"id": "place", "name": "Placing speed", "type": "pct", "stat": "place_time", "op": "faster", "lo": 6, "hi": 12},
 		],
 	},

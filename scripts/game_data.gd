@@ -41,15 +41,15 @@ const COMPONENT_PICKUP_RANGE := 90.0
 # Monsters
 ## Monster health is set in Thrown Daggers hits at the start of a run
 ## (`hits` in Enemy.TYPES times the dagger's base damage).
-## From 6:00, every full minute adds health: 40% of their starting health
-## a minute, 60% a minute from 15:00 and 80% a minute from 25:00
-## ([from minute, added each minute]). Bosses don't use this; see BOSS_*.
-const MONSTER_GROWTH := [[6, 0.4], [15, 0.6], [25, 0.8]]
-## Bosses get stronger with each one that comes instead: the 3rd has 60% more
-## health than the one before, the 4th 70% more than the 3rd, the 5th 80%
-## more than the 4th, and so on (the 1st and 2nd are the same).
-const BOSS_GROWTH_FROM := 3
-const BOSS_GROWTH_FIRST := 0.6
+## Every full minute adds health, faster the longer the run goes: 25% of
+## their starting health a minute, 40% a minute from 6:00, 60% from 15:00 and
+## 80% from 25:00 ([from minute, added each minute]). Bosses don't use this.
+const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
+## Bosses get stronger with each one that comes instead, by more each time:
+## the 2nd has 40% more health than the 1st, the 3rd 50% more than the 2nd,
+## the 4th 60% more than the 3rd, and so on.
+const BOSS_GROWTH_FROM := 2
+const BOSS_GROWTH_FIRST := 0.4
 const BOSS_GROWTH_STEP := 0.1
 
 

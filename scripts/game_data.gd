@@ -26,6 +26,10 @@ const ULT_UPGRADE_LEVELS := [11, 16, 21, 25, 30]
 ## Fallback move speed before a class is applied. Each class's own speed is
 ## in CLASSES.
 const PLAYER_BASE_SPEED := 165.0
+## Move speed can never go more than this far above your class's base
+## speed, whatever boots, crafted bonuses, Shadow Frenzy and so on add up to
+## (0.6 = +60%). Faster than that, the map can't load ahead of you.
+const MAX_SPEED_BONUS := 0.6
 ## Starting pickup range: 10% shorter than the starting torch light's radius.
 const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
 ## Item chests open when you come within this many px of them (they don't fly to you).

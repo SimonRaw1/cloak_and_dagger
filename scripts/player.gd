@@ -289,12 +289,16 @@ func _process(delta: float) -> void:
 	if cloaked:
 		spd *= cloak_speed
 	spd *= frenzy_move
+	spd = minf(spd, base_speed * (1.0 + GameData.MAX_SPEED_BONUS))
 	velocity = input * spd
 	if dashing:
 		_dash(delta)
 	else:
-		position += velocity * delta
-		position = MapLayout.resolve(position, radius)  # walls, groves, rocks and the forest edge
+		# In small steps, so a long frame can't carry you through a rock or tree
+		var move := velocity * delta
+		var steps := maxi(1, int(ceil(move.length() / (radius * 0.5))))
+		for i in steps:
+			position = MapLayout.resolve(position + move / steps, radius)  # walls, groves, rocks and the forest edge
 	if absf(input.x) > 0.1 and not dashing:
 		facing = signf(input.x)
 	var moving := input.length() > 0.1

@@ -212,22 +212,22 @@ const DENSITY_SQUARE := 5000.0
 ## rocks or "ruin" broken pillars). beams: moon beams per density square (Moonlit rocks only).
 ## tint: ground colour, mixed over the normal ground.
 const AREAS := [
-	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": [10.0, 12.0], "luck": 1.0, "blocked": 3.0,
+	{"name": "Clearing", "weight": 10.0, "fires": 6.0, "chests": [5.0, 7.0], "luck": 1.0, "blocked": 3.0,
 		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 30.0, "fires": 4.0, "chests": [8.0, 12.0], "luck": 0.8, "blocked": 6.0,
+	{"name": "Grassland", "weight": 30.0, "fires": 4.0, "chests": [4.0, 6.0], "luck": 0.8, "blocked": 6.0,
 		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 30.0, "fires": 3.0, "chests": [6.0, 8.0], "luck": 1.15, "blocked": 22.0,
+	{"name": "Deadwood", "weight": 30.0, "fires": 3.0, "chests": [3.0, 4.0], "luck": 1.15, "blocked": 22.0,
 		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 25.0, "fires": 2.0, "chests": [5.0, 7.0], "luck": 1.25, "blocked": 18.0,
+	{"name": "Rocky flats", "weight": 25.0, "fires": 2.0, "chests": [2.0, 4.0], "luck": 1.25, "blocked": 18.0,
 		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
 	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
 	# but moon beams (safe from the dark, though they don't refill your torch),
 	# rich chests and Moonsilver.
-	{"name": "Moonlit rocks", "weight": 2.0, "fires": 0.5, "chests": [2.0, 5.0], "luck": 2.2, "blocked": 16.0,
+	{"name": "Moonlit rocks", "weight": 2.0, "fires": 0.5, "chests": [1.0, 2.0], "luck": 2.2, "blocked": 16.0,
 		"obstacle": "moon", "scatter": 90.0, "scatter_kind": "moon", "beams": 8.0, "tint": Color(0.2, 0.16, 0.32, 0.75)},
 	# Pale flagstones, piles of fallen stone and the broken walls of old
 	# buildings (ruin sites, see SITES). Few fires, but the best chests.
-	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": [6.0, 8.0], "luck": 1.6, "blocked": 8.0,
+	{"name": "Ruins", "weight": 8.0, "fires": 1.0, "chests": [1.0, 3.0], "luck": 1.6, "blocked": 8.0,
 		"obstacle": "rocks", "scatter": 60.0, "scatter_kind": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
 ]
 const MOONBEAM_RADIUS := 150.0   # px of safe light under a moon beam
@@ -715,8 +715,8 @@ const ITEMS := {
 		"desc": "Your torch burns 20% slower.",
 		"base": {"burn_time": 1.25, "max_fuel": 1.0, "kill_fuel": 0.0, "restoke": 1.0, "dark_resist": 1.0},
 		"upgrades": [
-			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 10, "hi": 12},
-			{"id": "fuel", "name": "Max fuel", "type": "pct", "stat": "max_fuel", "lo": 8, "hi": 12},
+			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 7},
+			{"id": "fuel", "name": "Max fuel", "type": "pct", "stat": "max_fuel", "lo": 5, "hi": 7},
 		],
 	},
 	"lens": {
@@ -724,7 +724,7 @@ const ITEMS := {
 		"desc": "Your torch light reaches 10% further.",
 		"base": {"radius": 1.1, "brightness": 1.0, "fire_radius": 1.0, "chest_reveal": 0.0, "eyes": 1.0},
 		"upgrades": [
-			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 5, "hi": 8},
+			{"id": "radius", "name": "Light radius", "type": "pct", "stat": "radius", "lo": 4, "hi": 6},
 		],
 	},
 	"pouch": {
@@ -732,9 +732,9 @@ const ITEMS := {
 		"desc": "Fires you place last 40% longer.",
 		"base": {"fire_time": 1.4, "fire_size": 1.0, "kit_chance": 1.0, "fire_heal": 0.0, "fire_aura": 0.0},
 		"upgrades": [
-			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 20, "hi": 24},
+			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 15, "hi": 20},
 			{"id": "size", "name": "Placed fire size", "type": "pct", "stat": "fire_size", "lo": 14, "hi": 18},
-			{"id": "kits", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 15, "hi": 21},
+			{"id": "kits", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 15},
 			{"id": "heal", "name": "Healing at fires", "type": "unlock", "stat": "fire_heal", "unlock": 1.0, "lo": 20, "hi": 30,
 				"text": "Heal 1 health per second near any lit fire."},
 		],
@@ -744,7 +744,7 @@ const ITEMS := {
 		"desc": "Move 8% faster.",
 		"base": {"speed": 1.08, "dark_speed": 1.0, "hit_speed": 0.0, "dodge": 0.0},
 		"upgrades": [
-			{"id": "speed", "name": "Move speed", "move": true, "type": "pct", "stat": "speed", "lo": 5, "hi": 7},
+			{"id": "speed", "name": "Move speed", "move": true, "type": "pct", "stat": "speed", "lo": 4, "hi": 6},
 			{"id": "hit", "name": "Speed after being hit", "move": true, "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "op": "add", "show": "pct", "lo": 5, "hi": 10,
 				"text": "Move 20% faster for 1.5 seconds after you are hit."},
 			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "show": "pct", "lo": 8, "hi": 12,
@@ -756,9 +756,9 @@ const ITEMS := {
 		"desc": "+20 max health, regenerate 0.5/sec while in light.",
 		"base": {"hp_bonus": 20.0, "hp_mult": 1.0, "regen": 0.5, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
 		"upgrades": [
-			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 4, "hi": 7},
-			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 5, "hi": 7},
-			{"id": "food", "name": "Food healing", "type": "pct", "stat": "food", "lo": 10, "hi": 15},
+			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 2, "hi": 3},
+			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 1, "hi": 2},
+			{"id": "food", "name": "Food healing", "type": "pct", "stat": "food", "lo": 1, "hi": 3},
 		],
 	},
 	"charm": {
@@ -767,7 +767,7 @@ const ITEMS := {
 		# food_drop / chest_drop multiply every monster's own drop chance
 		"base": {"pickup": 1.1, "xp": 1.0, "pull": 1.0, "food_drop": 1.0, "chest_drop": 1.0, "chest_reveal": 0.0},
 		"upgrades": [
-			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 5, "hi": 8},
+			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 4, "hi": 6},
 			{"id": "food", "name": "More food drops", "type": "pct", "stat": "food_drop", "lo": 5, "hi": 10},
 		],
 	},
@@ -790,7 +790,7 @@ const ITEMS := {
 		"base": {"full_until": 0.7, "radius": 1.0, "burn_time": 1.0, "brightness": 1.0, "dark_resist": 1.0},
 		"upgrades": [
 			{"id": "full", "name": "Stays full size until", "type": "pct", "stat": "full_until", "op": "sub", "show": "fuel", "lo": 8, "hi": 10},
-			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 8},
+			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 7},
 		],
 	},
 	"armor": {
@@ -836,7 +836,7 @@ const ITEMS := {
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 5, "hi": 10},
 			{"id": "crit", "name": "Crit chance", "type": "unlock", "stat": "crit", "unlock": 0.05, "op": "add", "show": "crit_chance", "lo": 1, "hi": 2,
 				"text": "Your spells gain 5% crit chance."},
-			{"id": "critdmg", "name": "Crit damage", "type": "pct", "stat": "crit_dmg", "op": "add", "show": "crit_damage", "lo": 5, "hi": 10},
+			{"id": "critdmg", "name": "Crit damage", "type": "pct", "stat": "crit_dmg", "op": "add", "show": "crit_damage", "lo": 5, "hi": 8},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 		],
 	},

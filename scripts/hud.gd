@@ -21,6 +21,8 @@ var time_label: Label
 var kits_label: Label
 var status_label: Label
 var toast_label: Label
+var comp_list: VBoxContainer
+const COMP_RARITY_COLOR := {"common": Color(0.85, 0.82, 0.76), "uncommon": Color(0.45, 0.85, 0.5), "rare": Color(0.5, 0.7, 1.0)}
 var toast_t := 0.0
 var skills_row: HBoxContainer
 var items_row: HBoxContainer
@@ -64,6 +66,16 @@ func _ready() -> void:
 	level_label.size = Vector2(124, 30)
 	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(level_label)
+
+	# Down the right side: the crafting components you've picked up this run
+	comp_list = VBoxContainer.new()
+	comp_list.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	comp_list.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	comp_list.position = Vector2(-16, 58)
+	comp_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	comp_list.add_theme_constant_override("separation", 0)
+	root.add_child(comp_list)
+	refresh_comp_list.call_deferred()
 
 	time_label = _label(28)
 	time_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -197,6 +209,52 @@ func comp_toast(id: String) -> void:
 		_comp_last = id
 		_comp_n = 1
 	toast("+%d %s  (%d)" % [_comp_n, GameData.COMPONENTS[id]["name"], Stash.counts.get(id, 0)])
+	refresh_comp_list()
+
+
+## Rebuilds the list down the right side: icon, name and how many of each
+## component you've picked up this run, in the order of the Crafting
+## Components tab. Name coloured by how rare it is.
+func refresh_comp_list() -> void:
+	if comp_list == null:
+		return
+	for c in comp_list.get_children():
+		c.queue_free()
+	if Stash.run.is_empty():
+		return
+	var head := _label(12, "F O U N D")
+	head.add_theme_color_override("font_color", Color(0.75, 0.7, 0.6))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	comp_list.add_child(head)
+	for id in GameData.COMPONENTS:
+		if not Stash.run.has(id):
+			continue
+		var d: Dictionary = GameData.COMPONENTS[id]
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_END
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 6)
+		var name_l := _label(15, d["name"])
+		name_l.add_theme_color_override("font_color", COMP_RARITY_COLOR.get(d["rarity"], Color.WHITE))
+		row.add_child(name_l)
+		var n_l := _label(15, "×%d" % Stash.run[id])
+		n_l.custom_minimum_size = Vector2(34, 0)
+		n_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(n_l)
+		var ic := CompIcon.new()
+		ic.id = id
+		ic.custom_minimum_size = Vector2(26, 24)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
+		comp_list.add_child(row)
+
+
+## A component's look, small, for the list down the right side.
+class CompIcon extends Control:
+	var id := ""
+	func _draw() -> void:
+		draw_set_transform(Vector2(13, 18), 0, Vector2(1.15, 1.15))
+		Pickup.draw_look(self, id, 3)
 
 
 func toast(text: String) -> void:

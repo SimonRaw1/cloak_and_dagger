@@ -152,8 +152,6 @@ func _draw() -> void:
 
 ## A small crafting component on the ground, by its look (GameData.COMPONENTS).
 func _draw_comp() -> void:
-	var d: Dictionary = GameData.COMPONENTS[comp]
-	var c: Color = d["color"]
 	var s := int(position.x * 7.0 + position.y)
 	# A soft pale ring under it, so it stands out from the twigs and pebbles
 	# drawn on the ground, then the thing itself a bit bigger than life
@@ -161,40 +159,47 @@ func _draw_comp() -> void:
 	draw_arc(Vector2(0, -2), 15.0, 0.0, TAU, 20, Color(1.0, 0.95, 0.75, 0.25), 1.2)
 	draw_set_transform(Vector2.ZERO, 0, Vector2(1.4, 1.4))
 	draw_colored_polygon(Scribble.ellipse(Vector2.ZERO, 8, 3, 8, 0, 0.0), Color(0, 0, 0, 0.3))
-	match d["look"]:
+	draw_look(self, comp, s)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+
+## Draws a component by its look on any canvas item, around (0, -5).
+## Also used for the icons in the HUD's list of what you've found this run.
+static func draw_look(ci: CanvasItem, id: String, s: int) -> void:
+	var c: Color = GameData.COMPONENTS[id]["color"]
+	match GameData.COMPONENTS[id]["look"]:
 		"stick":
-			Scribble.stroke(self, Vector2(-9, -1), Vector2(9, -5), s, 2.4, c)
-			Scribble.stroke(self, Vector2(2, -3), Vector2(6, -9), s + 1, 1.4, c)
+			Scribble.stroke(ci, Vector2(-9, -1), Vector2(9, -5), s, 2.4, c)
+			Scribble.stroke(ci, Vector2(2, -3), Vector2(6, -9), s + 1, 1.4, c)
 		"stone":
-			Scribble.shape(self, Scribble.ellipse(Vector2(0, -4), 6, 4.5, 8, s, 0.2), c, s, 1.5, 0.5)
+			Scribble.shape(ci, Scribble.ellipse(Vector2(0, -4), 6, 4.5, 8, s, 0.2), c, s, 1.5, 0.5)
 		"fibre":
 			for i in 4:
-				Scribble.stroke(self, Vector2(-8, -2 - i * 2), Vector2(8, -4 - i * 2 + i % 2 * 2), s + i, 1.3, c)
+				Scribble.stroke(ci, Vector2(-8, -2 - i * 2), Vector2(8, -4 - i * 2 + i % 2 * 2), s + i, 1.3, c)
 		"shard":
-			Scribble.shape(self, PackedVector2Array([Vector2(-6, -1), Vector2(-1, -12), Vector2(6, -3), Vector2(1, 0)]), c, s, 1.4, 0.4)
+			Scribble.shape(ci, PackedVector2Array([Vector2(-6, -1), Vector2(-1, -12), Vector2(6, -3), Vector2(1, 0)]), c, s, 1.4, 0.4)
 		"pile":
-			draw_colored_polygon(Scribble.ellipse(Vector2(0, -2), 8, 4, 8, s, 0.25), c)
+			ci.draw_colored_polygon(Scribble.ellipse(Vector2(0, -2), 8, 4, 8, s, 0.25), c)
 		"plate":
-			Scribble.shape(self, Scribble.ellipse(Vector2(0, -4), 8, 5, 8, s, 0.1), c, s, 1.5, 0.5)
-			Scribble.stroke(self, Vector2(-6, -4), Vector2(6, -4), s + 1, 1.0, c.lightened(0.3))
+			Scribble.shape(ci, Scribble.ellipse(Vector2(0, -4), 8, 5, 8, s, 0.1), c, s, 1.5, 0.5)
+			Scribble.stroke(ci, Vector2(-6, -4), Vector2(6, -4), s + 1, 1.0, c.lightened(0.3))
 		"fang":
-			Scribble.shape(self, PackedVector2Array([Vector2(-4, -2), Vector2(4, -2), Vector2(1, -13)]), c, s, 1.3, 0.4)
+			Scribble.shape(ci, PackedVector2Array([Vector2(-4, -2), Vector2(4, -2), Vector2(1, -13)]), c, s, 1.3, 0.4)
 		"patch":
-			Scribble.shape(self, PackedVector2Array([Vector2(-8, -1), Vector2(7, -2), Vector2(8, -9), Vector2(-6, -10)]), c, s, 1.5, 0.5)
+			Scribble.shape(ci, PackedVector2Array([Vector2(-8, -1), Vector2(7, -2), Vector2(8, -9), Vector2(-6, -10)]), c, s, 1.5, 0.5)
 		"bone":
-			Scribble.stroke(self, Vector2(-8, -3), Vector2(8, -6), s, 3.4, c)
+			Scribble.stroke(ci, Vector2(-8, -3), Vector2(8, -6), s, 3.4, c)
 			for e in [Vector2(-8, -3), Vector2(8, -6)]:
-				draw_circle(e + Vector2(0, -2), 2.4, c)
-				draw_circle(e + Vector2(0, 2), 2.4, c)
+				ci.draw_circle(e + Vector2(0, -2), 2.4, c)
+				ci.draw_circle(e + Vector2(0, 2), 2.4, c)
 		"blob":
-			Scribble.shape(self, Scribble.ellipse(Vector2(0, -4), 5, 4, 8, s, 0.25), c, s, 1.3, 0.4)
-			draw_circle(Vector2(-2, -6), 1.2, Color(1, 0.9, 0.6))
+			Scribble.shape(ci, Scribble.ellipse(Vector2(0, -4), 5, 4, 8, s, 0.25), c, s, 1.3, 0.4)
+			ci.draw_circle(Vector2(-2, -6), 1.2, Color(1, 0.9, 0.6))
 		"bar":
-			Scribble.shape(self, PackedVector2Array([Vector2(-9, -2), Vector2(0, -5), Vector2(9, -1), Vector2(9, -4), Vector2(0, -8), Vector2(-9, -5)]), c, s, 1.3, 0.4)
+			Scribble.shape(ci, PackedVector2Array([Vector2(-9, -2), Vector2(0, -5), Vector2(9, -1), Vector2(9, -4), Vector2(0, -8), Vector2(-9, -5)]), c, s, 1.3, 0.4)
 		"nugget":
-			draw_circle(Vector2(0, -5), 9.0, Color(c.r, c.g, c.b, 0.2))
-			Scribble.shape(self, Scribble.ellipse(Vector2(0, -5), 5, 4, 7, s, 0.3), c, s, 1.4, 0.4)
+			ci.draw_circle(Vector2(0, -5), 9.0, Color(c.r, c.g, c.b, 0.2))
+			Scribble.shape(ci, Scribble.ellipse(Vector2(0, -5), 5, 4, 7, s, 0.3), c, s, 1.4, 0.4)
 		"wisp":
-			draw_circle(Vector2(0, -7), 9.0, Color(c.r, c.g, c.b, 0.25))
-			Scribble.shape(self, Scribble.ellipse(Vector2(0, -7), 5, 6, 8, s, 0.35), c, s, 1.2, 0.3)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+			ci.draw_circle(Vector2(0, -7), 9.0, Color(c.r, c.g, c.b, 0.25))
+			Scribble.shape(ci, Scribble.ellipse(Vector2(0, -7), 5, 6, 8, s, 0.35), c, s, 1.2, 0.3)

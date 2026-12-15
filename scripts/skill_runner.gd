@@ -139,6 +139,7 @@ func _process(delta: float) -> void:
 	if has("poison"): _poison(sd)
 	if has("fan"): _fan(sd)
 	if has("grenade"): _grenade(sd)
+	if has("wake"): _wake(sd)
 	if has("step"):
 		if step_active:
 			_step_cuts()  # the player has moved this frame: cut along it
@@ -449,6 +450,31 @@ func _fan(delta: float) -> void:
 	for i in n:
 		_throw(Vector2.from_angle(off + TAU * i / n), {"damage": s["damage"], "style": "knife", "tag": "blade",
 			"speed": 480.0, "life": _rad(s) / 480.0, "pierce": int(s["pierce"]) + player.extra_pierce})
+
+
+## Razor Wake: a spiked mat thrown down behind you, lying across the way
+## you're moving. It waits while you stand still (there's no "behind" then).
+func _wake(delta: float) -> void:
+	if not _ready_timer("wake", delta):
+		return
+	if player.velocity.length() < 10.0:
+		timers["wake"] = 0.1
+		cd_full["wake"] = 0.0
+		return
+	var s := v("wake")
+	timers["wake"] = maxf(0.4, _cd(s))
+	cd_full["wake"] = timers["wake"]
+	var m := RazorWake.new()
+	m.main = main
+	m.runner = self
+	m.dir = -player.velocity.normalized()  # pointing back the way you came
+	m.length = float(s["length"]) * float(s["size"]) * player.area_mult
+	m.width = float(s["width"]) * float(s["size"]) * player.area_mult
+	m.position = player.position + m.dir * (30.0 + m.width * 0.5)  # just behind you
+	m.dps = float(s["damage"])
+	m.duration = float(s["duration"])
+	m.slow = float(s["barbed"])
+	main.ground_fx.add_child(m)
 
 
 ## Dagger Grenade: thrown at the strongest monster in your light; it bursts

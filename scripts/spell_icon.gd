@@ -282,6 +282,15 @@ func _glyph(col: Color) -> void:
 			draw_colored_polygon(drop, Color(0.4, 0.9, 0.25))
 			draw_circle(Vector2(-6, 10), 5, Color(0.8, 1.0, 0.7))
 			_blade(Vector2(10, -16), -PI / 5, 34, steel)
+		"wake":
+			var strip := PackedVector2Array([Vector2(-38, 4), Vector2(30, -22), Vector2(38, -6), Vector2(-30, 20)])
+			draw_colored_polygon(strip, Color(0.25, 0.18, 0.14))
+			strip.append(strip[0])
+			draw_polyline(strip, Color(0.05, 0.05, 0.05), 2.0)
+			for i in 6:
+				for j in 2:
+					var p := Vector2(-28 + i * 11, 8 - i * 4.2 + j * 9 - 6)
+					draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 0), p + Vector2(3, 0), p + Vector2(0, -10)]), steel)
 		"grenade":
 			for i in 8:
 				var a := TAU * i / 8.0

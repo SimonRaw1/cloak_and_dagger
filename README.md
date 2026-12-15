@@ -101,6 +101,7 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 | Smoke Bomb | Area | When you're hit, drops smoke. Monsters in it lose you and run out of it. |
 | Night Cloak | — | Every 10 seconds you vanish for 1 second (its icon shows the seconds left, and its cooldown starts when you reappear): your light goes out and monsters wander off. While hidden you don't start new attacks (unless you get the Legendary **Cloaked attack**), but nothing is wasted: Shadow Blades keep cutting, anything already running (Blade Storm, Dagger Rain, Nightfall, Toxic Cloud, Shadow Frenzy) carries on, and cooldowns keep counting down. A spell that's ready while you're hidden fires the moment the cloak ends. |
 | Dagger Grenade | Light | Every 3 s, lobs a grenade at the strongest monster in your light. It bursts into 20 tiny daggers (6 damage each) that fly out 150 px. Each dagger hits the first living monster it meets, so several can hit the same one, but once a monster has taken enough to die the rest fly on past it. Upgrades: Damage, Daggers (3-5 at Common, 6-8 at Uncommon), Cooldown, Pierce, Radius. |
+| Razor Wake | Area | Every 5.5 s while you're moving, throws a spiked mat down just behind you, lying across your path (220 px long, 40 px deep), so whatever chases you has to cross it. Monsters on it take 9 damage a second for 4 seconds, light or dark. Upgrades: Damage, Cooldown, Size (grows length and depth), Duration, and the Legendary Barbed card (monsters on the mat slowed 30%). Waits while you stand still. |
 
 ### Rogue ultimates
 
@@ -208,6 +209,7 @@ scripts/
   slash_fx.gd, blade_trail.gd, smoke_cloud.gd          Rogue spell effects
   ult_fx.gd            Dagger Rain, Toxic Cloud and Nightfall effects
   grenade.gd           Dagger Grenade: the lobbed grenade and its burst
+  razor_wake.gd        Razor Wake: the spiked mat
   firebomb.gd, burn_patch.gd, nova_fx.gd               Fire Lighter spell effects
   glow_eyes.gd         Monster eyes that show up in the dark
   spell_icon.gd        Icons for spells, ultimates and items (drawn in code), and their tooltips

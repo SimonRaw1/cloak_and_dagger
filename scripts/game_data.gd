@@ -370,7 +370,7 @@ const CLASSES := {
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
 		"stats": {"speed": 170.0, "hp": 100.0, "regen": 1.0, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
-		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade"],
+		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade", "wake"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
 	"firelighter": {
@@ -496,6 +496,21 @@ const SKILLS := {
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
 			{"id": "pierce", "name": "Pierce", "type": "count", "stat": "pierce"},
 			{"id": "radius", "name": "Radius", "type": "pct", "stat": "radius", "lo": 14, "hi": 20},
+		],
+	},
+	"wake": {
+		"name": "Razor Wake", "abbr": "RZW", "class": "rogue", "range": "area", "color": Color(0.7, 0.55, 0.45),
+		"desc": "Throw a spiked mat down behind you, across your path. Monsters walking over it take 9 damage a second. Lasts 4 seconds.",
+		# damage: per second on the mat. length/width: the mat (px), both grown by Size.
+		# barbed: how much monsters on it are slowed (Legendary card).
+		"base": {"damage": 9.0, "cooldown": 5.5, "length": 220.0, "width": 40.0, "size": 1.0, "duration": 4.0, "barbed": 0.0},
+		"upgrades": [
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 18, "hi": 25},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 10, "hi": 15},
+			{"id": "size", "name": "Size", "type": "pct", "stat": "size", "lo": 14, "hi": 20},
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 18, "hi": 25},
+			{"id": "barbed", "name": "Barbed", "type": "legendary", "stat": "barbed", "value": 0.3,
+				"text": "Monsters on the mat are slowed by 30%."},
 		],
 	},
 	# CUT for now (not in the Rogue's spell list). Kept so it can come back.

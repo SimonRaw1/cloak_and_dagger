@@ -110,7 +110,7 @@ func _select(id: String) -> void:
 
 func _start() -> void:
 	GameData.selected_class = selected
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
 
 func _label(sz: int, text: String) -> Label:

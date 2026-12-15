@@ -18,6 +18,10 @@ var moonbeams: Array = []  # Moonbeam nodes built near you (safe light, but no t
 var grid := {}
 var nav: NavField  # which way leads to the player round obstacles
 var chunks: WorldChunks  # builds the world near you, remembers campfires and chests
+## Set by the loading screen: the world it already generated and filled on a
+## background thread. Left null (e.g. running main.tscn directly), the run
+## generates its own here.
+var pre_chunks: WorldChunks = null
 var sfx: Sfx       # sound effects
 
 var elapsed := 0.0
@@ -38,7 +42,8 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	rng.randomize()
-	MapLayout.generate(rng.randi())
+	if pre_chunks == null:
+		MapLayout.generate(rng.randi())
 	for ev in GameData.SPAWN_EVENTS:
 		event_next.append(ev["at"])
 		event_count.append(0)
@@ -51,7 +56,7 @@ func _ready() -> void:
 	Enemy.bake(self)  # monster pictures, drawn once (see Enemy.bake)
 	Stash.start_run()
 	_make_ground()
-	chunks = WorldChunks.new()
+	chunks = pre_chunks if pre_chunks != null else WorldChunks.new()
 	chunks.main = self
 	add_child(chunks)
 	ground_fx = Node2D.new()
@@ -77,7 +82,8 @@ func _ready() -> void:
 	nav = NavField.new()
 	sfx = Sfx.new()
 	add_child(sfx)
-	chunks.populate(rng)
+	if pre_chunks == null:
+		chunks.populate(rng)
 	chunks.update_around(player.position, true)
 
 	hud = Hud.new()

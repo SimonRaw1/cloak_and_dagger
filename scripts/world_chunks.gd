@@ -54,12 +54,17 @@ func _chunk_count() -> int:
 
 ## Scatters campfires and chests over the whole map, by each area's density
 ## (GameData.AREAS). Every open tile rolls for them, so bigger areas get more.
+## How far populate() has got, 0 to 1, for the loading screen.
+static var populate_progress := 0.0
+
 func populate(rng: RandomNumberGenerator) -> void:
+	populate_progress = 0.0
 	_add_fire(Vector2.ZERO, GameData.WORLD_FIRE_FUEL_MAX)  # the fire you start beside
 	var per_tile := MapLayout.TILE * MapLayout.TILE / (GameData.DENSITY_SQUARE * GameData.DENSITY_SQUARE)
 	var n := MapLayout.n
 	var chest_spots := []
 	for ty in n:
+		populate_progress = 0.85 * float(ty) / float(n)
 		for tx in n:
 			var i := ty * n + tx
 			if MapLayout.terrain[i] != MapLayout.OPEN:
@@ -84,6 +89,7 @@ func populate(rng: RandomNumberGenerator) -> void:
 			if rng.randf() < chest_n * per_tile:
 				chest_spots.append([corner + Vector2(rng.randf_range(30, 226), rng.randf_range(30, 226)), float(a["luck"])])
 	_populate_sites(rng)
+	populate_progress = 0.95
 	# Chests go in after the fires so they can keep out of campfire light
 	for spot in chest_spots:
 		var p: Vector2 = spot[0]
@@ -92,6 +98,7 @@ func populate(rng: RandomNumberGenerator) -> void:
 		if _near(chests_at, p, GameData.CHEST_MIN_SPACING) != null or _near(fires_at, p, 350.0) != null:
 			continue
 		add_chest(p, spot[1])
+	populate_progress = 1.0
 
 
 ## What's at each old camp and ruin (GameData.SITES): debris, chests with

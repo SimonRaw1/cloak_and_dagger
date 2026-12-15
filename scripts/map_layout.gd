@@ -34,6 +34,9 @@ static var terrain := PackedByteArray()
 static var area := PackedByteArray()
 static var land_half := 0.0         # px from the middle to the edge of the land
 static var world_seed := 0
+## How far generate() has got, 0 to 1 (the loading screen reads this from
+## its own thread, so generate() can run in the background)
+static var progress := 0.0
 # Kept so the exact area at any point can be worked out later (for the soft
 # ground colours between areas): area centres, their types and the noise
 # that bends the edges.
@@ -54,6 +57,7 @@ static var sites: Array = []            # {"pos", "kind"} for each old camp and 
 
 ## Makes a new world. walk_minutes sets its size (see GameData.WORLD_WALK_MINUTES).
 static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_MINUTES) -> void:
+	progress = 0.0
 	world_seed = seed_value
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -110,6 +114,7 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 	var edge := PackedByteArray()
 	edge.resize(total)
 	for ty in n:
+		progress = 0.0 + 0.4 * float(ty) / float(n)
 		for tx in n:
 			var i := ty * n + tx
 			var fx := tx + 0.5
@@ -135,6 +140,7 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 		cuts.append(sample[clampi(int((1.0 - float(a["blocked"]) / 100.0) * sample.size()), 0, sample.size() - 1)])
 	var edge_cut: float = sample[clampi(int((1.0 - GameData.WORLD_BORDER_CLUMPS) * sample.size()), 0, sample.size() - 1)]
 	for ty in n:
+		progress = 0.4 + 0.05 * float(ty) / float(n)
 		for tx in n:
 			var i := ty * n + tx
 			if terrain[i] == WATER:
@@ -156,6 +162,7 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 
 	# Cliffs: land next to the water
 	for ty in n:
+		progress = 0.45 + 0.15 * float(ty) / float(n)
 		for tx in n:
 			var i := ty * n + tx
 			if terrain[i] == WATER:
@@ -168,13 +175,16 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 			if by_water:
 				terrain[i] = CLIFF
 
+	progress = 0.6
 	_connect(c * n + c)
+	progress = 0.9
 
 	cn = n * CELLS_PER_TILE
 	cells.resize(cn * cn)
 	cells.fill(UNKNOWN)
 	_shape = _noise(rng, 0.3)
 	_place_sites(rng)
+	progress = 1.0
 
 
 # ---------------------------------------------------------------- sites --
@@ -418,7 +428,8 @@ static func _connect(start: int) -> void:
 	var total := n * n
 	var reach := PackedByteArray()
 	reach.resize(total)
-	_flood(start, reach)
+	_flood(start, reach, true)
+	progress = 0.72
 	# From everything reachable, spread through anything that isn't water or
 	# cliff, remembering the way back
 	var parent := PackedInt32Array()
@@ -433,6 +444,8 @@ static func _connect(start: int) -> void:
 	while head < queue.size():
 		var i := queue[head]
 		head += 1
+		if head % 8192 == 0:
+			progress = 0.72 + 0.12 * float(head) / float(total)
 		var x := i % n
 		for j in [i - 1 if x > 0 else -1, i + 1 if x < n - 1 else -1, i - n, i + n]:
 			if j < 0 or j >= total or parent[j] != -1:
@@ -443,6 +456,8 @@ static func _connect(start: int) -> void:
 			parent[j] = i
 			queue.append(j)
 	for i in total:
+		if i % 8192 == 0:
+			progress = 0.84 + 0.06 * float(i) / float(total)
 		if terrain[i] != OPEN or reach[i] == 1 or parent[i] == -1:
 			continue
 		var j := i
@@ -452,7 +467,7 @@ static func _connect(start: int) -> void:
 		_flood(i, reach)
 
 
-static func _flood(start: int, reach: PackedByteArray) -> void:
+static func _flood(start: int, reach: PackedByteArray, track := false) -> void:
 	var total := n * n
 	var queue := PackedInt32Array([start])
 	reach[start] = 1
@@ -460,6 +475,8 @@ static func _flood(start: int, reach: PackedByteArray) -> void:
 	while head < queue.size():
 		var i := queue[head]
 		head += 1
+		if track and head % 8192 == 0:
+			progress = 0.6 + 0.12 * float(head) / float(total)
 		var x := i % n
 		for j in [i - 1 if x > 0 else -1, i + 1 if x < n - 1 else -1, i - n, i + n]:
 			if j < 0 or j >= total or reach[j] == 1 or terrain[j] != OPEN:

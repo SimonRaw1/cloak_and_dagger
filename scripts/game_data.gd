@@ -140,8 +140,28 @@ const TORCH_BASE_RADIUS := 300.0  # used if a class has no torch_radius stat (CL
 const LIGHT_REACH := 0.85
 
 # Darkness
-const DARK_DPS := 5.0               # health lost per second in darkness...
-const DARK_DPS_GROWTH := 0.5        # ...plus this much more for every second you stay there
+## Darkness damage. You lose DARK_DPS health a second in the dark. From
+## DARK_STEP_START into the run it goes up DARK_STEP_BONUS (of the starting
+## amount) and again every DARK_STEP_EVERY after that. Stay in the dark longer
+## than DARK_GRACE and it doubles every DARK_DOUBLE_TIME you stay there.
+const DARK_DPS := 5.0
+const DARK_STEP_START := 300.0      # s into the run (5:00)
+const DARK_STEP_EVERY := 120.0      # s between increases (2 minutes)
+const DARK_STEP_BONUS := 0.25       # +25% of the starting amount each time
+const DARK_GRACE := 15.0            # s in the dark before it starts doubling
+const DARK_DOUBLE_TIME := 5.0       # s for it to double after that
+
+
+## Darkness damage a second, `run_time` s into the run, after `dark_time` s
+## in the dark (before the player's own darkness multiplier).
+static func dark_dps(run_time: float, dark_time: float) -> float:
+	var steps := 0
+	if run_time >= DARK_STEP_START:
+		steps = 1 + int((run_time - DARK_STEP_START) / DARK_STEP_EVERY)
+	var dps := DARK_DPS * (1.0 + DARK_STEP_BONUS * steps)
+	if dark_time > DARK_GRACE:
+		dps *= pow(2.0, (dark_time - DARK_GRACE) / DARK_DOUBLE_TIME)
+	return dps
 
 # World (Areas tab in the design sheet)
 ## Minutes to walk from one edge of the land to the other at the Rogue's base

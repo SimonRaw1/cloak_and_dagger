@@ -33,7 +33,7 @@ The level-up screen shows each choice as a card: icon, rarity, name, and "New sp
 ## How the game works
 
 - **Your torch** lights a circle around you. It burns down over about 95 seconds (`TORCH_BURN_MULT` in `game_data.gd`), and the circle shrinks as it does.
-- **Darkness hurts.** When your torch is out and you aren't near any light, you lose health, and you lose it faster the longer you stay in the dark.
+- **Darkness hurts.** When your torch is out and you aren't near any light, you lose 5 health a second. From 5:00 into the run that goes up by 25% of the starting amount, and again every 2 minutes after (6.25 at 5:00, 7.5 at 7:00, 8.75 at 9:00...). Stay in the dark more than 15 seconds and it doubles every 5 seconds you stay there (`dark_dps` in `game_data.gd`).
 - **World campfires** (the ones with a ring of stones): you start beside one, and the rest are scattered across the map. How many depends on the area (see **The map** below), and they are always at least 750 px apart:
   - Getting close to any fire **instantly restokes your torch to 100%**.
   - Its light keeps the darkness from hurting you, but it **doesn't stop monsters**. You can't hide at a fire; you still have to fight.

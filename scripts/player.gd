@@ -365,7 +365,7 @@ func _update_darkness(delta: float) -> void:
 	in_darkness = not main.is_point_lit(position)
 	if in_darkness:
 		dark_time += delta
-		hurt((GameData.DARK_DPS + dark_time * GameData.DARK_DPS_GROWTH) * dark_mult * delta)
+		hurt(GameData.dark_dps(main.elapsed, dark_time) * dark_mult * delta)
 	else:
 		dark_time = 0.0
 		hp = minf(max_hp, hp + regen * delta)

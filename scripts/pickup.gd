@@ -107,7 +107,7 @@ func _collect(p: Player) -> void:
 			p.fire_kits += 1
 			main.hud.pickup_toast("+1 Fire kit  (press E to place)")
 		"meat":
-			var heal := 30.0 * p.food_mult
+			var heal := GameData.FOOD_HEAL * p.food_mult
 			p.hp = minf(p.max_hp, p.hp + heal)
 			main.hud.pickup_toast("+%d Health" % roundi(heal))
 		"orb":

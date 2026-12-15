@@ -159,7 +159,9 @@ const SOUNDS := {
 	"cloak_end": {"file": "res://sounds/cloak_end.wav", "volume_db": 0.0, "pitch_vary": 0.06},
 }
 
+# Healing from drops (Monsters tab, Healing section)
 const HEALTH_ORB_HEAL := 0.10       # share of max health an orb heals
+const FOOD_HEAL := 30.0             # health a piece of food heals, before food healing bonuses
 
 # Torch
 const TORCH_MAX_FUEL := 100.0       # seconds of light at base burn rate

@@ -4,12 +4,13 @@ extends Control
 ## moving with you. It shows what blocks the way, the cliffs and water, fires
 ## you built while they burn, and chests you have seen in any light until
 ## you pick them up (and rare crafting components the same way, as small
-## coloured dots). Chests off the edge of the minimap get a gold arrow on
+## coloured dots, except Moonsilver). Chests off the edge of the minimap get a gold arrow on
 ## the edge pointing at them (the nearest MAX_ARROWS). Campfires show as
 ## flames (dim once burnt out). Monsters are never shown.
 
 const SIZE := 170.0
 const VIEW := 4000.0     # world px across the minimap
+var heading := 0.0       # the way the player arrow points (radians): last way you moved
 const MAX_ARROWS := 5
 const GOLD := Color(1.0, 0.82, 0.3)
 
@@ -127,6 +128,8 @@ func _draw() -> void:
 
 	# Rare crafting components you've seen, until you pick them up
 	for rec in main.chunks.seen_rare:
+		if rec["id"] == "moonsilver":
+			continue  # left off the map: finding it in the moon beams is the point
 		var d2: Vector2 = rec["pos"] - p.position
 		if absf(d2.x) < half and absf(d2.y) < half:
 			var rp: Vector2 = to_map.call(rec["pos"])
@@ -156,7 +159,16 @@ func _draw() -> void:
 		draw_colored_polygon(tri, GOLD)
 
 	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.55, 0.45, 0.32), false, 2.0)
-	# You, always in the middle, with a mark showing which way you face
-	draw_circle(mid, 5.0, Color(0, 0, 0, 0.6))
-	draw_circle(mid, 3.5, Color(1.0, 0.85, 0.5))
-	draw_line(mid, mid + Vector2(7.0 * p.facing, 0), Color(1.0, 0.85, 0.5), 2.0)
+	# You, always in the middle: an arrow pointing the way you're heading
+	if p.velocity.length() > 10.0:
+		heading = p.velocity.angle()
+	var fwd := Vector2.from_angle(heading)
+	var side := fwd.orthogonal()
+	var arrow := PackedVector2Array([mid + fwd * 8.0, mid - fwd * 5.5 + side * 6.0, mid - fwd * 2.5, mid - fwd * 5.5 - side * 6.0])
+	var shadow := PackedVector2Array()
+	for q in arrow:
+		shadow.append(mid + (q - mid) * 1.35 + Vector2(0.5, 0.8))
+	draw_colored_polygon(shadow, Color(0, 0, 0, 0.75))
+	draw_colored_polygon(arrow, Color(1.0, 0.85, 0.5))
+	arrow.append(arrow[0])
+	draw_polyline(arrow, Color(0.25, 0.15, 0.05), 1.2, true)

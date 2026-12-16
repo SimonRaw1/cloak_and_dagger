@@ -13,6 +13,8 @@ extends Node
 ##  3. Moonfall: as soon as the beam starts chasing you, moons start falling
 ##     round you, one a second. A purple circle on the ground shows where each
 ##     one will land, giving you time to step out before it hits.
+##  4. Charge: it rears back and scrapes the ground twice, then charges
+##     straight at where you were. If it hits you, you're stunned a moment.
 
 var boss: Enemy
 var main: Node
@@ -32,11 +34,15 @@ var moon_next := 0.0   # until the next moon starts falling
 var moons_left := 0    # moons still to fall this Moonfall
 var moon_beam: EyeBeam # the beam that set off the last Moonfall
 
+var charge_next := 0.0
+var charge: ChargeFx   # the Charge going on now (wind-up, then the run)
+
 
 func _ready() -> void:
 	main = boss.main
 	dmg_scale = boss.damage / float(Enemy.TYPES[boss.kind]["dmg"])
 	cloak_next = float(_m("shadow_cloak")["first"])
+	charge_next = float(_m("charge")["first"])
 
 
 func _m(id: String) -> Dictionary:
@@ -50,7 +56,8 @@ func _process(delta: float) -> void:
 	_shadow_cloak(delta)
 	_eye_beams(delta)
 	_moonfall(delta)
-	boss.casting = is_instance_valid(beam) and not beam.finished
+	_charge(delta)
+	boss.casting = (is_instance_valid(beam) and not beam.finished) or is_instance_valid(charge)
 
 
 func _exit_tree() -> void:
@@ -61,8 +68,12 @@ func _exit_tree() -> void:
 		if is_instance_valid(beam.tell_line):
 			beam.tell_line.queue_free()
 		beam.queue_free()
+	if is_instance_valid(charge):
+		charge.queue_free()
 	if boss:
 		boss.casting = false
+		boss.no_contact = false
+		boss.rotation = 0.0
 
 
 # ------------------------------------------------------- 1. Shadow Cloak --
@@ -95,7 +106,7 @@ func _shadow_cloak(delta: float) -> void:
 
 func _eye_beams(delta: float) -> void:
 	beam_cd -= delta
-	if is_instance_valid(beam) or beam_cd > 0.0 or cloak_t > 0.0:
+	if is_instance_valid(beam) or is_instance_valid(charge) or beam_cd > 0.0 or cloak_t > 0.0:
 		return  # one thing at a time
 	var m := _m("eye_beams")
 	var p: Player = main.player
@@ -140,6 +151,24 @@ func _moonfall(delta: float) -> void:
 		moon.damage = float(m["damage"]) * dmg_scale
 		main.ground_fx.add_child(moon)
 		main.sfx.play("moonfall")
+
+
+# ------------------------------------------------------------- 4. Charge --
+
+func _charge(_delta: float) -> void:
+	if is_instance_valid(charge) or is_instance_valid(beam) or age < charge_next:
+		return
+	var m := _m("charge")
+	var p: Player = main.player
+	if p.dead or p.position.distance_to(boss.position) > float(m["distance"]):
+		return
+	charge_next = age + float(m["cooldown"])
+	charge = ChargeFx.new()
+	charge.main = main
+	charge.boss = boss
+	charge.cfg = m
+	charge.damage = float(m["damage"]) * dmg_scale
+	main.ground_fx.add_child(charge)
 
 
 ## The dark pool of Shadow Cloak, drawn over everything inside it.
@@ -442,3 +471,143 @@ class MoonBody extends Node2D:
 		draw_circle(at, r, Color(0.88, 0.78, 1.0, a))
 		draw_circle(at + Vector2(r * 0.35, -r * 0.2), r * 0.75, Color(0.62, 0.45, 0.85, a))
 		draw_circle(at + Vector2(-r * 0.3, r * 0.25), r * 0.18, Color(0.75, 0.62, 0.92, a))
+
+
+## One Charge: the wind-up (rearing back, two scrapes kicking up dust, a faint
+## lane on the ground), then the run itself. Moves the boss while it runs.
+## Lives on the floor layer, glowing so the lane shows in the dark.
+class ChargeFx extends Node2D:
+	var main: Node
+	var boss: Enemy
+	var cfg: Dictionary
+	var damage := 30.0
+	var t := 0.0
+	var dir := Vector2.RIGHT
+	var origin := Vector2.ZERO
+	var run := 0.0        # how far it has charged
+	var running := false
+	var hit_done := false
+	var dust: Array = []  # [position, velocity, age]
+	var scrapes := 0
+
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+		var to_p: Vector2 = main.player.position - boss.position
+		dir = to_p.normalized() if to_p.length() > 1.0 else Vector2(boss.facing, 0)
+		if absf(dir.x) > 0.05:
+			boss.facing = signf(dir.x)
+		origin = boss.position
+
+	func _exit_tree() -> void:
+		if is_instance_valid(boss):
+			boss.no_contact = false
+			boss.rotation = 0.0
+
+	func _process(delta: float) -> void:
+		if not is_instance_valid(boss) or boss.dead:
+			queue_free()
+			return
+		t += delta
+		var windup := float(cfg["windup"])
+		if not running:
+			# Rears back, and scrapes the ground twice with its back leg
+			var k := clampf(t / windup, 0.0, 1.0)
+			boss.rotation = -boss.facing * 0.14 * sin(k * PI * 0.5)
+			var scrape_at := [windup * 0.25, windup * 0.65]
+			if scrapes < 2 and t >= scrape_at[scrapes]:
+				scrapes += 1
+				_kick_dust()
+			if t >= windup:
+				running = true
+				boss.rotation = boss.facing * 0.1  # leaning into it
+				boss.no_contact = true
+		else:
+			var step := minf(float(cfg["speed"]) * delta, float(cfg["distance"]) - run)
+			var want: Vector2 = boss.position + dir * step
+			var got: Vector2 = MapLayout.resolve(want, boss.radius)
+			run += step
+			boss.position = got
+			if randf() < 0.6:
+				dust.append([boss.position - dir * boss.radius * 0.5 + Vector2(randf_range(-10, 10), 0), -dir * 40.0 + Vector2(0, -20), 0.0])
+			var p: Player = main.player
+			if not hit_done and p.position.distance_to(boss.position) < boss.radius + p.radius + 4.0:
+				hit_done = true
+				if p.take_hit(damage, boss):
+					p.stun_t = maxf(p.stun_t, float(cfg["stun"]))
+					var stars := StunStars.new()
+					stars.player = p
+					stars.life = float(cfg["stun"])
+					main.fx_layer.add_child(stars)
+			# Done: ran its full distance, or ran into something
+			if run >= float(cfg["distance"]) - 0.5 or got.distance_to(want) > step * 0.5:
+				boss.no_contact = false
+				boss.rotation = 0.0
+				running = false
+				queue_free()
+				return
+		for d in dust:
+			d[2] += delta
+			d[0] += d[1] * delta
+		dust = dust.filter(func(d): return d[2] < 0.6)
+		queue_redraw()
+
+	func _kick_dust() -> void:
+		# Thrown up behind it, away from where it's about to run
+		var foot: Vector2 = boss.position + Vector2(-boss.facing * 14.0, -2.0)
+		for i in 9:
+			var v := (-dir * randf_range(60.0, 140.0)).rotated(randf_range(-0.6, 0.6)) + Vector2(0, -randf_range(20.0, 60.0))
+			dust.append([foot, v, 0.0])
+		boss.position -= dir * 4.0  # a little jolt back with each scrape
+
+	func _draw() -> void:
+		if not running:
+			# The lane it will run down: faint, and stronger as the charge comes
+			var k := clampf(t / float(cfg["windup"]), 0.0, 1.0)
+			var w: float = boss.radius * 2.0
+			var a := origin
+			var b := origin + dir * float(cfg["distance"])
+			draw_line(a, b, Color(0.5, 0.12, 0.2, 0.25 + 0.3 * k), w, true)
+			var side := dir.orthogonal() * w * 0.5
+			draw_line(a + side, b + side, Color(0.9, 0.3, 0.4, 0.4 + 0.4 * k), 2.0, true)
+			draw_line(a - side, b - side, Color(0.9, 0.3, 0.4, 0.4 + 0.4 * k), 2.0, true)
+			# Arrow heads along it, pointing the way it will go
+			for i in 3:
+				var at := a + dir * float(cfg["distance"]) * (0.35 + i * 0.25)
+				var back := at - dir * 18.0
+				draw_polyline(PackedVector2Array([back + side * 0.5, at, back - side * 0.5]), Color(0.95, 0.4, 0.5, 0.3 + 0.5 * k), 3.0, true)
+		for d in dust:
+			var f: float = d[2] / 0.6
+			draw_circle(d[0] - position, 4.0 + 6.0 * f, Color(0.45, 0.38, 0.32, 0.45 * (1.0 - f)))
+
+
+## Little stars circling your head while you're stunned.
+class StunStars extends Node2D:
+	var player: Player
+	var life := 1.0
+	var t := 0.0
+
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = m
+
+	func _process(delta: float) -> void:
+		t += delta
+		if t >= life or not is_instance_valid(player):
+			queue_free()
+			return
+		position = player.position + Vector2(0, -48)
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in 3:
+			var ang := t * 7.0 + TAU * i / 3.0
+			var at := Vector2(cos(ang) * 14.0, sin(ang) * 5.0)
+			var pts := PackedVector2Array()
+			for k in 10:
+				var r := 5.0 if k % 2 == 0 else 2.2
+				pts.append(at + Vector2.from_angle(-PI / 2 + TAU * k / 10.0) * r)
+			draw_colored_polygon(pts, Color(1.0, 0.92, 0.4))

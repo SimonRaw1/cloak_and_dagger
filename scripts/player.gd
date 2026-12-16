@@ -108,6 +108,7 @@ const DASH_TIME := 0.43
 const DASH_SAFE_AFTER := 0.5  # no damage of any kind during the dash and this long after
 var step_immune := 0.0
 var dashing := false
+var stun_t := 0.0  # seconds left stunned: you can't move
 var dash_from := Vector2.ZERO
 var dash_to := Vector2.ZERO
 var dash_t := 0.0
@@ -290,6 +291,10 @@ func _process(delta: float) -> void:
 		spd *= cloak_speed
 	spd *= frenzy_move
 	spd = minf(spd, base_speed * (1.0 + GameData.MAX_SPEED_BONUS))
+	# Stunned (the Night Horror's Charge): can't move for a moment
+	if stun_t > 0.0:
+		stun_t -= delta
+		input = Vector2.ZERO
 	velocity = input * spd
 	if dashing:
 		_dash(delta)
@@ -372,13 +377,14 @@ func _update_darkness(delta: float) -> void:
 
 
 ## Damage from a monster touching you. Short invulnerability afterwards.
-func take_hit(amount: float, from: Node = null) -> void:
+## Returns true if the hit landed (not blocked by a moment of safety or dodged).
+func take_hit(amount: float, from: Node = null) -> bool:
 	if invuln > 0.0 or step_immune > 0.0 or dead:
-		return
+		return false
 	invuln = 0.75
 	if dodge > 0.0 and randf() < dodge:
 		main.hud.toast("Dodged!")
-		return
+		return false
 	hurt_flash = 0.2
 	hit_speed_t = 1.5
 	main.sfx.play("player_hit")
@@ -387,6 +393,7 @@ func take_hit(amount: float, from: Node = null) -> void:
 	# Light Armour: the monster that hit you catches fire
 	if burn_attackers > 0.0 and from is Enemy and not from.dead:
 		from.apply_burn(burn_attackers / 2.0, 2.0, false)
+	return true
 
 
 ## Raw damage with no invulnerability (used by darkness).

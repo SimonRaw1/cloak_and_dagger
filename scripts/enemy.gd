@@ -76,6 +76,7 @@ const SEP_EVERY := 3
 var path_check_t := randf() * 0.25  # time to the next "can I see the player?" check
 var use_path := false               # something is in the way: follow the path map
 var casting := false                # a boss standing still while it uses a mechanic
+var no_contact := false             # a boss mechanic deals its own hit instead (Charge)
 var shadow_t := 0.0                 # inside a Night Horror's Shadow Cloak: counts as in the dark
 var shadow_bonus := 0.0             # ...and moves this much faster
 
@@ -176,7 +177,7 @@ func _process(delta: float) -> void:
 
 	if absf(dir.x) > 0.2 and not casting:
 		facing = signf(dir.x)
-	if dist < radius + p.radius:
+	if dist < radius + p.radius and not no_contact:
 		p.take_hit(damage, self)
 
 	anim_t += delta * speed * 0.08

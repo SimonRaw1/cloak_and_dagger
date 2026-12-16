@@ -64,8 +64,14 @@ const BOSS_MECHANICS := {
 		# at once), runs along a shown path line out to max_range, then chases
 		# you at chase_speed, leaving a path of purple flame.
 		"eye_beams": {"cooldown": 20.0, "tell": 0.0, "duration": 6.0, "cast_range": 150.0, "max_range": 400.0,
-			"hit_damage": 40.0, "flame_dps": 20.0, "flame_life": 3.0, "run_speed": 900.0, "chase_speed": 150.0,
+			"hit_damage": 50.0, "flame_dps": 30.0, "flame_life": 3.0, "run_speed": 900.0, "chase_speed": 150.0,
 			"hit_radius": 16.0, "start_gap": 10.0},
+		# 3. Moonfall: as soon as the Eye Beams start chasing you, a moon starts
+		# falling every `every` seconds on a random spot within `area` px of you.
+		# A purple circle (radius px) shows where for `tell` seconds, then it
+		# lands, hitting you for `damage` if you're still inside.
+		"moonfall": {"cooldown": 20.0, "duration": 6.0, "every": 1.0, "tell": 2.0, "damage": 50.0,
+			"radius": 40.0, "area": 200.0},
 	},
 }
 
@@ -95,7 +101,7 @@ static func boss_hp_mult(n: int) -> float:
 	return mult
 ## Wolves (hounds) run at this one fixed speed, slower than every class, so
 ## you can just outrun them but not get round them easily from in front.
-const HOUND_SPEED := 162.0
+const HOUND_SPEED := 160.0
 ## Spawning is a fixed schedule: the same monsters at the same times every
 ## run, however fast you kill. (The Spawning tab of the design sheet.)
 ##
@@ -108,9 +114,9 @@ const SPAWN_WINDOWS := [
 	{"from": 0, "to": 30, "mobs": 3, "every": 2.0, "mix": {"crawler": 100}},
 	{"from": 30, "to": 60, "mobs": 3.5, "every": 2.0, "mix": {"crawler": 65, "hound": 35}},
 	{"from": 60, "to": 120, "mobs": 7, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 120, "to": 180, "mobs": 6, "every": 2.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
-	{"from": 180, "to": 240, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 15, "brute": 20}},
-	{"from": 240, "to": 300, "mobs": 9, "every": 2.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 120, "to": 180, "mobs": 6, "every": 2.0, "mix": {"crawler": 65, "hound": 30, "brute": 5}},
+	{"from": 180, "to": 240, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 25, "brute": 10}},
+	{"from": 240, "to": 300, "mobs": 9, "every": 2.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
 	{"from": 300, "to": 360, "mobs": 14.5, "every": 3.0, "mix": {"crawler": 60, "hound": 20, "brute": 20}},
 	{"from": 360, "to": 420, "mobs": 12, "every": 2.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
 	{"from": 420, "to": 480, "mobs": 14, "every": 2.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},

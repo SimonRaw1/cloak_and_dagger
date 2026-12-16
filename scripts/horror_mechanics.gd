@@ -10,6 +10,9 @@ extends Node
 ##     line shows the path ahead; the beam runs out along it, then chases you,
 ##     leaving a path of purple flame that burns while you stand in it. The
 ##     beam hurts when it touches you.
+##  3. Moonfall: as soon as the beam starts chasing you, moons start falling
+##     round you, one a second. A purple circle on the ground shows where each
+##     one will land, giving you time to step out before it hits.
 
 var boss: Enemy
 var main: Node
@@ -22,6 +25,12 @@ var cloak_fx: ShadowPool
 
 var beam_cd := 0.0
 var beam: EyeBeam
+
+var moon_cd := 0.0
+var moon_t := 0.0      # time left of the current Moonfall
+var moon_next := 0.0   # until the next moon starts falling
+var moons_left := 0    # moons still to fall this Moonfall
+var moon_beam: EyeBeam # the beam that set off the last Moonfall
 
 
 func _ready() -> void:
@@ -40,6 +49,7 @@ func _process(delta: float) -> void:
 	age += delta
 	_shadow_cloak(delta)
 	_eye_beams(delta)
+	_moonfall(delta)
 	boss.casting = is_instance_valid(beam) and not beam.finished
 
 
@@ -98,6 +108,37 @@ func _eye_beams(delta: float) -> void:
 	beam.cfg = m
 	beam.dmg_scale = dmg_scale
 	main.fx_layer.add_child(beam)
+
+
+# ----------------------------------------------------------- 3. Moonfall --
+
+func _moonfall(delta: float) -> void:
+	moon_cd -= delta
+	var m := _m("moonfall")
+	# Sets off when the Eye Beams finish their run and start chasing you
+	if moon_t <= 0.0 and moon_cd <= 0.0 and is_instance_valid(beam) and beam.run_done and moon_beam != beam:
+		moon_beam = beam
+		moon_cd = float(m["cooldown"])
+		moon_t = float(m["duration"])
+		moon_next = 0.0
+		moons_left = int(round(float(m["duration"]) / float(m["every"])))  # 6 s, one a second = 6
+	if moon_t <= 0.0:
+		return
+	moon_t -= delta
+	moon_next -= delta
+	var p: Player = main.player
+	if moon_next <= 0.0 and moons_left > 0 and not p.dead:
+		moon_next += float(m["every"])
+		moons_left -= 1
+		var at := p.position + Vector2.from_angle(randf() * TAU) * float(m["area"]) * sqrt(randf())
+		var moon := Moon.new()
+		moon.main = main
+		moon.boss = boss
+		moon.position = at
+		moon.radius = float(m["radius"])
+		moon.tell = float(m["tell"])
+		moon.damage = float(m["damage"]) * dmg_scale
+		main.ground_fx.add_child(moon)
 
 
 ## The dark pool of Shadow Cloak, drawn over everything inside it.
@@ -312,3 +353,86 @@ class TellLine extends Node2D:
 		draw_line(from, beam.end, Color(0.8, 0.4, 1.0, 0.95 * pulse), 6.0, true)
 		draw_line(from, beam.end, Color(1.0, 0.85, 1.0, 0.9 * pulse), 2.0, true)
 		draw_circle(beam.end, 10.0, Color(0.9, 0.55, 1.0, 0.9 * pulse))
+
+
+## One falling moon of Moonfall. A purple circle on the ground fills up while
+## the moon drops out of the sky onto it; when it lands it hurts you if you're
+## inside the circle. Drawn on the floor layer, glowing so it shows in the dark.
+class Moon extends Node2D:
+	var main: Node
+	var boss: Enemy
+	var radius := 40.0
+	var tell := 2.0
+	var damage := 50.0
+	var t := 0.0
+	var landed := false
+	var body: MoonBody
+
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+		body = MoonBody.new()
+		body.moon = self
+		var bm := CanvasItemMaterial.new()
+		bm.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		body.material = bm
+		main.fx_layer.add_child(body)
+
+	func _exit_tree() -> void:
+		if is_instance_valid(body):
+			body.queue_free()
+
+	## How far it has fallen, 0 (just appeared, high up) to 1 (landed)
+	func fall() -> float:
+		var k := clampf(t / tell, 0.0, 1.0)
+		return k * k  # speeds up as it falls
+
+	func _process(delta: float) -> void:
+		t += delta
+		if not landed and t >= tell:
+			landed = true
+			var p: Player = main.player
+			if p.position.distance_to(position) < radius + p.radius * 0.5:
+				p.take_hit(damage, boss if is_instance_valid(boss) else null)
+		if t >= tell + 0.45:
+			queue_free()
+			return
+		queue_redraw()
+		body.queue_redraw()
+
+	func _draw() -> void:
+		if not landed:
+			var k := clampf(t / tell, 0.0, 1.0)
+			var pulse := 0.85 + 0.15 * sin(t * 14.0)
+			var a := clampf(t / 0.15, 0.0, 1.0)
+			draw_circle(Vector2.ZERO, radius, Color(0.3, 0.06, 0.45, 0.35 * a))
+			# The inside fills up as it gets close
+			draw_circle(Vector2.ZERO, radius * k, Color(0.55, 0.2, 0.85, 0.35 * a))
+			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(0.85, 0.5, 1.0, 0.95 * a * pulse), 3.0, true)
+			return
+		# Landed: a flash and a ring spreading out
+		var e := (t - tell) / 0.45
+		draw_circle(Vector2.ZERO, radius * (1.0 - e * 0.5), Color(0.9, 0.7, 1.0, 0.6 * (1.0 - e)))
+		draw_arc(Vector2.ZERO, radius * (1.0 + e * 0.6), 0.0, TAU, 40, Color(0.85, 0.5, 1.0, 1.0 - e), 4.0, true)
+
+
+## The moon itself, dropping from above the screen onto its circle.
+class MoonBody extends Node2D:
+	const HEIGHT := 520.0
+	var moon: Moon
+
+	func _draw() -> void:
+		if not is_instance_valid(moon) or moon.landed:
+			return
+		var f := moon.fall()
+		var at := moon.position + Vector2(0, -HEIGHT * (1.0 - f))
+		var r := moon.radius * (0.55 + 0.25 * f)
+		var a := clampf(moon.t / 0.2, 0.0, 1.0)
+		# A purple glow, the pale moon with a darker crescent bite, and a trail
+		draw_line(at, at + Vector2(0, -60.0 - 80.0 * f), Color(0.6, 0.3, 0.9, 0.35 * a), r * 0.9, true)
+		draw_circle(at, r * 1.5, Color(0.55, 0.2, 0.85, 0.3 * a))
+		draw_circle(at, r, Color(0.88, 0.78, 1.0, a))
+		draw_circle(at + Vector2(r * 0.35, -r * 0.2), r * 0.75, Color(0.62, 0.45, 0.85, a))
+		draw_circle(at + Vector2(-r * 0.3, r * 0.25), r * 0.18, Color(0.75, 0.62, 0.92, a))

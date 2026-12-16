@@ -58,14 +58,14 @@ const BOSS_MECHANICS := {
 		# 1. Shadow Cloak: a pool of shadow round the Horror. Other monsters in it
 		# count as in the dark (light-only spells can't target them, even in
 		# torch or campfire light) and move faster.
-		"shadow_cloak": {"first": 15.0, "cooldown": 15.0, "duration": 4.0, "radius": 150.0, "speed_bonus": 0.05},
+		"shadow_cloak": {"first": 15.0, "cooldown": 25.0, "duration": 4.0, "radius": 150.0, "speed_bonus": 0.05},
 		# 2. Eye Beams: when you come within cast_range it stops and the beam's
 		# path line shows for `tell` seconds (your chance to step off it). Then a
 		# beam from all three eyes starts just in front of it, runs along the
 		# line at run_speed out to max_range, then chases you at chase_speed,
 		# leaving a path of purple flame.
 		"eye_beams": {"cooldown": 20.0, "tell": 0.6, "duration": 6.0, "cast_range": 150.0, "max_range": 400.0,
-			"hit_damage": 40.0, "flame_dps": 20.0, "flame_life": 3.0, "run_speed": 1600.0, "chase_speed": 150.0,
+			"hit_damage": 40.0, "flame_dps": 15.0, "flame_life": 3.0, "run_speed": 1600.0, "chase_speed": 150.0,
 			"hit_radius": 16.0, "start_gap": 10.0},
 		# 3. Moonfall: as soon as the Eye Beams start chasing you, a moon starts
 		# falling every `every` seconds on a random spot within `area` px of you.
@@ -77,7 +77,7 @@ const BOSS_MECHANICS := {
 		# Eye Beams aren't firing, it rears back and scrapes the ground twice
 		# (`windup` s, a faint lane shows its path), then charges `distance` px
 		# straight on at `speed`. Hit by it: `damage` and stunned for `stun` s.
-		"charge": {"first": 10.0, "cooldown": 10.0, "windup": 1.0, "distance": 400.0, "speed": 800.0,
+		"charge": {"first": 10.0, "cooldown": 15.0, "windup": 0.75, "distance": 440.0, "speed": 800.0,
 			"damage": 30.0, "stun": 1.0},
 	},
 }

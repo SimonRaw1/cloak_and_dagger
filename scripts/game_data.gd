@@ -452,6 +452,12 @@ const CHEST_MIN_SPACING := 700.0
 
 # The class picked on the menu. Kept between runs so "Try again" keeps it.
 static var selected_class := "rogue"
+## Testing: the next run starts just before the first Night Horror, levelled
+## to 6 with 2 items (you pick them all). Set by the menu's debug button.
+static var debug_boss_start := false
+const DEBUG_BOSS_LEVEL := 6
+const DEBUG_BOSS_ITEMS := 2
+const DEBUG_BOSS_LEAD := 10.0  # seconds before the boss arrives
 
 const CLASSES := {
 	"rogue": {

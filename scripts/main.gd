@@ -90,6 +90,39 @@ func _ready() -> void:
 	hud.main = self
 	add_child(hud)
 	hud.toast("Keep your torch lit. Daggers only reach monsters inside your light.")
+	if GameData.debug_boss_start:
+		_debug_boss_start()
+
+
+## Testing: start the clock just before the first Night Horror, as if you'd
+## played that long (timed spawns already counted, monsters as strong as at
+## that time), and pick your level-ups up to DEBUG_BOSS_LEVEL and your items.
+func _debug_boss_start() -> void:
+	GameData.debug_boss_start = false  # only this run
+	var boss_at := 0.0
+	for ev in GameData.SPAWN_EVENTS:
+		if ev["mobs"].has("horror"):
+			boss_at = float(ev["at"])
+	elapsed = maxf(0.0, boss_at - GameData.DEBUG_BOSS_LEAD)
+	for i in GameData.SPAWN_EVENTS.size():
+		var ev: Dictionary = GameData.SPAWN_EVENTS[i]
+		var at := float(ev["at"])
+		var every := float(ev["every"])
+		if elapsed < at:
+			continue
+		var n := int(floorf((elapsed - at) / every)) + 1 if every > 0.0 else 1
+		event_count[i] = n
+		event_next[i] = at + n * every if every > 0.0 else -1.0
+		for kind in ev["mobs"]:
+			wave_of[kind] = n - 1
+	for lvl in range(2, GameData.DEBUG_BOSS_LEVEL + 1):
+		player.level = lvl
+		queue_level_up(lvl)
+	var lv := player.level
+	player.xp_to_next = int((GameData.XP_BASE + GameData.XP_PER_LEVEL * lv + pow(lv, GameData.XP_CURVE)) * GameData.XP_LEVEL_MULT)
+	for i in GameData.DEBUG_BOSS_ITEMS:
+		queue_item_choice()
+	hud.toast("Debug start: pick your level-ups and items. The Night Horror comes in %d seconds." % int(GameData.DEBUG_BOSS_LEAD))
 
 
 func _process(delta: float) -> void:

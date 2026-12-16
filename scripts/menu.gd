@@ -63,6 +63,18 @@ func _ready() -> void:
 	start_button.pressed.connect(_start)
 	v.add_child(start_button)
 
+	# Testing: skip the first minutes and go straight to the boss
+	var debug_button := Button.new()
+	debug_button.text = "Debug: start at the boss (level %d, %d items)" % [GameData.DEBUG_BOSS_LEVEL, GameData.DEBUG_BOSS_ITEMS]
+	debug_button.tooltip_text = "Starts at %s, just before the first Night Horror. You pick your level-ups and items first." % _clock(_first_boss_at() - GameData.DEBUG_BOSS_LEAD)
+	debug_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	debug_button.add_theme_font_size_override("font_size", 14)
+	debug_button.modulate = Color(0.8, 0.8, 0.8)
+	debug_button.pressed.connect(func() -> void:
+		GameData.debug_boss_start = true
+		_start())
+	v.add_child(debug_button)
+
 	var help := _label(14, Hud.RANGE_HELP)
 	help.add_theme_color_override("font_color", Color(0.7, 0.66, 0.58))
 	v.add_child(help)
@@ -236,6 +248,17 @@ func _select(id: String) -> void:
 func _start() -> void:
 	GameData.selected_class = selected
 	get_tree().change_scene_to_file("res://scenes/loading.tscn")
+
+
+func _first_boss_at() -> float:
+	for ev in GameData.SPAWN_EVENTS:
+		if ev["mobs"].has("horror"):
+			return float(ev["at"])
+	return 0.0
+
+
+func _clock(sec: float) -> String:
+	return "%d:%02d" % [int(sec) / 60, int(sec) % 60]
 
 
 func _label(sz: int, text: String) -> Label:

@@ -49,8 +49,9 @@ const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
 ## the 2nd has 40% more health than the 1st, the 3rd 50% more than the 2nd,
 ## the 4th 60% more than the 3rd, and so on.
 ## Monster damage grows on the same schedule as their health, but only this
-## share of it: when health has gone up 10x (+900%), damage goes up +675%.
-const MONSTER_DAMAGE_SHARE := 0.75
+## share of it: when health has gone up 10x (+900%), damage goes up +585%.
+const MONSTER_DAMAGE_SHARE := 0.65
+const BOSS_DAMAGE_SHARE := 0.75  # bosses: Bosses tab of the design sheet
 # Boss mechanics (Mechanics tables on the Bosses tab of the design sheet).
 # Damage is for the first one; later ones scale it like their contact damage.
 const BOSS_MECHANICS := {
@@ -123,8 +124,8 @@ const SPAWN_WINDOWS := [
 	{"from": 60, "to": 120, "mobs": 7, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
 	{"from": 120, "to": 180, "mobs": 6, "every": 2.0, "mix": {"crawler": 65, "hound": 30, "brute": 5}},
 	{"from": 180, "to": 240, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 25, "brute": 10}},
-	{"from": 240, "to": 300, "mobs": 8, "every": 2.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
-	{"from": 300, "to": 360, "mobs": 10, "every": 2.0, "mix": {"crawler": 65, "hound": 20, "brute": 15}},
+	{"from": 240, "to": 300, "mobs": 7, "every": 2.0, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
+	{"from": 300, "to": 360, "mobs": 9, "every": 2.0, "mix": {"crawler": 65, "hound": 20, "brute": 15}},
 	{"from": 360, "to": 420, "mobs": 12, "every": 2.0, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
 	{"from": 420, "to": 480, "mobs": 14, "every": 2.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
 	{"from": 480, "to": 540, "mobs": 9, "every": 1.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
@@ -567,8 +568,8 @@ const SKILLS := {
 	},
 	"poison": {
 		"name": "Poison Darts", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
-		"desc": "Fire a dart that poisons a monster in your light for 4 seconds.",
-		"base": {"damage": 6.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
+		"desc": "Fire a dart that poisons the strongest monster in your light for 4 seconds.",
+		"base": {"damage": 8.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
 			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 9, "hi": 14},
@@ -594,7 +595,7 @@ const SKILLS := {
 		"name": "Dagger Grenade", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
 		"desc": "Throw a grenade at the strongest monster in your light. It bursts into 20 tiny daggers that fly out 150 px, each hitting the first monster it meets.",
 		# damage: per dagger. count: daggers. radius: how far they fly (px).
-		"base": {"damage": 6.0, "cooldown": 5.0, "count": 20, "pierce": 0, "radius": 150.0},
+		"base": {"damage": 10.0, "cooldown": 5.0, "count": 20, "pierce": 0, "radius": 150.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "lo": 3, "hi": 5, "ulo": 6, "uhi": 8},

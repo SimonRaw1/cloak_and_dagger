@@ -5,9 +5,10 @@ extends Node
 ##  1. Shadow Cloak: every so often a pool of shadow spreads round it for a
 ##     moment. Other monsters inside count as in the dark, so light-only spells
 ##     can't target them, and they move a little faster.
-##  2. Eye Beams: when you come close it stops and fires a beam from all three
-##     eyes, meeting at one spot on the floor just in front of it. A glowing
-##     line shows the path ahead; the beam runs out along it, then chases you,
+##  2. Eye Beams: when you come close it stops, its eyes flare and a glowing
+##     line on the floor shows the beam's path. A moment later it fires a beam
+##     from all three eyes, meeting at one spot just in front of it, that runs
+##     out fast along the line, then chases you,
 ##     leaving a path of purple flame that burns while you stand in it. The
 ##     beam hurts when it touches you.
 ##  3. Moonfall: as soon as the beam starts chasing you, moons start falling
@@ -208,8 +209,9 @@ class ShadowPool extends Node2D:
 			draw_arc(at, 9.0, ang, ang + 2.2, 8, Color(0.6, 0.3, 0.9, 0.6 * a), 2.0, true)
 
 
-## One Eye Beams attack: the beam starts just in front of it and runs out along
-## the shown path line, then chases you, leaving flames.
+## One Eye Beams attack: the path line shows for a moment while its eyes flare,
+## then the beam starts just in front of it, runs out fast along the line, then
+## chases you, leaving flames.
 class EyeBeam extends Node2D:
 	var main: Node
 	var boss: Enemy

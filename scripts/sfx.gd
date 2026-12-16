@@ -4,7 +4,7 @@ extends Node
 ## sounds can overlap, and each play varies its pitch a little so repeats
 ## don't sound identical. Use: main.sfx.play("dagger_hit").
 
-const VOICES := 8
+const VOICES := 16
 
 var _players: Array[AudioStreamPlayer] = []
 var _streams := {}

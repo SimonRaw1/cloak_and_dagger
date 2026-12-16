@@ -173,7 +173,7 @@ const SOUNDS := {
 	"eye_beam": {"file": "res://sounds/eye_beam.wav", "volume_db": -8.0, "pitch_vary": 0.03, "start": 1.5, "fade": 0.6},
 	# Night Horror's Moonfall: a low thundery whoosh for each moon, started as
 	# it begins to fall; its loudest part comes about 2 s in, as it lands.
-	"moonfall": {"file": "res://sounds/moonfall.wav", "volume_db": -6.0, "pitch_vary": 0.06, "max_voices": 4},
+	"moonfall": {"file": "res://sounds/moonfall.wav", "volume_db": -6.0, "pitch_vary": 0.06, "max_voices": 7},
 	# Campfires: a quiet crackle that loops and gets louder the closer you are
 	# to a lit fire (full volume within "near" px, silent past "far" px).
 	"fire_crackle": {"file": "res://sounds/fire_crackle.wav", "volume_db": -8.0, "loop": true, "near": 90.0, "far": 320.0},

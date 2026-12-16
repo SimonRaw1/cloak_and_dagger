@@ -65,6 +65,7 @@ func _exit_tree() -> void:
 	# The Horror died: its shadow and beam go with it (flames burn out on their own)
 	if is_instance_valid(cloak_fx):
 		cloak_fx.queue_free()
+	_raise(false)
 	if is_instance_valid(beam):
 		if is_instance_valid(beam.tell_line):
 			beam.tell_line.queue_free()
@@ -86,11 +87,14 @@ func _shadow_cloak(delta: float) -> void:
 		cloak_next = age + float(m["cooldown"])
 		if not is_instance_valid(cloak_fx):
 			cloak_fx = ShadowPool.new()
+			cloak_fx.main = main
+			cloak_fx.boss = boss
 			main.fx_layer.add_child(cloak_fx)
 		cloak_fx.radius = float(m["radius"])
 		cloak_fx.duration = cloak_t
 		cloak_fx.t = 0.0
 		cloak_fx.visible = true
+		_raise(true)
 	if cloak_t <= 0.0:
 		return
 	cloak_t -= delta
@@ -101,6 +105,17 @@ func _shadow_cloak(delta: float) -> void:
 			e.shadow_bonus = float(m["speed_bonus"])
 	if cloak_t <= 0.0:
 		cloak_fx.visible = false
+		_raise(false)
+
+
+## The shadow is drawn over everything inside it; the Horror itself and you
+## are lifted above it while it lasts, so you never lose sight of either.
+func _raise(on: bool) -> void:
+	var z := 6 if on else 0  # the shadow sits in the air layer (z 5)
+	if is_instance_valid(boss):
+		boss.z_index = z
+	if is_instance_valid(main) and is_instance_valid(main.player):
+		main.player.z_index = z
 
 
 # --------------------------------------------------------- 2. Eye Beams --
@@ -173,14 +188,20 @@ func _charge(_delta: float) -> void:
 
 
 ## The dark pool of Shadow Cloak, drawn over everything inside it.
+## The pool of Shadow Cloak: true darkness. A solid black pool drawn over
+## everything inside it (ground, rocks, pickups, monsters) with only its
+## wobbling purple outline and the glowing eyes of the monsters inside
+## showing through.
 class ShadowPool extends Node2D:
+	var main: Node
+	var boss: Enemy
 	var radius := 100.0
 	var duration := 2.0
 	var t := 0.0
 
 	func _ready() -> void:
 		var m := CanvasItemMaterial.new()
-		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # the purple rim shows in the dark too
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # no light gets in, and the rim shows in the dark
 		material = m
 
 	func _process(delta: float) -> void:
@@ -192,21 +213,29 @@ class ShadowPool extends Node2D:
 	func _draw() -> void:
 		# Fades in quickly and out at the end; the edge creeps and wobbles
 		var a := clampf(t / 0.25, 0.0, 1.0) * clampf((duration - t) / 0.35, 0.0, 1.0)
-		for i in 6:
-			var r := radius * (1.0 - i * 0.12)
-			draw_circle(Vector2(0, -10), r, Color(0.04, 0.01, 0.08, 0.2 * a))
+		var c := Vector2(0, -10)
 		var pts := PackedVector2Array()
-		for i in 49:
+		for i in 48:
 			var ang := TAU * i / 48.0
 			var wob := 1.0 + 0.06 * sin(ang * 5.0 + t * 4.0)
-			pts.append(Vector2(0, -10) + Vector2.from_angle(ang) * radius * wob)
+			pts.append(c + Vector2.from_angle(ang) * radius * wob)
+		draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, 0.97 * a))
+		pts.append(pts[0])
 		draw_polyline(pts, Color(0.3, 0.1, 0.5, 0.5 * a), 7.0, true)
 		draw_polyline(pts, Color(0.7, 0.4, 1.0, 0.85 * a), 2.5, true)
-		# Wisps curling round the edge
-		for i in 10:
-			var ang := TAU * i / 10.0 + t * 0.8
-			var at := Vector2(0, -10) + Vector2.from_angle(ang) * radius * 0.92
-			draw_arc(at, 9.0, ang, ang + 2.2, 8, Color(0.6, 0.3, 0.9, 0.6 * a), 2.0, true)
+		# All you can see of the monsters inside: their eyes
+		for e in main.query_enemies(position, radius + 40.0):
+			if e == boss or e.shadow_t <= 0.0:
+				continue
+			var d: Dictionary = Enemy.TYPES[e.kind]
+			var sz: float = e.eye_base * e.eye_scale
+			var col: Color = d["eye"]
+			for pt: Vector2 in d["eyes"]:
+				var at: Vector2 = e.position + Vector2(pt.x * e.facing, pt.y) - position
+				if (at - c).length() > radius:
+					continue  # that eye is outside the shadow: it's drawn as usual
+				draw_circle(at, sz * 2.2, Color(col.r, col.g, col.b, 0.2 * a))
+				draw_circle(at, sz, Color(col.r, col.g, col.b, a))
 
 
 ## One Eye Beams attack: the path line shows for a moment while its eyes flare,

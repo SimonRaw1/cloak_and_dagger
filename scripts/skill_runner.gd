@@ -79,7 +79,7 @@ func targets_in_light() -> Array:
 	var r := player.light_reach()
 	if r <= 0.0:
 		return []
-	var list: Array = main.query_enemies(player.position, r)
+	var list: Array = main.query_enemies(player.position, r).filter(func(e): return e.shadow_t <= 0.0)  # Shadow Cloak hides them
 	list.sort_custom(func(a, b): return a.position.distance_squared_to(player.position) < b.position.distance_squared_to(player.position))
 	return list
 

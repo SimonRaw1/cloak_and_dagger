@@ -75,6 +75,9 @@ var sep := Vector2.ZERO          # push away from crowding monsters, worked out 
 const SEP_EVERY := 3
 var path_check_t := randf() * 0.25  # time to the next "can I see the player?" check
 var use_path := false               # something is in the way: follow the path map
+var casting := false                # a boss standing still while it uses a mechanic
+var shadow_t := 0.0                 # inside a Night Horror's Shadow Cloak: counts as in the dark
+var shadow_bonus := 0.0             # ...and moves this much faster
 
 
 func setup(k: String, hp_scale: float) -> void:
@@ -113,6 +116,10 @@ func _ready() -> void:
 		eye_base = d["eye_size"]
 		eyes.size = eye_base
 		add_child(eyes)
+	if kind == "horror":
+		var m := HorrorMechanics.new()
+		m.boss = self
+		add_child(m)
 
 
 func _process(delta: float) -> void:
@@ -127,6 +134,9 @@ func _process(delta: float) -> void:
 	if dead:
 		return
 	var spd := speed * (1.0 - slow_amt if slow_t > 0.0 else 1.0)
+	if shadow_t > 0.0:
+		shadow_t -= delta
+		spd *= 1.0 + shadow_bonus
 
 	# Chase the player, but don't stack on top of other monsters.
 	# Smoke makes monsters run out of it; Night Cloak makes them wander.
@@ -159,10 +169,12 @@ func _process(delta: float) -> void:
 	move = (move + sep * 6.0).limit_length(spd * maxf(flee_mult if flee_t > 0.0 else 1.0, 1.0))
 	# While being knocked back a monster barely moves on its own, so the push shows
 	move *= clampf(1.0 - knock.length() / 150.0, 0.15, 1.0)
+	if casting:
+		move = Vector2.ZERO
 	knock = knock.move_toward(Vector2.ZERO, KNOCK_SLOW * delta)
 	position = MapLayout.resolve(position + (move + knock) * delta, radius)
 
-	if absf(dir.x) > 0.2:
+	if absf(dir.x) > 0.2 and not casting:
 		facing = signf(dir.x)
 	if dist < radius + p.radius:
 		p.take_hit(damage, self)

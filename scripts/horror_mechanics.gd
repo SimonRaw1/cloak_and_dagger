@@ -1,0 +1,293 @@
+class_name HorrorMechanics
+extends Node
+## The Night Horror's mechanics, from the Mechanics table on the Bosses tab of
+## the design sheet (numbers in GameData.BOSS_MECHANICS["horror"]):
+##  1. Shadow Cloak: every so often a pool of shadow spreads round it for a
+##     moment. Other monsters inside count as in the dark, so light-only spells
+##     can't target them, and they move a little faster.
+##  2. Eye Beams: when you come close it stops and a purple line shows on the
+##     floor towards you. Then the beam runs out along the line, and slowly
+##     chases you, leaving a path of purple flame that burns while you stand
+##     in it. The beam hurts when it touches you.
+
+var boss: Enemy
+var main: Node
+var dmg_scale := 1.0   # later Horrors hit harder; their mechanics too
+var age := 0.0
+
+var cloak_next := 0.0
+var cloak_t := 0.0
+var cloak_fx: ShadowPool
+
+var beam_cd := 0.0
+var beam: EyeBeam
+
+
+func _ready() -> void:
+	main = boss.main
+	dmg_scale = boss.damage / float(Enemy.TYPES[boss.kind]["dmg"])
+	cloak_next = float(_m("shadow_cloak")["first"])
+
+
+func _m(id: String) -> Dictionary:
+	return GameData.BOSS_MECHANICS["horror"][id]
+
+
+func _process(delta: float) -> void:
+	if boss.dead:
+		return
+	age += delta
+	_shadow_cloak(delta)
+	_eye_beams(delta)
+	boss.casting = is_instance_valid(beam) and not beam.finished
+
+
+func _exit_tree() -> void:
+	# The Horror died: its shadow and beam go with it (flames burn out on their own)
+	if is_instance_valid(cloak_fx):
+		cloak_fx.queue_free()
+	if is_instance_valid(beam):
+		beam.queue_free()
+	if boss:
+		boss.casting = false
+
+
+# ------------------------------------------------------- 1. Shadow Cloak --
+
+func _shadow_cloak(delta: float) -> void:
+	var m := _m("shadow_cloak")
+	if cloak_t <= 0.0 and age >= cloak_next:
+		cloak_t = float(m["duration"])
+		cloak_next = age + float(m["cooldown"])
+		if not is_instance_valid(cloak_fx):
+			cloak_fx = ShadowPool.new()
+			main.fx_layer.add_child(cloak_fx)
+		cloak_fx.radius = float(m["radius"])
+		cloak_fx.duration = cloak_t
+		cloak_fx.t = 0.0
+		cloak_fx.visible = true
+	if cloak_t <= 0.0:
+		return
+	cloak_t -= delta
+	cloak_fx.position = boss.position
+	for e in main.query_enemies(boss.position, float(m["radius"])):
+		if e != boss:
+			e.shadow_t = 0.15  # renewed every frame they stay inside
+			e.shadow_bonus = float(m["speed_bonus"])
+	if cloak_t <= 0.0:
+		cloak_fx.visible = false
+
+
+# --------------------------------------------------------- 2. Eye Beams --
+
+func _eye_beams(delta: float) -> void:
+	beam_cd -= delta
+	if is_instance_valid(beam) or beam_cd > 0.0 or cloak_t > 0.0:
+		return  # one thing at a time
+	var m := _m("eye_beams")
+	var p: Player = main.player
+	if p.dead or p.position.distance_to(boss.position) > float(m["cast_range"]):
+		return
+	beam_cd = float(m["cooldown"])
+	beam = EyeBeam.new()
+	beam.main = main
+	beam.boss = boss
+	beam.cfg = m
+	beam.dmg_scale = dmg_scale
+	main.fx_layer.add_child(beam)
+
+
+## The dark pool of Shadow Cloak, drawn over everything inside it.
+class ShadowPool extends Node2D:
+	var radius := 100.0
+	var duration := 2.0
+	var t := 0.0
+
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # the purple rim shows in the dark too
+		material = m
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		# Fades in quickly and out at the end; the edge creeps and wobbles
+		var a := clampf(t / 0.25, 0.0, 1.0) * clampf((duration - t) / 0.35, 0.0, 1.0)
+		for i in 6:
+			var r := radius * (1.0 - i * 0.12)
+			draw_circle(Vector2(0, -10), r, Color(0.04, 0.01, 0.08, 0.2 * a))
+		var pts := PackedVector2Array()
+		for i in 49:
+			var ang := TAU * i / 48.0
+			var wob := 1.0 + 0.06 * sin(ang * 5.0 + t * 4.0)
+			pts.append(Vector2(0, -10) + Vector2.from_angle(ang) * radius * wob)
+		draw_polyline(pts, Color(0.3, 0.1, 0.5, 0.5 * a), 7.0, true)
+		draw_polyline(pts, Color(0.7, 0.4, 1.0, 0.85 * a), 2.5, true)
+		# Wisps curling round the edge
+		for i in 10:
+			var ang := TAU * i / 10.0 + t * 0.8
+			var at := Vector2(0, -10) + Vector2.from_angle(ang) * radius * 0.92
+			draw_arc(at, 9.0, ang, ang + 2.2, 8, Color(0.6, 0.3, 0.9, 0.6 * a), 2.0, true)
+
+
+## One Eye Beams attack: tell line, the beam running out along it, then the
+## beam chasing you, leaving flames.
+class EyeBeam extends Node2D:
+	var main: Node
+	var boss: Enemy
+	var cfg: Dictionary
+	var dmg_scale := 1.0
+	var t := 0.0
+	var dir := Vector2.RIGHT
+	var start := Vector2.ZERO   # where the line starts (just in front of the boss)
+	var end := Vector2.ZERO     # the far end of the tell line
+	var hit_pos := Vector2.ZERO # where the beam touches the ground now
+	var firing := false
+	var run_done := false
+	var finished := false
+	var last_flame := Vector2.INF
+	var hit_gap := 0.0
+	var tell_line: Node2D
+
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED  # glows in the dark
+		material = m
+		var to_p: Vector2 = main.player.position - boss.position
+		dir = to_p.normalized() if to_p.length() > 1.0 else Vector2(boss.facing, 0)
+		boss.facing = signf(dir.x) if absf(dir.x) > 0.05 else boss.facing
+		start = boss.position + dir * float(cfg["start_gap"])
+		end = boss.position + dir * float(cfg["max_range"])
+		hit_pos = start
+		tell_line = TellLine.new()
+		tell_line.beam = self
+		tell_line.z_index = -10  # on the floor, under you and the monsters
+		tell_line.material = m
+		add_child(tell_line)
+
+	func eyes() -> Vector2:
+		return boss.position + Vector2(2.0 * boss.facing, -82.0)
+
+	func _process(delta: float) -> void:
+		if not is_instance_valid(boss) or boss.dead:
+			queue_free()
+			return
+		t += delta
+		var tell := float(cfg["tell"])
+		if t >= tell + float(cfg["duration"]):
+			finished = true
+			queue_free()
+			return
+		if t >= tell:
+			firing = true
+			if not run_done:
+				# Out along the tell line, fast
+				hit_pos = hit_pos.move_toward(end, float(cfg["run_speed"]) * delta)
+				run_done = hit_pos.distance_to(end) < 1.0
+			else:
+				# Then after you, slowly, never further than its reach
+				hit_pos = hit_pos.move_toward(main.player.position, float(cfg["chase_speed"]) * delta)
+				var off := hit_pos - boss.position
+				if off.length() > float(cfg["max_range"]):
+					hit_pos = boss.position + off.normalized() * float(cfg["max_range"])
+			if absf(hit_pos.x - boss.position.x) > 4.0:
+				boss.facing = signf(hit_pos.x - boss.position.x)
+			_drop_flames()
+			_hurt_player(delta)
+		queue_redraw()
+		tell_line.queue_redraw()
+
+	func _drop_flames() -> void:
+		if last_flame == Vector2.INF:
+			last_flame = start
+			_flame(start)
+		while last_flame.distance_to(hit_pos) >= 14.0:
+			last_flame = last_flame.move_toward(hit_pos, 14.0)
+			_flame(last_flame)
+
+	func _flame(at: Vector2) -> void:
+		var f := BeamFlame.new()
+		f.main = main
+		f.position = at
+		f.dps = float(cfg["flame_dps"]) * dmg_scale
+		f.life = float(cfg["flame_life"])
+		main.ground_fx.add_child(f)
+
+	func _hurt_player(delta: float) -> void:
+		hit_gap -= delta
+		var p: Player = main.player
+		if hit_gap <= 0.0 and p.position.distance_to(hit_pos) < float(cfg["hit_radius"]) + p.radius:
+			hit_gap = 1.0
+			p.take_hit(float(cfg["hit_damage"]) * dmg_scale, boss)
+
+	func _draw() -> void:
+		if not firing:
+			# Its eyes flare while the tell line shows
+			draw_circle(eyes(), 4.0 + 6.0 * clampf(t / float(cfg["tell"]), 0.0, 1.0), Color(0.9, 0.6, 1.0, 0.8))
+			return
+		# The beam from its eyes to where it touches the ground
+		var e := eyes()
+		var flick := 0.85 + 0.15 * sin(t * 40.0)
+		draw_line(e, hit_pos, Color(0.55, 0.15, 0.85, 0.45 * flick), 12.0, true)
+		draw_line(e, hit_pos, Color(0.85, 0.55, 1.0, 0.9 * flick), 4.0, true)
+		draw_circle(e, 7.0, Color(0.9, 0.6, 1.0, 0.9))
+		draw_circle(hit_pos, 14.0 * flick, Color(0.65, 0.25, 1.0, 0.5))
+		draw_circle(hit_pos, 7.0, Color(0.95, 0.8, 1.0, 0.95))
+
+
+## A patch of purple flame left by the Eye Beams. Burns you while you stand
+## in it. Overlapping patches only burn you once at a time.
+class BeamFlame extends Node2D:
+	static var burned_frame := -1
+	var main: Node
+	var dps := 20.0
+	var life := 3.0
+	var t := 0.0
+	var sd := 0
+
+	func _ready() -> void:
+		var m := CanvasItemMaterial.new()
+		m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = m
+		sd = randi() % 1000
+
+	func _process(delta: float) -> void:
+		t += delta
+		if t >= life:
+			queue_free()
+			return
+		var p: Player = main.player
+		var frame := Engine.get_process_frames()
+		if burned_frame != frame and p.position.distance_to(position) < 12.0 + p.radius:
+			burned_frame = frame
+			p.hurt(dps * delta * p.armour)
+			p.hurt_flash = maxf(p.hurt_flash, 0.05)
+		queue_redraw()
+
+	func _draw() -> void:
+		var a := clampf((life - t) / 0.6, 0.0, 1.0) * clampf(t / 0.1, 0.0, 1.0)
+		draw_circle(Vector2.ZERO, 12.0, Color(0.45, 0.12, 0.7, 0.35 * a))
+		for i in 3:
+			var ph := t * 9.0 + sd + i * 2.1
+			var x := (i - 1) * 6.0 + sin(ph) * 1.5
+			var h := 10.0 + 5.0 * absf(sin(ph * 0.7))
+			var tri := PackedVector2Array([Vector2(x - 4, 0), Vector2(x + 4, 0), Vector2(x + sin(ph) * 2.0, -h)])
+			draw_colored_polygon(tri, Color(0.75, 0.35, 1.0, 0.75 * a))
+
+
+## Eye Beams' warning: a purple line on the floor where the beam will run.
+class TellLine extends Node2D:
+	var beam: EyeBeam
+
+	func _draw() -> void:
+		if beam.firing:
+			return
+		var k := clampf(beam.t / float(beam.cfg["tell"]), 0.0, 1.0)
+		var pulse := 0.75 + 0.25 * sin(beam.t * 20.0)
+		draw_line(beam.start, beam.end, Color(0.35, 0.1, 0.55, 0.55 * pulse), 16.0, true)
+		draw_line(beam.start, beam.end, Color(0.75, 0.35, 1.0, (0.5 + 0.5 * k) * pulse), 5.0 + 3.0 * k, true)
+		draw_circle(beam.end, 5.0 + 6.0 * k, Color(0.85, 0.5, 1.0, 0.8))

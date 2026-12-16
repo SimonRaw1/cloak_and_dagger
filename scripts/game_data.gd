@@ -51,6 +51,7 @@ const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
 ## Monster damage grows on the same schedule as their health, but only this
 ## share of it: when health has gone up 10x (+900%), damage goes up +675%.
 const MONSTER_DAMAGE_SHARE := 0.75
+# Boss growth (Bosses tab of the design sheet)
 const BOSS_GROWTH_FROM := 2
 const BOSS_GROWTH_FIRST := 0.4
 const BOSS_GROWTH_STEP := 0.1
@@ -105,6 +106,7 @@ const SPAWN_EVENTS := [
 	{"name": "Bug swarm", "at": 60.0, "every": 60.0, "mobs": {"crawler": 12}, "grow": {"crawler": 4},
 		"toast": "Something skitters in the dark... a swarm!"},
 	{"name": "Wolf pack", "at": 150.0, "every": 60.0, "mobs": {"hound": 5}, "grow": {"hound": 2}, "toast": ""},
+	# Bosses (Bosses tab of the design sheet)
 	{"name": "Night Horror", "at": 180.0, "every": 180.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},
 ]

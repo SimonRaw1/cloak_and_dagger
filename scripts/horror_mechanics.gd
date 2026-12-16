@@ -148,7 +148,7 @@ func _moonfall(delta: float) -> void:
 		moon_cd = float(m["cooldown"])
 		moon_t = float(m["duration"])
 		moon_next = 0.0
-		moons_left = int(round(float(m["duration"]) / float(m["every"])))  # 6 s, one a second = 6
+		moons_left = int(round(float(m["duration"]) / float(m["every"])))  # 6 s, one every 0.5 s = 12
 	if moon_t <= 0.0:
 		return
 	moon_t -= delta

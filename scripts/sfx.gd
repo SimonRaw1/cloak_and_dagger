@@ -150,6 +150,35 @@ func play_fitted(id: String, total: float) -> void:
 	end.tween_callback(a.queue_free)
 
 
+## Plays a sound from "start" seconds into its file for `total` seconds,
+## fading out over the last "fade" seconds. Returns its player, so the caller
+## can cut it short with stop_span (or null if the file is missing).
+func play_span(id: String, total: float) -> AudioStreamPlayer:
+	if not _streams.has(id):
+		return null
+	var def: Dictionary = GameData.SOUNDS[id]
+	started[id] = int(started.get(id, 0)) + 1
+	var vol := float(def.get("volume_db", 0.0)) + GameData.SFX_VOLUME_DB
+	var a := _fitted_player(id, vol)
+	a.pitch_scale = 1.0 + randf_range(-1.0, 1.0) * float(def.get("pitch_vary", 0.0))
+	a.play(float(def.get("start", 0.0)))
+	var fade := minf(float(def.get("fade", 0.5)), total)
+	var tw := a.create_tween()
+	tw.tween_interval(total - fade)
+	tw.tween_property(a, "volume_db", -80.0, fade)
+	tw.tween_callback(a.queue_free)
+	return a
+
+
+## Fades a play_span sound out quickly (the thing making it has gone).
+func stop_span(a: AudioStreamPlayer) -> void:
+	if not is_instance_valid(a) or a.is_queued_for_deletion():
+		return
+	var tw := a.create_tween()  # replaces nothing: the quicker fade wins
+	tw.tween_property(a, "volume_db", -80.0, 0.15)
+	tw.tween_callback(a.queue_free)
+
+
 func _fitted_player(id: String, vol: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = _streams[id]

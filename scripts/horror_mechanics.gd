@@ -139,6 +139,7 @@ func _moonfall(delta: float) -> void:
 		moon.tell = float(m["tell"])
 		moon.damage = float(m["damage"]) * dmg_scale
 		main.ground_fx.add_child(moon)
+		main.sfx.play("moonfall")
 
 
 ## The dark pool of Shadow Cloak, drawn over everything inside it.
@@ -196,6 +197,7 @@ class EyeBeam extends Node2D:
 	var last_flame := Vector2.INF
 	var hit_gap := 0.0
 	var tell_line: Node2D
+	var hum: AudioStreamPlayer  # the beam's electric sound
 
 	func _ready() -> void:
 		var m := CanvasItemMaterial.new()
@@ -220,6 +222,8 @@ class EyeBeam extends Node2D:
 	func _exit_tree() -> void:
 		if is_instance_valid(tell_line):
 			tell_line.queue_free()
+		if not finished:
+			main.sfx.stop_span(hum)  # the Horror died mid-beam
 
 	## Where its three eyes are now (they turn with it)
 	func eyes() -> Array[Vector2]:
@@ -239,6 +243,8 @@ class EyeBeam extends Node2D:
 			queue_free()
 			return
 		if t >= tell:
+			if not firing:
+				hum = main.sfx.play_span("eye_beam", float(cfg["duration"]))
 			firing = true
 			if not run_done:
 				# Out along the tell line, fast

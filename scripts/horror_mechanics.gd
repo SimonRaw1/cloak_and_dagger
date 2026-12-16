@@ -5,10 +5,11 @@ extends Node
 ##  1. Shadow Cloak: every so often a pool of shadow spreads round it for a
 ##     moment. Other monsters inside count as in the dark, so light-only spells
 ##     can't target them, and they move a little faster.
-##  2. Eye Beams: when you come close it stops and a purple line shows on the
-##     floor towards you. Then the beam runs out along the line, and slowly
-##     chases you, leaving a path of purple flame that burns while you stand
-##     in it. The beam hurts when it touches you.
+##  2. Eye Beams: when you come close it stops and fires a beam from all three
+##     eyes, meeting at one spot on the floor just in front of it. A glowing
+##     line shows the path ahead; the beam runs out along it, then chases you,
+##     leaving a path of purple flame that burns while you stand in it. The
+##     beam hurts when it touches you.
 
 var boss: Enemy
 var main: Node
@@ -47,6 +48,8 @@ func _exit_tree() -> void:
 	if is_instance_valid(cloak_fx):
 		cloak_fx.queue_free()
 	if is_instance_valid(beam):
+		if is_instance_valid(beam.tell_line):
+			beam.tell_line.queue_free()
 		beam.queue_free()
 	if boss:
 		boss.casting = false
@@ -134,8 +137,8 @@ class ShadowPool extends Node2D:
 			draw_arc(at, 9.0, ang, ang + 2.2, 8, Color(0.6, 0.3, 0.9, 0.6 * a), 2.0, true)
 
 
-## One Eye Beams attack: tell line, the beam running out along it, then the
-## beam chasing you, leaving flames.
+## One Eye Beams attack: the beam starts just in front of it and runs out along
+## the shown path line, then chases you, leaving flames.
 class EyeBeam extends Node2D:
 	var main: Node
 	var boss: Enemy
@@ -163,14 +166,26 @@ class EyeBeam extends Node2D:
 		start = boss.position + dir * float(cfg["start_gap"])
 		end = boss.position + dir * float(cfg["max_range"])
 		hit_pos = start
+		# The path line goes on the floor layer with the flames: above the
+		# ground, under you, and added on as light so it shows in the dark too
 		tell_line = TellLine.new()
 		tell_line.beam = self
-		tell_line.z_index = -10  # on the floor, under you and the monsters
-		tell_line.material = m
-		add_child(tell_line)
+		var add := CanvasItemMaterial.new()
+		add.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		tell_line.material = add
+		main.ground_fx.add_child(tell_line)
 
-	func eyes() -> Vector2:
-		return boss.position + Vector2(2.0 * boss.facing, -82.0)
+	func _exit_tree() -> void:
+		if is_instance_valid(tell_line):
+			tell_line.queue_free()
+
+	## Where its three eyes are now (they turn with it)
+	func eyes() -> Array[Vector2]:
+		var out: Array[Vector2] = []
+		for pt: Vector2 in Enemy.TYPES["horror"]["eyes"]:
+			out.append(boss.position + Vector2(pt.x * boss.facing, pt.y))
+		return out
 
 	func _process(delta: float) -> void:
 		if not is_instance_valid(boss) or boss.dead:
@@ -199,7 +214,8 @@ class EyeBeam extends Node2D:
 			_drop_flames()
 			_hurt_player(delta)
 		queue_redraw()
-		tell_line.queue_redraw()
+		if is_instance_valid(tell_line):
+			tell_line.queue_redraw()
 
 	func _drop_flames() -> void:
 		if last_flame == Vector2.INF:
@@ -226,15 +242,17 @@ class EyeBeam extends Node2D:
 
 	func _draw() -> void:
 		if not firing:
-			# Its eyes flare while the tell line shows
-			draw_circle(eyes(), 4.0 + 6.0 * clampf(t / float(cfg["tell"]), 0.0, 1.0), Color(0.9, 0.6, 1.0, 0.8))
+			# Its eyes flare while it gets ready (only if the sheet gives a wait)
+			var k := clampf(t / maxf(float(cfg["tell"]), 0.01), 0.0, 1.0)
+			for e in eyes():
+				draw_circle(e, 3.0 + 4.0 * k, Color(0.9, 0.6, 1.0, 0.8))
 			return
-		# The beam from its eyes to where it touches the ground
-		var e := eyes()
+		# A beam from each eye, all meeting where it touches the ground
 		var flick := 0.85 + 0.15 * sin(t * 40.0)
-		draw_line(e, hit_pos, Color(0.55, 0.15, 0.85, 0.45 * flick), 12.0, true)
-		draw_line(e, hit_pos, Color(0.85, 0.55, 1.0, 0.9 * flick), 4.0, true)
-		draw_circle(e, 7.0, Color(0.9, 0.6, 1.0, 0.9))
+		for e in eyes():
+			draw_line(e, hit_pos, Color(0.55, 0.15, 0.85, 0.4 * flick), 8.0, true)
+			draw_line(e, hit_pos, Color(0.85, 0.55, 1.0, 0.9 * flick), 2.5, true)
+			draw_circle(e, 5.0, Color(0.95, 0.7, 1.0, 0.95))
 		draw_circle(hit_pos, 14.0 * flick, Color(0.65, 0.25, 1.0, 0.5))
 		draw_circle(hit_pos, 7.0, Color(0.95, 0.8, 1.0, 0.95))
 
@@ -279,15 +297,18 @@ class BeamFlame extends Node2D:
 			draw_colored_polygon(tri, Color(0.75, 0.35, 1.0, 0.75 * a))
 
 
-## Eye Beams' warning: a purple line on the floor where the beam will run.
+## Eye Beams' warning: a bright line on the floor showing the path the beam
+## runs along, from where it touches now to the far end. Gone once the beam
+## reaches the end and starts chasing you.
 class TellLine extends Node2D:
 	var beam: EyeBeam
 
 	func _draw() -> void:
-		if beam.firing:
+		if not is_instance_valid(beam) or beam.run_done:
 			return
-		var k := clampf(beam.t / float(beam.cfg["tell"]), 0.0, 1.0)
-		var pulse := 0.75 + 0.25 * sin(beam.t * 20.0)
-		draw_line(beam.start, beam.end, Color(0.35, 0.1, 0.55, 0.55 * pulse), 16.0, true)
-		draw_line(beam.start, beam.end, Color(0.75, 0.35, 1.0, (0.5 + 0.5 * k) * pulse), 5.0 + 3.0 * k, true)
-		draw_circle(beam.end, 5.0 + 6.0 * k, Color(0.85, 0.5, 1.0, 0.8))
+		var from := beam.hit_pos if beam.firing else beam.start
+		var pulse := 0.8 + 0.2 * sin(beam.t * 20.0)
+		draw_line(from, beam.end, Color(0.45, 0.12, 0.7, 0.7 * pulse), 18.0, true)
+		draw_line(from, beam.end, Color(0.8, 0.4, 1.0, 0.95 * pulse), 6.0, true)
+		draw_line(from, beam.end, Color(1.0, 0.85, 1.0, 0.9 * pulse), 2.0, true)
+		draw_circle(beam.end, 10.0, Color(0.9, 0.55, 1.0, 0.9 * pulse))

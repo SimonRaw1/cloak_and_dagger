@@ -58,11 +58,12 @@ const BOSS_MECHANICS := {
 		# 1. Shadow Cloak: a pool of shadow round the Horror. Other monsters in it
 		# count as in the dark (light-only spells can't target them, even in
 		# torch or campfire light) and move faster.
-		"shadow_cloak": {"first": 20.0, "cooldown": 15.0, "duration": 2.0, "radius": 100.0, "speed_bonus": 0.05},
-		# 2. Eye Beams: when you come within cast_range it stops, a purple line
-		# shows on the floor (tell), then the beam runs along it out to max_range
-		# and slowly chases you, leaving a path of purple flame.
-		"eye_beams": {"cooldown": 20.0, "tell": 0.0, "duration": 6.0, "cast_range": 200.0, "max_range": 400.0,
+		"shadow_cloak": {"first": 20.0, "cooldown": 15.0, "duration": 2.0, "radius": 150.0, "speed_bonus": 0.05},
+		# 2. Eye Beams: when you come within cast_range it stops and a beam from
+		# all three eyes starts just in front of it (after `tell` seconds, 0 =
+		# at once), runs along a shown path line out to max_range, then chases
+		# you at chase_speed, leaving a path of purple flame.
+		"eye_beams": {"cooldown": 20.0, "tell": 0.0, "duration": 6.0, "cast_range": 150.0, "max_range": 400.0,
 			"hit_damage": 40.0, "flame_dps": 20.0, "flame_life": 3.0, "run_speed": 900.0, "chase_speed": 150.0,
 			"hit_radius": 16.0, "start_gap": 10.0},
 	},

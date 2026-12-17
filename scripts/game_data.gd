@@ -48,10 +48,9 @@ const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
 ## Bosses get stronger with each one that comes instead, by more each time:
 ## the 2nd has 40% more health than the 1st, the 3rd 50% more than the 2nd,
 ## the 4th 60% more than the 3rd, and so on.
-## Monster damage grows on the same schedule as their health, but only this
+## Monster (and boss) damage grows on the same schedule as their health, but only this
 ## share of it: when health has gone up 10x (+900%), damage goes up +585%.
 const MONSTER_DAMAGE_SHARE := 0.65
-const BOSS_DAMAGE_SHARE := 0.75  # bosses: Bosses tab of the design sheet
 # Boss mechanics (Mechanics tables on the Bosses tab of the design sheet).
 # Damage is for the first one; later ones scale it like their contact damage.
 const BOSS_MECHANICS := {

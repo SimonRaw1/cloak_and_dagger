@@ -504,9 +504,9 @@ const CLASSES := {
 # Every upgrade card has a rarity. How each rarity builds a card is in
 # upgrades.gd; the weights here set how often each one turns up.
 const RARITIES := [
-	{"name": "Common", "color": Color(0.55, 0.52, 0.47), "weight": 38.0},
+	{"name": "Common", "color": Color(0.55, 0.52, 0.47), "weight": 37.0},
 	{"name": "Uncommon", "color": Color(0.2, 0.6, 0.25), "weight": 29.0},
-	{"name": "Rare", "color": Color(0.2, 0.42, 0.85), "weight": 18.0},
+	{"name": "Rare", "color": Color(0.2, 0.42, 0.85), "weight": 19.0},
 	{"name": "Epic", "color": Color(0.58, 0.25, 0.78), "weight": 10.0},
 	{"name": "Legendary", "color": Color(0.95, 0.55, 0.05), "weight": 5.0},
 ]

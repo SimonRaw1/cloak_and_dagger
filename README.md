@@ -78,9 +78,9 @@ Spells and items don't have fixed levels. Each one has up to 5 things you can up
 
 | Rarity | Chance | Percent upgrade (e.g. Cooldown Reduction 8-12%) | Count upgrade (e.g. +1 blade) |
 |---|---|---|---|
-| Common | 38% | rolls the range (8-12%) | +1 |
+| Common | 37% | rolls the range (8-12%) | +1 |
 | Uncommon | 29% | ×1.3 (10.4-15.6%) | +2 |
-| Rare | 18% | ×1.7 (13.6-20.4%) | +1 and an Uncommon of another upgrade, or +2 and a Common of another |
+| Rare | 19% | ×1.7 (13.6-20.4%) | +1 and an Uncommon of another upgrade, or +2 and a Common of another |
 | Epic | 10% | Rare, plus a Common or Uncommon of another upgrade | +2 and an Uncommon of another |
 | Legendary | 5% | Rare on two different upgrades | +3 and a Common of another |
 

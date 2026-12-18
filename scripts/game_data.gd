@@ -4,7 +4,7 @@ extends RefCounted
 ## Change values here to rebalance the game.
 
 const DARKNESS := Color(0.10, 0.09, 0.13)  # how dark the unlit world is (0 = pitch black)
-const MAX_SKILL_SLOTS := 4         # normal spells; the Ultimate has its own 5th slot
+const MAX_SKILL_SLOTS := 5         # normal spells; the Ultimate has its own 6th slot
 const MAX_ITEM_SLOTS := 6
 const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their turn
 

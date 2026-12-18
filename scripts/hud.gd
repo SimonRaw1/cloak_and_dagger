@@ -320,7 +320,7 @@ func refresh_slots() -> void:
 			skills_row.add_child(_slot(ids[i], GameData.SKILLS[ids[i]], p.skills[ids[i]]))
 		else:
 			skills_row.add_child(_slot("", {}, {}))
-	# The 5th slot: the Ultimate, edged in gold
+	# After the spell slots: the Ultimate's own slot, edged in gold
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(8, 0)
 	skills_row.add_child(gap)

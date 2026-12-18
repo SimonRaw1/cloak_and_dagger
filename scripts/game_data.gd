@@ -76,8 +76,8 @@ const BOSS_MECHANICS := {
 		# falling every `every` seconds on a random spot within `area` px of you.
 		# A purple circle (radius px) shows where for `tell` seconds, then it
 		# lands, hitting you for `damage` if you're still inside.
-		"moonfall": {"cooldown": 20.0, "duration": 6.0, "every": 0.5, "tell": 2.0, "damage": 45.0,
-			"radius": 40.0, "area": 200.0},
+		"moonfall": {"cooldown": 20.0, "duration": 6.0, "every": 0.5, "tell": 1.5, "damage": 45.0,
+			"radius": 40.0, "area": 300.0},
 		# 4. Charge: every `cooldown` s, when you're within `distance` px and the
 		# Eye Beams aren't firing, it rears back and scrapes the ground twice
 		# (`windup` s, a red lane on the ground shows its path), then charges `distance` px
@@ -633,7 +633,7 @@ const SKILLS := {
 	"orbit": {
 		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
 		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
-		"base": {"damage": 17.0, "count": 2, "spin": 2.6, "knockback": 80.0},
+		"base": {"damage": 16.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
@@ -654,7 +654,7 @@ const SKILLS := {
 	"poison": {
 		"name": "Poison Darts", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
 		"desc": "Fire a dart that flies after the monster with the highest max health in your light that isn't poisoned yet, and poisons it for 4 seconds.",
-		"base": {"damage": 9.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
+		"base": {"damage": 10.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
 			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 9, "hi": 14},
@@ -667,7 +667,7 @@ const SKILLS := {
 	"fan": {
 		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
 		"desc": "Throw 20 knives out all around you.",
-		"base": {"damage": 12.0, "cooldown": 4.5, "count": 20, "pierce": 0, "radius": 260.0},
+		"base": {"damage": 12.0, "cooldown": 4.0, "count": 20, "pierce": 0, "radius": 260.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},
@@ -679,7 +679,7 @@ const SKILLS := {
 		"name": "Dagger Grenade", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
 		"desc": "Throw a grenade at the strongest monster in your light. It bursts into 20 tiny daggers that fly out 150 px, each hitting the first monster it meets.",
 		# damage: per dagger. count: daggers. radius: how far they fly (px).
-		"base": {"damage": 16.0, "cooldown": 5.0, "count": 20, "pierce": 0, "radius": 150.0},
+		"base": {"damage": 16.0, "cooldown": 5.5, "count": 20, "pierce": 0, "radius": 150.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "lo": 3, "hi": 5, "ulo": 6, "uhi": 8},
@@ -693,7 +693,7 @@ const SKILLS := {
 		"desc": "Throw a spiked mat down behind you, across your path. Monsters walking over it take 18 damage a second. Lasts 4 seconds.",
 		# damage: per second on the mat. length/width: the mat (px), both grown by Size.
 		# barbed: how much monsters on it are slowed (Legendary card).
-		"base": {"damage": 18.0, "cooldown": 5.0, "length": 110.0, "width": 30.0, "size": 1.0, "duration": 4.0, "barbed": 0.0},
+		"base": {"damage": 18.0, "cooldown": 4.5, "length": 110.0, "width": 30.0, "size": 1.0, "duration": 4.0, "barbed": 0.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 9, "hi": 14},
@@ -720,7 +720,7 @@ const SKILLS := {
 	"smoke": {
 		"name": "Smoke Bomb", "abbr": "SMK", "class": "rogue", "range": "area", "color": Color(0.6, 0.62, 0.66),
 		"desc": "When you are hit, drop smoke. Monsters inside lose track of you for 2 seconds and try to run out of it.",
-		"base": {"cooldown": 12.0, "duration": 2.0, "radius": 130.0, "flee": 1.0, "touch": 0.0},
+		"base": {"cooldown": 8.0, "duration": 2.0, "radius": 130.0, "flee": 1.0, "touch": 0.0},
 		"upgrades": [
 			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},

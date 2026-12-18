@@ -268,6 +268,7 @@ func _try_charge(delta: float, p: Player, dist: float) -> void:
 	fx.boss = self
 	fx.cfg = c
 	fx.source = "Marble Sentinel's Charge"
+	fx.show_lane = false
 	fx.stay_area = WorldChunks.MOONLIT  # never charges out of the Moonlit rocks
 	fx.damage = float(c["damage"]) * damage / float(TYPES[kind]["dmg"])  # grows with its hits
 	main.ground_fx.add_child(fx)

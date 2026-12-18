@@ -80,9 +80,9 @@ const BOSS_MECHANICS := {
 			"radius": 40.0, "area": 200.0},
 		# 4. Charge: every `cooldown` s, when you're within `distance` px and the
 		# Eye Beams aren't firing, it rears back and scrapes the ground twice
-		# (`windup` s, no path is shown on the ground), then charges `distance` px
+		# (`windup` s, a red lane on the ground shows its path), then charges `distance` px
 		# straight on at `speed`. Hit by it: `damage` and stunned for `stun` s.
-		"charge": {"first": 10.0, "cooldown": 15.0, "windup": 0.75, "distance": 440.0, "speed": 800.0,
+		"charge": {"first": 10.0, "cooldown": 15.0, "windup": 0.5, "distance": 540.0, "speed": 800.0,
 			"damage": 30.0, "stun": 1.0},
 	},
 }

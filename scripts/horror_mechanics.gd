@@ -509,15 +509,18 @@ class MoonBody extends Node2D:
 		draw_circle(at + Vector2(-r * 0.3, r * 0.25), r * 0.18, Color(0.75, 0.62, 0.92, a))
 
 
-## One Charge: the wind-up (rearing back, two scrapes kicking up dust), then
-## the run itself. Moves the boss while it runs. Lives on the floor layer.
-## Also used by the Marble Sentinel's Charge (`source` names who hit you).
+## One Charge: the wind-up (rearing back, two scrapes kicking up dust, and
+## for the Night Horror a red lane on the ground showing its path), then the
+## run itself. Moves the boss while it runs. Lives on the floor layer,
+## glowing so the lane shows in the dark. Also used by the Marble Sentinel's
+## Charge (`source` names who hit you; it shows no lane).
 class ChargeFx extends Node2D:
 	var main: Node
 	var boss: Enemy
 	var cfg: Dictionary
 	var damage := 30.0
 	var source := "Night Horror's Charge"
+	var show_lane := true
 	## If set (an area index), the charge stops short before it would carry
 	## the charger out of that area (the Marble Sentinel stays in the Moonlit rocks)
 	var stay_area := -1
@@ -611,6 +614,21 @@ class ChargeFx extends Node2D:
 		boss.position -= dir * 4.0  # a little jolt back with each scrape
 
 	func _draw() -> void:
+		if not running and show_lane:
+			# The lane it will run down: faint, and stronger as the charge comes
+			var k := clampf(t / float(cfg["windup"]), 0.0, 1.0)
+			var w: float = boss.radius * 2.0
+			var a := origin
+			var b := origin + dir * float(cfg["distance"])
+			draw_line(a, b, Color(0.5, 0.12, 0.2, 0.25 + 0.3 * k), w, true)
+			var side := dir.orthogonal() * w * 0.5
+			draw_line(a + side, b + side, Color(0.9, 0.3, 0.4, 0.4 + 0.4 * k), 2.0, true)
+			draw_line(a - side, b - side, Color(0.9, 0.3, 0.4, 0.4 + 0.4 * k), 2.0, true)
+			# Arrow heads along it, pointing the way it will go
+			for i in 3:
+				var at := a + dir * float(cfg["distance"]) * (0.35 + i * 0.25)
+				var back := at - dir * 18.0
+				draw_polyline(PackedVector2Array([back + side * 0.5, at, back - side * 0.5]), Color(0.95, 0.4, 0.5, 0.3 + 0.5 * k), 3.0, true)
 		for d in dust:
 			var f: float = d[2] / 0.6
 			draw_circle(d[0] - position, 4.0 + 6.0 * f, Color(0.45, 0.38, 0.32, 0.45 * (1.0 - f)))

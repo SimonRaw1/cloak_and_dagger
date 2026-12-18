@@ -48,9 +48,13 @@ const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
 ## Bosses get stronger with each one that comes instead, by more each time:
 ## the 2nd has 40% more health than the 1st, the 3rd 50% more than the 2nd,
 ## the 4th 60% more than the 3rd, and so on.
-## Monster (and boss) damage grows on the same schedule as their health, but only this
-## share of it: when health has gone up 10x (+900%), damage goes up +585%.
-const MONSTER_DAMAGE_SHARE := 0.65
+## Monster contact damage grows by a set 10% of its starting damage every full
+## minute, however their health grows: a Bug's 4 is 4.4 at 1:00, 6 at 5:00
+## and 16 at 30:00. (Monsters tab of the design sheet.)
+const MONSTER_DAMAGE_PER_MINUTE := 0.10
+## Bosses' hits grow with each one instead, by this share of their health
+## growth: the 4th Horror has 3.36x the health and 2.53x the damage.
+const BOSS_DAMAGE_SHARE := 0.65
 # Boss mechanics (Mechanics tables on the Bosses tab of the design sheet).
 # Damage is for the first one; later ones scale it like their contact damage.
 const BOSS_MECHANICS := {
@@ -89,6 +93,10 @@ const BOSS_GROWTH_STEP := 0.1
 
 
 ## Health multiplier for ordinary monsters `run_time` s into the run.
+static func monster_damage_mult(run_time: float) -> float:
+	return 1.0 + MONSTER_DAMAGE_PER_MINUTE * floorf(run_time / 60.0)
+
+
 static func monster_hp_mult(run_time: float) -> float:
 	var mult := 1.0
 	for m in range(MONSTER_GROWTH[0][0], int(run_time / 60.0) + 1):
@@ -108,7 +116,7 @@ static func boss_hp_mult(n: int) -> float:
 	return mult
 ## Wolves (hounds) run at this one fixed speed, slower than every class, so
 ## you can just outrun them but not get round them easily from in front.
-const HOUND_SPEED := 160.0
+const HOUND_SPEED := 155.0
 ## Spawning is a fixed schedule: the same monsters at the same times every
 ## run, however fast you kill. (The Spawning tab of the design sheet.)
 ##
@@ -474,7 +482,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.5, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.25, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade", "wake"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
@@ -485,7 +493,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.5, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 250.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.25, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 250.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
@@ -495,7 +503,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 2.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 200.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 1.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 200.0},
 		"spells": [],
 	},
 }
@@ -801,8 +809,8 @@ const ITEMS := {
 	},
 	"stew": {
 		"name": "Hearty Stew", "abbr": "STW", "class": "any", "color": Color(0.75, 0.4, 0.35),
-		"desc": "+10 max health, regenerate 0.5/sec while in light.",
-		"base": {"hp_bonus": 10.0, "hp_mult": 1.0, "regen": 0.5, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
+		"desc": "+10 max health, regenerate 0.25/sec while in light.",
+		"base": {"hp_bonus": 10.0, "hp_mult": 1.0, "regen": 0.25, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
 		"upgrades": [
 			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 2, "hi": 3},
 			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 1, "hi": 2},

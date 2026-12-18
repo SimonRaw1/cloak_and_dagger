@@ -397,8 +397,12 @@ func _spawn_enemy(kind: String) -> void:
 	else:
 		mult = GameData.monster_hp_mult(elapsed)
 	e.setup(kind, mult)
-	# Their hits get harder too, by a share of the health growth
-	e.damage *= 1.0 + (mult - 1.0) * GameData.MONSTER_DAMAGE_SHARE
+	# Their hits get harder too: monsters by a set 10% a minute, bosses by a
+	# share of their health growth
+	if Enemy.TYPES[kind].get("boss", false):
+		e.damage *= 1.0 + (mult - 1.0) * GameData.BOSS_DAMAGE_SHARE
+	else:
+		e.damage *= GameData.monster_damage_mult(elapsed)
 	e.position = pos
 	world.add_child(e)
 	enemies.append(e)

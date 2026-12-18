@@ -614,8 +614,8 @@ const SKILLS := {
 	},
 	"fan": {
 		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
-		"desc": "Throw 100 knives out all around you.",
-		"base": {"damage": 20.0, "cooldown": 3.2, "count": 100, "pierce": 0, "radius": 260.0},
+		"desc": "Throw 50 knives out all around you.",
+		"base": {"damage": 12.0, "cooldown": 4.5, "count": 50, "pierce": 0, "radius": 260.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},
@@ -627,7 +627,7 @@ const SKILLS := {
 		"name": "Dagger Grenade", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
 		"desc": "Throw a grenade at the strongest monster in your light. It bursts into 20 tiny daggers that fly out 150 px, each hitting the first monster it meets.",
 		# damage: per dagger. count: daggers. radius: how far they fly (px).
-		"base": {"damage": 15.0, "cooldown": 4.5, "count": 20, "pierce": 0, "radius": 150.0},
+		"base": {"damage": 16.0, "cooldown": 5.0, "count": 20, "pierce": 0, "radius": 150.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "lo": 3, "hi": 5, "ulo": 6, "uhi": 8},

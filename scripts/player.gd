@@ -18,7 +18,7 @@ var dead := false
 ## Every bit of damage taken in the last few seconds, for the death screen:
 ## [time, source, amount, hits]. Steady damage (the dark, flames) from one
 ## source is merged into one entry per quarter second.
-const RECAP_SECONDS := 5.0
+const RECAP_SECONDS := 10.0
 var damage_log: Array = []
 var killed_by := ""
 var armour := 1.0        # share of monster damage you take

@@ -71,7 +71,7 @@ const BOSS_MECHANICS := {
 		# of purple flame. The first run out hits for hit_damage; once it's
 		# chasing you it hits for chase_damage. Either way at most once a second.
 		"eye_beams": {"cooldown": 20.0, "tell": 0.55, "duration": 6.0, "cast_range": 150.0, "max_range": 400.0,
-			"hit_damage": 40.0, "chase_damage": 30.0, "flame_dps": 15.0, "flame_life": 3.0, "run_speed": 2400.0, "chase_speed": 150.0,
+			"hit_damage": 40.0, "chase_damage": 20.0, "flame_dps": 15.0, "flame_life": 3.0, "run_speed": 2400.0, "chase_speed": 142.0,
 			"hit_radius": 16.0, "start_gap": 10.0, "overshoot": 60.0},
 		# 3. Moonfall: as soon as the Eye Beams start chasing you, a moon starts
 		# falling every `every` seconds on a random spot within `area` px of you.

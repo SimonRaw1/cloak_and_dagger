@@ -99,10 +99,15 @@ func populate(rng: RandomNumberGenerator) -> void:
 	populate_progress = 1.0
 
 
-## Moonsilver lies in the moon beams: every Moonlit rocks area (each
-## separate patch of it) gets one in one of its beams, and a 20% chance
-## (GameData.MOONSILVER_SECOND_CHANCE) of a second in a different beam.
+## Moonsilver isn't lying on the ground in the Moonlit rocks: Marble
+## Sentinels carry it. Every Moonlit rocks area (each separate patch of it)
+## gets one Sentinel, and a 20% chance (GameData.MOONSILVER_SECOND_CHANCE)
+## of a second. Each patrols its whole patch, keeping at least
+## GameData.SENTINEL_EDGE_GAP px in from its edge, and always drops a
+## Moonsilver when killed. Main spawns them (sentinel_homes).
+var sentinel_homes: Array = []  # {"home": Vector2, "deep": Array of patrol points}
 func _place_moonsilver(rng: RandomNumberGenerator) -> void:
+	sentinel_homes.clear()
 	var n := MapLayout.n
 	# Which patch of Moonlit rocks each tile belongs to
 	var patch := {}
@@ -126,34 +131,50 @@ func _place_moonsilver(rng: RandomNumberGenerator) -> void:
 					patch[o] = count
 					stack.append(o)
 		count += 1
-	var beams := {}  # patch -> its beam positions
-	for k in beams_at:
-		for rec in beams_at[k]:
-			var t := MapLayout.tile_of(rec["pos"])
-			var id = patch.get(t.y * n + t.x)
-			if id == null:
-				continue
-			if not beams.has(id):
-				beams[id] = []
-			beams[id].append(rec["pos"])
-	for id in beams:
-		var list: Array = beams[id]
-		list.shuffle()
+	# How many tiles in from its patch's edge each tile is (0 = on the edge)
+	var depth := {}
+	var queue: Array = []
+	for i in patch:
+		var x: int = i % n
+		var y: int = i / n
+		for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+			var nx: int = x + d[0]
+			var ny: int = y + d[1]
+			if nx < 0 or ny < 0 or nx >= n or ny >= n or patch.get(ny * n + nx, -1) != patch[i]:
+				depth[i] = 0
+				queue.append(i)
+				break
+	var head := 0
+	while head < queue.size():
+		var j: int = queue[head]
+		head += 1
+		var x := j % n
+		var y := j / n
+		for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+			var o: int = (y + d[1]) * n + (x + d[0])
+			if patch.has(o) and not depth.has(o):
+				depth[o] = depth[j] + 1
+				queue.append(o)
+	# Open ground far enough in from the edge for a Sentinel to walk on.
+	# A tile `k` in is about k * TILE + TILE / 2 px from the edge.
+	var need := int(ceil((GameData.SENTINEL_EDGE_GAP - MapLayout.TILE * 0.5) / MapLayout.TILE))
+	var deep := {}  # patch -> patrol points (a scrap of Moonlit rocks too thin to have any gets no Sentinel)
+	for i in patch:
+		if MapLayout.terrain[i] != MapLayout.OPEN:
+			continue
+		var id: int = patch[i]
+		var c := MapLayout.origin + Vector2((i % n) + 0.5, (i / n) + 0.5) * MapLayout.TILE
+		if depth[i] >= need:
+			if not deep.has(id):
+				deep[id] = []
+			deep[id].append(c)
+	for id in count:
+		var pts: Array = deep.get(id, [])
+		if pts.size() < GameData.SENTINEL_MIN_TILES:
+			continue
 		var want := 1 + (1 if rng.randf() < GameData.MOONSILVER_SECOND_CHANCE else 0)
-		for b in mini(want, list.size()):
-			var c: Vector2 = list[b]
-			var rec := {"pos": c, "kind": "glint", "seed": rng.randi() % 100000, "loot": []}
-			for tries in 12:
-				var lp := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, GameData.MOONBEAM_RADIUS * 0.5)
-				if MapLayout.is_open(lp, 8.0):
-					rec["loot"].append({"pos": lp, "id": "moonsilver", "seen": false, "taken": false, "node": null})
-					break
-			if rec["loot"].is_empty():
-				rec["loot"].append({"pos": c, "id": "moonsilver", "seen": false, "taken": false, "node": null})
-			var ck := chunk_of(c)
-			if not debris_at.has(ck):
-				debris_at[ck] = []
-			debris_at[ck].append(rec)
+		for b in want:
+			sentinel_homes.append({"home": pts[rng.randi() % pts.size()], "deep": pts})
 
 
 ## What's at each old camp and ruin (GameData.SITES): debris, chests with

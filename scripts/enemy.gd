@@ -26,6 +26,12 @@ const TYPES := {
 	"brute": {"hp": 120.0, "speed": 122.5, "vary": 0.1, "dmg": 18.0, "r": 24.0, "xp": 12,
 		"orb": 0.1, "food": 0.05, "kit": 0.01, "item": 0.0, "magnet": 0.02, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
+	# Marble Sentinel: guards a Moonsilver in the Moonlit rocks (see
+	# GameData.SENTINEL_*). "speed" is its patrol walk, "chase" its speed
+	# when it comes for you. Marble: takes a quarter of the knockback.
+	"sentinel": {"hp": 500.0, "speed": 55.0, "chase": 140.0, "vary": 0.05, "dmg": 25.0, "r": 18.0, "xp": 40,
+		"orb": 0.5, "food": 0.25, "kit": 0.05, "item": 0.0, "magnet": 0.1, "h": 80.0,
+		"eye": Color(0.6, 0.85, 1.0), "eyes": [Vector2(1, -67), Vector2(6, -67)], "eye_size": 1.8},
 	# Bosses: their numbers are on the Bosses tab of the design sheet
 	"horror": {"hp": 1300.0, "boss": true, "speed": 155.0, "vary": 0.0, "dmg": 20.0, "r": 40.0, "xp": 100,
 		"orb": 1.0, "food": 1.0, "kit": 0.1, "item": 1.0, "magnet": 0.0, "h": 110.0,
@@ -33,7 +39,7 @@ const TYPES := {
 }
 
 ## Names shown on the death screen's recap of what hit you.
-const NAMES := {"crawler": "Bug", "hound": "Wolf", "brute": "Brute", "horror": "Night Horror"}
+const NAMES := {"crawler": "Bug", "hound": "Wolf", "brute": "Brute", "horror": "Night Horror", "sentinel": "Marble Sentinel"}
 
 const BODY := Color(0.14, 0.12, 0.14)
 
@@ -83,6 +89,18 @@ var casting := false                # a boss standing still while it uses a mech
 var no_contact := false             # a boss mechanic deals its own hit instead (Charge)
 var shadow_t := 0.0                 # inside a Night Horror's Shadow Cloak: counts as in the dark
 var shadow_bonus := 0.0             # ...and moves this much faster
+# Marble Sentinel: where it started (it goes back there to reset) and where
+# it's walking to
+var home := Vector2.INF
+var guard_rec = null                # its entry in Main.sentinel_spots
+var chasing := false
+var returning := false              # lost you: walking back home, healed on arrival
+var return_t := 0.0
+var patrol_to := Vector2.INF
+var patrol_wait := 0.0
+var patrol_t := 0.0
+var charge_cd := 0.0
+var charge_fx: Node = null         # its Charge going on now (HorrorMechanics.ChargeFx)
 
 
 func setup(k: String, hp_scale: float) -> void:
@@ -143,14 +161,27 @@ func _process(delta: float) -> void:
 		shadow_t -= delta
 		spd *= 1.0 + shadow_bonus
 
+	# A Marble Sentinel walks about near its Moonsilver unless you come close
+	var guarding := false
+	if home != Vector2.INF:
+		casting = is_instance_valid(charge_fx)  # stands for its wind-up; the charge moves it
+		guarding = _guard(delta, p, dist)
+		if guarding:
+			dir = Vector2.ZERO
+			if patrol_wait <= 0.0 and patrol_to != Vector2.INF:
+				var to_t := patrol_to - position
+				dir = to_t / maxf(to_t.length(), 0.001)
+		if not guarding or returning:
+			spd *= float(TYPES[kind]["chase"]) / speed
+
 	# Chase the player, but don't stack on top of other monsters.
 	# Smoke makes monsters run out of it; Night Cloak makes them wander.
 	# Something in the way? Follow the path map round it instead of walking into it
 	path_check_t -= delta
-	if path_check_t <= 0.0:
+	if path_check_t <= 0.0 and not guarding:
 		path_check_t = 0.25
 		use_path = not MapLayout.segment_clear(position, p.position, radius * 0.8)
-	if use_path:
+	if use_path and not guarding:
 		var nd: Vector2 = main.nav.direction(position)
 		if nd != Vector2.ZERO:
 			dir = nd
@@ -159,6 +190,8 @@ func _process(delta: float) -> void:
 		var away := position - flee_from
 		move = (away / maxf(away.length(), 0.001)) * spd * flee_mult
 		dir = move.normalized()
+	elif guarding:
+		wander_dir = Vector2.ZERO
 	elif p.cloaked:
 		if wander_dir == Vector2.ZERO:
 			wander_dir = Vector2.from_angle(randf() * TAU)
@@ -184,7 +217,10 @@ func _process(delta: float) -> void:
 	if dist < radius + p.radius and not no_contact:
 		p.take_hit(damage, self)
 
-	anim_t += delta * speed * 0.08
+	if home != Vector2.INF:
+		anim_t += delta * move.length() * 0.08  # stands still when it stops
+	else:
+		anim_t += delta * speed * 0.08
 	flash = maxf(0.0, flash - delta)
 	var tint := Color.WHITE
 	if poison_t > 0.0:
@@ -213,9 +249,82 @@ func _process(delta: float) -> void:
 		last_seed = main.boil_seed
 		queue_redraw()
 
-	# Monsters left far behind are moved back near the player
-	if dist > 1900.0:
+	# Monsters left far behind are moved back near the player (Sentinels stay
+	# by their Moonsilver: Main puts them away instead)
+	if dist > 1900.0 and home == Vector2.INF:
 		main.relocate_enemy(self)
+
+
+## Marble Sentinel: while it's after you, now and then it charges
+## (GameData.SENTINEL_CHARGE), just like the Night Horror's Charge.
+func _try_charge(delta: float, p: Player, dist: float) -> void:
+	charge_cd -= delta
+	var c: Dictionary = GameData.SENTINEL_CHARGE
+	if is_instance_valid(charge_fx) or charge_cd > 0.0 or dist > float(c["trigger"]) or p.dead:
+		return
+	charge_cd = float(c["cooldown"])
+	var fx := HorrorMechanics.ChargeFx.new()
+	fx.main = main
+	fx.boss = self
+	fx.cfg = c
+	fx.source = "Marble Sentinel's Charge"
+	fx.stay_area = WorldChunks.MOONLIT  # never charges out of the Moonlit rocks
+	fx.damage = float(c["damage"]) * damage / float(TYPES[kind]["dmg"])  # grows with its hits
+	main.ground_fx.add_child(fx)
+	charge_fx = fx
+
+
+## Marble Sentinel: decides whether it is after you, and if not, where it
+## walks next. Returns true while it's on patrol.
+func _guard(delta: float, p: Player, dist: float) -> bool:
+	if is_instance_valid(charge_fx):
+		return false  # mid-charge: let it finish
+	var in_moonlit := MapLayout.area_at(p.position) == WorldChunks.MOONLIT
+	if chasing:
+		# Gives up only once you leave the Moonlit rocks
+		if p.dead or not in_moonlit:
+			chasing = false
+			returning = true
+			return_t = 0.0
+			patrol_wait = 0.0
+	elif dist < GameData.SENTINEL_AGGRO and in_moonlit and not p.dead and not p.cloaked:
+		chasing = true
+		returning = false
+		charge_cd = float(GameData.SENTINEL_CHARGE["first"])
+	if chasing:
+		_try_charge(delta, p, dist)
+		return false
+	if returning:
+		# Back to its Moonsilver; once there it's healed to full
+		return_t += delta
+		patrol_to = home
+		if position.distance_to(home) < 16.0 or return_t > GameData.SENTINEL_RETURN_MAX:
+			if return_t > GameData.SENTINEL_RETURN_MAX:
+				position = home  # stuck on the way: it just gets there
+			returning = false
+			hp = max_hp
+			poison_t = 0.0
+			burn_t = 0.0
+			slow_t = 0.0
+			patrol_to = Vector2.INF
+		return true
+	if patrol_wait > 0.0:
+		patrol_wait -= delta
+		return true
+	patrol_t += delta
+	if patrol_to == Vector2.INF or position.distance_to(patrol_to) < 8.0 or patrol_t > 25.0:
+		if patrol_to != Vector2.INF and patrol_t <= 25.0:
+			patrol_wait = randf_range(0.6, 2.0)  # stops a moment at each spot
+		patrol_t = 0.0
+		# Somewhere else in its patch, well in from the edge, not too far off
+		var pts: Array = guard_rec["deep"]
+		patrol_to = pts[randi() % pts.size()]
+		for i in 16:
+			var c: Vector2 = pts[randi() % pts.size()] + Vector2(randf_range(-100, 100), randf_range(-100, 100))
+			if c.distance_to(position) < GameData.SENTINEL_PATROL_STEP and MapLayout.is_open(c, radius):
+				patrol_to = c
+				break
+	return true
 
 
 const KNOCK_SLOW := 600.0  # how fast a knockback dies away (px/s each second)
@@ -232,7 +341,7 @@ func take_damage(amount: float, kb: Vector2) -> void:
 	amount *= main.player.damage_mult  # Whetted Edge (crafted at the Camp)
 	hp -= amount
 	flash = 0.08
-	knock += kb * (0.25 if kind == "brute" or kind == "horror" else 1.0)
+	knock += kb * (0.25 if kind in ["brute", "horror", "sentinel"] else 1.0)
 	if hp <= 0.0:
 		dead = true
 		# Spreading poison / flame jumps to the nearest monster
@@ -244,6 +353,8 @@ func take_damage(amount: float, kb: Vector2) -> void:
 			var n2: Enemy = main.nearest_enemy(position, 300.0, self)
 			if n2:
 				n2.apply_burn(burn_dps, maxf(2.0, burn_t), true)
+		if guard_rec != null:
+			guard_rec["dead"] = true  # stays dead for the run
 		main.on_enemy_killed(self)
 		queue_free()
 
@@ -300,7 +411,7 @@ const BOIL_FRAMES := 3
 const ANIM_FRAMES := 8
 const BAKE_SCALE := 2.0  # pictures are drawn at twice the size so they stay sharp
 ## Picture box for each kind: half width, top, bottom (px, feet at 0).
-const BOX := {"crawler": [36.0, -34.0, 10.0], "hound": [40.0, -48.0, 10.0], "brute": [42.0, -66.0, 12.0], "horror": [56.0, -128.0, 16.0]}
+const BOX := {"crawler": [36.0, -34.0, 10.0], "hound": [40.0, -48.0, 10.0], "brute": [42.0, -66.0, 12.0], "horror": [56.0, -128.0, 16.0], "sentinel": [34.0, -86.0, 10.0]}
 static var frames := {}  # kind -> Array of textures
 
 
@@ -349,6 +460,7 @@ static func draw_kind(ci: CanvasItem, k: String, r: float, s: int, ph: float) ->
 		"hound": _draw_hound(ci, s, ph)
 		"brute": _draw_brute(ci, s, ph)
 		"horror": _draw_horror(ci, s, ph)
+		"sentinel": _draw_sentinel(ci, s, ph)
 
 
 func _frame() -> int:
@@ -423,6 +535,40 @@ static func _draw_brute(ci: CanvasItem, s: int, ph: float) -> void:
 	Scribble.shape(ci, Scribble.ellipse(Vector2(14, -45 - bob), 9, 8, 10, s + 5, 0.1), BODY, s + 6, 2.5)
 	Scribble.stroke(ci, Vector2(14, -36), Vector2(24 + sw, -4), s + 7, 6.0, Scribble.INK)
 	Scribble.line(ci, PackedVector2Array([Vector2(12, -40 - bob), Vector2(15, -38 - bob), Vector2(18, -40 - bob), Vector2(21, -38 - bob)]), s + 8, 1.4, Color(0.6, 0.55, 0.45))
+
+
+## Marble Sentinel: a pale marble figure, two legs and two arms, its torso
+## three separate triangles stacked with gaps between (chest, belly, hips)
+## and its head a smaller triangle, veined grey.
+static func _draw_sentinel(ci: CanvasItem, s: int, ph: float) -> void:
+	var marble := Color(0.82, 0.81, 0.86)
+	var shade := Color(0.6, 0.6, 0.68)
+	var vein := Color(0.45, 0.45, 0.55)
+	var sw := sin(ph) * 6.0
+	var bob := absf(sin(ph)) * 1.5
+	# Legs: thick marble blocks, stepping in turn
+	Scribble.stroke(ci, Vector2(-5, -30 - bob), Vector2(-6 + sw, 0), s + 1, 6.0, shade)
+	Scribble.stroke(ci, Vector2(5, -30 - bob), Vector2(4 - sw, 0), s + 2, 6.0, marble)
+	# Back arm, behind the torso
+	Scribble.stroke(ci, Vector2(-15, -55 - bob), Vector2(-19 - sw * 0.6, -26 - bob), s + 3, 5.0, shade)
+	# Torso: three separate upside-down triangles, getting smaller from the
+	# wide chest down to the hips, with a little gap between each
+	var parts := [[17.0, -58.0, -46.0], [11.5, -44.0, -36.0], [7.0, -34.0, -27.0]]
+	for i in 3:
+		var pt: Array = parts[i]
+		var w: float = pt[0]
+		var tri := PackedVector2Array([Vector2(-w, pt[1] - bob), Vector2(w, pt[1] - bob), Vector2(0, pt[2] - bob)])
+		Scribble.shape(ci, tri, marble if i != 1 else marble.darkened(0.06), s + 4 + i, 2.2, 0.4)
+	Scribble.line(ci, PackedVector2Array([Vector2(-9, -56 - bob), Vector2(-4, -51 - bob), Vector2(-5, -48 - bob)]), s + 5, 1.0, vein, 0.6)
+	Scribble.line(ci, PackedVector2Array([Vector2(5, -43 - bob), Vector2(2, -39 - bob)]), s + 6, 1.0, vein, 0.6)
+	# Head: a triangle pointing up, on a short neck
+	Scribble.stroke(ci, Vector2(0, -58 - bob), Vector2(1, -62 - bob), s + 7, 4.0, shade)
+	var head := PackedVector2Array([Vector2(-8, -61 - bob), Vector2(10, -61 - bob), Vector2(2, -80 - bob)])
+	Scribble.shape(ci, head, marble, s + 8, 2.2, 0.4)
+	Scribble.line(ci, PackedVector2Array([Vector2(-2, -64 - bob), Vector2(1, -71 - bob)]), s + 9, 0.9, vein, 0.5)
+	# Front arm, swinging against the step
+	Scribble.stroke(ci, Vector2(15, -55 - bob), Vector2(20 + sw * 0.6, -26 - bob), s + 10, 5.0, marble)
+	ci.draw_circle(Vector2(20 + sw * 0.6, -25 - bob), 3.5, marble)
 
 
 static func _draw_horror(ci: CanvasItem, s: int, ph: float) -> void:

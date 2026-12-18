@@ -509,14 +509,19 @@ class MoonBody extends Node2D:
 		draw_circle(at + Vector2(-r * 0.3, r * 0.25), r * 0.18, Color(0.75, 0.62, 0.92, a))
 
 
-## One Charge: the wind-up (rearing back, two scrapes kicking up dust, a faint
-## lane on the ground), then the run itself. Moves the boss while it runs.
-## Lives on the floor layer, glowing so the lane shows in the dark.
+## One Charge: the wind-up (rearing back, two scrapes kicking up dust), then
+## the run itself. Moves the boss while it runs. Lives on the floor layer.
+## Also used by the Marble Sentinel's Charge (`source` names who hit you).
 class ChargeFx extends Node2D:
 	var main: Node
 	var boss: Enemy
 	var cfg: Dictionary
 	var damage := 30.0
+	var source := "Night Horror's Charge"
+	## If set (an area index), the charge stops short before it would carry
+	## the charger out of that area (the Marble Sentinel stays in the Moonlit rocks)
+	var stay_area := -1
+	const STAY_MARGIN := 40.0  # px it keeps in from the area's edge
 	var t := 0.0
 	var dir := Vector2.RIGHT
 	var origin := Vector2.ZERO
@@ -563,6 +568,13 @@ class ChargeFx extends Node2D:
 		else:
 			var step := minf(float(cfg["speed"]) * delta, float(cfg["distance"]) - run)
 			var want: Vector2 = boss.position + dir * step
+			if stay_area >= 0 and MapLayout.area_at(want + dir * (boss.radius + STAY_MARGIN)) != stay_area:
+				# Next step would take it too near the edge: stop here instead
+				boss.no_contact = false
+				boss.rotation = 0.0
+				running = false
+				queue_free()
+				return
 			var got: Vector2 = MapLayout.resolve(want, boss.radius)
 			run += step
 			boss.position = got
@@ -571,7 +583,7 @@ class ChargeFx extends Node2D:
 			var p: Player = main.player
 			if not hit_done and p.position.distance_to(boss.position) < boss.radius + p.radius + 4.0:
 				hit_done = true
-				if p.take_hit(damage, boss, "Night Horror's Charge"):
+				if p.take_hit(damage, boss, source):
 					p.stun_t = maxf(p.stun_t, float(cfg["stun"]))
 					var stars := StunStars.new()
 					stars.player = p
@@ -599,21 +611,6 @@ class ChargeFx extends Node2D:
 		boss.position -= dir * 4.0  # a little jolt back with each scrape
 
 	func _draw() -> void:
-		if not running:
-			# The lane it will run down: faint, and stronger as the charge comes
-			var k := clampf(t / float(cfg["windup"]), 0.0, 1.0)
-			var w: float = boss.radius * 2.0
-			var a := origin
-			var b := origin + dir * float(cfg["distance"])
-			draw_line(a, b, Color(0.5, 0.12, 0.2, 0.25 + 0.3 * k), w, true)
-			var side := dir.orthogonal() * w * 0.5
-			draw_line(a + side, b + side, Color(0.9, 0.3, 0.4, 0.4 + 0.4 * k), 2.0, true)
-			draw_line(a - side, b - side, Color(0.9, 0.3, 0.4, 0.4 + 0.4 * k), 2.0, true)
-			# Arrow heads along it, pointing the way it will go
-			for i in 3:
-				var at := a + dir * float(cfg["distance"]) * (0.35 + i * 0.25)
-				var back := at - dir * 18.0
-				draw_polyline(PackedVector2Array([back + side * 0.5, at, back - side * 0.5]), Color(0.95, 0.4, 0.5, 0.3 + 0.5 * k), 3.0, true)
 		for d in dust:
 			var f: float = d[2] / 0.6
 			draw_circle(d[0] - position, 4.0 + 6.0 * f, Color(0.45, 0.38, 0.32, 0.45 * (1.0 - f)))

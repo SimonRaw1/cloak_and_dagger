@@ -14,6 +14,10 @@ var enemies: Array = []
 var fires: Array = []
 var patches: Array = []
 var pickups: Array = []
+## Moonsilver in the Moonlit rocks, each guarded by a Marble Sentinel:
+## {"pos", "guard" (its Enemy or null), "dead"}
+var sentinel_spots: Array = []
+var sentinel_check := 0.0
 var moonbeams: Array = []  # Moonbeam nodes built near you (safe light, but no torch refill)
 var grid := {}
 var nav: NavField  # which way leads to the player round obstacles
@@ -85,6 +89,7 @@ func _ready() -> void:
 	if pre_chunks == null:
 		chunks.populate(rng)
 	chunks.update_around(player.position, true)
+	_find_sentinel_spots()
 
 	hud = Hud.new()
 	hud.main = self
@@ -137,6 +142,7 @@ func _process(delta: float) -> void:
 	chunks.update_around(player.position)
 	nav.update(player.position, delta)
 	_spawn(delta)
+	_sentinels(delta)
 	_fire_sound(delta)
 	if Input.is_action_just_pressed("place_fire") and placing_t < 0.0:
 		try_place_fire()
@@ -406,6 +412,50 @@ func _spawn_enemy(kind: String) -> void:
 	e.position = pos
 	world.add_child(e)
 	enemies.append(e)
+
+
+## The Marble Sentinels of the Moonlit rocks (WorldChunks.sentinel_homes).
+func _find_sentinel_spots() -> void:
+	sentinel_spots.clear()
+	for h in chunks.sentinel_homes:
+		sentinel_spots.append({"home": h["home"], "pos": h["home"], "deep": h["deep"], "guard": null, "dead": false})
+
+
+## Marble Sentinels come out when you get near and are put away again when
+## you're far off and they're only patrolling (GameData.SENTINEL_*).
+func _sentinels(delta: float) -> void:
+	sentinel_check -= delta
+	if sentinel_check > 0.0:
+		return
+	sentinel_check = 0.5
+	for spot in sentinel_spots:
+		if spot["dead"]:
+			continue
+		var g = spot["guard"]
+		if g != null and not is_instance_valid(g):
+			spot["guard"] = null
+			g = null
+		if g == null:
+			if player.position.distance_to(spot["pos"]) < GameData.SENTINEL_SPAWN_NEAR:
+				_spawn_sentinel(spot)
+		elif not g.chasing and not g.returning and g.position.distance_to(player.position) > GameData.SENTINEL_DESPAWN:
+			spot["pos"] = g.position  # comes back out where it was
+			enemies.erase(g)
+			g.queue_free()
+			spot["guard"] = null
+
+
+func _spawn_sentinel(spot: Dictionary) -> void:
+	var e := Enemy.new()
+	e.main = self
+	e.setup("sentinel", GameData.monster_hp_mult(elapsed))
+	e.damage *= GameData.monster_damage_mult(elapsed)
+	e.home = spot["home"]
+	e.guard_rec = spot
+	e.position = spot["pos"]
+	world.add_child(e)
+	enemies.append(e)
+	spot["guard"] = e
 
 
 ## A point just outside the screen, on open ground.

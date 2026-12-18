@@ -80,7 +80,7 @@ const BOSS_MECHANICS := {
 			"radius": 40.0, "area": 200.0},
 		# 4. Charge: every `cooldown` s, when you're within `distance` px and the
 		# Eye Beams aren't firing, it rears back and scrapes the ground twice
-		# (`windup` s, a faint lane shows its path), then charges `distance` px
+		# (`windup` s, no path is shown on the ground), then charges `distance` px
 		# straight on at `speed`. Hit by it: `damage` and stunned for `stun` s.
 		"charge": {"first": 10.0, "cooldown": 15.0, "windup": 0.75, "distance": 440.0, "speed": 800.0,
 			"damage": 30.0, "stun": 1.0},
@@ -316,6 +316,31 @@ const MOONBEAM_SPACING := 600.0  # moon beams are at least this far apart
 ## this chance of a second in a different beam. (Ruined buildings also have
 ## their own tiny chance of a silver glint: SITES "glint".)
 const MOONSILVER_SECOND_CHANCE := 0.2
+## Marble Sentinels (Enemy.TYPES "sentinel"): every Moonlit rocks area has
+## one (20% chance of two, MOONSILVER_SECOND_CHANCE), walking about anywhere
+## in it but always at least EDGE_GAP px in from its edge. Come within AGGRO
+## px of it (while you're in the Moonlit rocks) and it comes for you, and
+## keeps coming until you leave the Moonlit rocks. Then it resets: walks back
+## to where it started (taking at most RETURN_MAX s, or it just gets there)
+## and is healed to full. It always drops a Moonsilver (MONSTER_COMPONENTS).
+## It appears once you're within SPAWN_NEAR px and is put away (not killed)
+## past DESPAWN px while it's only patrolling; killed, it stays dead.
+const SENTINEL_EDGE_GAP := 400.0
+const SENTINEL_MIN_TILES := 20      # a Moonlit rocks area needs this many open tiles that far in to get a Sentinel
+const SENTINEL_PATROL_STEP := 900.0  # how far away its next patrol spot can be
+const SENTINEL_AGGRO := 400.0
+const SENTINEL_RETURN_MAX := 12.0
+const SENTINEL_SPAWN_NEAR := 1500.0
+const SENTINEL_DESPAWN := 2200.0
+## Its Charge, like the Night Horror's: once it's after you, `first` s in and
+## then every `cooldown` s while you're within `trigger` px, it rears back
+## and scrapes the ground twice (`windup` s), then charges `distance` px
+## straight at where you were at `speed`. Hit by it: `damage` (grows like its
+## other hits) and stunned for `stun` s. No path is shown on the ground.
+## It always stops short of the Moonlit rocks' edge, so it never charges out
+## (it only resets when you leave the Moonlit rocks yourself).
+const SENTINEL_CHARGE := {"first": 2.0, "cooldown": 8.0, "trigger": 450.0, "windup": 0.75,
+	"distance": 1000.0, "speed": 900.0, "damage": 35.0, "stun": 1.0}
 
 ## Sites dotted inside the areas, from the Sites table on the Areas tab:
 ## old camps inside the other areas, and the ruined buildings that fill the
@@ -360,6 +385,7 @@ const MONSTER_COMPONENTS := {
 	"hound": {"fang": 0.01, "leather": 0.005},
 	"brute": {"bone": 0.05, "iron": 0.0075},
 	"horror": {"essence": 0.25},
+	"sentinel": {"moonsilver": 1.0},
 }
 const CHEST_EMBER_CHANCE := 0.15  # chests with an Ember Stone lying beside them
 const FIRE_ASH := 1               # Ash left where a fire burns out

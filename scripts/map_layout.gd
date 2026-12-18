@@ -42,6 +42,8 @@ static var progress := 0.0
 # that bends the edges.
 static var _seeds := PackedVector2Array()
 static var _types := PackedByteArray()
+static var _grow := PackedFloat32Array()  # each area centre's size pull (AREAS "grow")
+static var _reach := PackedByteArray()    # grid cells to search round each cell (2 near a big area)
 static var _m := 0
 static var _rt := 1.0
 static var _warp: FastNoiseLite
@@ -79,28 +81,45 @@ static func generate(seed_value: int, walk_minutes: float = GameData.WORLD_WALK_
 	var types := PackedByteArray()
 	types.resize(m * m)
 	var total_w := 0.0
+	var common_w := 0.0
 	for a in GameData.AREAS:
 		total_w += float(a["weight"])
+		if not a.get("rare", false):
+			common_w += float(a["weight"])
+	var mid := n * 0.5
+	var cg := int(mid / rt)
 	for gy in m:
 		for gx in m:
 			seeds[gy * m + gx] = Vector2((gx + rng.randf_range(0.15, 0.85)) * rt, (gy + rng.randf_range(0.15, 0.85)) * rt)
-			var x := rng.randf() * total_w
-			var t := 0
-			for i in GameData.AREAS.size():
-				x -= float(GameData.AREAS[i]["weight"])
-				if x <= 0.0:
-					t = i
-					break
+			var t := _pick_area(rng, total_w, false)
+			# Rare areas never come near the start: roll a common one instead
+			if GameData.AREAS[t].get("rare", false) and maxi(absi(gx - cg), absi(gy - cg)) <= GameData.RARE_AREA_KEEP_OUT:
+				t = _pick_area(rng, common_w, true)
 			types[gy * m + gx] = t
 	# You always start in a clearing
-	var mid := n * 0.5
-	var cg := int(mid / rt)
 	seeds[cg * m + cg] = Vector2(mid, mid)
 	types[cg * m + cg] = 0
 
 	_seeds = seeds
 	_types = types
 	_m = m
+	# Big areas (Moonlit rocks) push their edges out further; points near one
+	# look two grid cells round instead of one so they can find it
+	_grow.resize(m * m)
+	_reach.resize(m * m)
+	_reach.fill(1)
+	for k in m * m:
+		_grow[k] = float(GameData.AREAS[types[k]].get("grow", 1.0))
+	for k in m * m:
+		if _grow[k] > 1.0:
+			var kx := k % m
+			var ky := k / m
+			for oy in range(-2, 3):
+				for ox in range(-2, 3):
+					var x := kx + ox
+					var y := ky + oy
+					if x >= 0 and y >= 0 and x < m and y < m:
+						_reach[y * m + x] = 2
 	_rt = rt
 	_warp = _noise(rng, 1.0 / (rt * 0.9))
 	_ragged = _noise(rng, 0.6)
@@ -418,23 +437,41 @@ static func area_f(fx: float, fy: float) -> Vector2:
 	var d2 := INF
 	var best := 0
 	var w := Vector2(wx, wy)
-	for oy in range(-1, 2):
+	var r := 1
+	if gx >= 0 and gy >= 0 and gx < _m and gy < _m:
+		r = _reach[gy * _m + gx]
+	for oy in range(-r, r + 1):
 		var cy := gy + oy
 		if cy < 0 or cy >= _m:
 			continue
-		for ox in range(-1, 2):
+		for ox in range(-r, r + 1):
 			var cx := gx + ox
 			if cx < 0 or cx >= _m:
 				continue
 			var k := cy * _m + cx
-			var d := _seeds[k].distance_squared_to(w)
+			# Distance shrunk by the area's size pull, so big areas reach further
+			var d := _seeds[k].distance_to(w) / _grow[k]
 			if d < d1:
 				d2 = d1
 				d1 = d
 				best = k
 			elif d < d2:
 				d2 = d
-	return Vector2(_types[best], sqrt(d2) - sqrt(d1))
+	return Vector2(_types[best], d2 - d1)
+
+
+## A random area type by weight. common_only: leave out the rare ones.
+static func _pick_area(rng: RandomNumberGenerator, total: float, common_only: bool) -> int:
+	var x := rng.randf() * total
+	var last := 0
+	for i in GameData.AREAS.size():
+		if common_only and GameData.AREAS[i].get("rare", false):
+			continue
+		last = i
+		x -= float(GameData.AREAS[i]["weight"])
+		if x <= 0.0:
+			return i
+	return last
 
 
 static func _noise(rng: RandomNumberGenerator, freq: float) -> FastNoiseLite:

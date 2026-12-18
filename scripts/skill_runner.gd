@@ -425,9 +425,13 @@ func _poison(delta: float) -> void:
 	timers["poison"] = maxf(0.2, _cd(s))
 	cd_full["poison"] = timers["poison"]
 	_after_cast("poison")
-	# Strongest first (bosses, then the highest max health); extra darts go
-	# to the next strongest
+	# Monsters that aren't poisoned yet first, strongest of those first
+	# (bosses, then the highest max health); once every monster in light is
+	# poisoned, the strongest of them. Extra darts go to the next in line.
 	_sort_strongest(targets)
+	var fresh := targets.filter(func(e): return e.poison_t <= 0.0)
+	var poisoned := targets.filter(func(e): return e.poison_t > 0.0)
+	targets = fresh + poisoned
 	var reach := player.light_reach()
 	var sound := {"id": "poison_hit", "played": false}  # one hit sound per cast
 	for i in mini(int(s["count"]), targets.size()):

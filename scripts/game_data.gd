@@ -163,10 +163,32 @@ const SPAWN_WINDOWS := [
 ## Timed spawns: groups that arrive all at once at set times.
 ##   at: first time (seconds); every: repeat gap (0 = once);
 ##   mobs: how many of each monster; grow: extra per repeat; toast: message shown.
+const FLY_TOAST := "A droning fills the dark... flies!"
+## Bristle Fly speed (Enemy.TYPES "fly"): it drifts between FLY_SPEED_MIN and
+## FLY_SPEED_MAX all the time, and every FLY_BURST_GAP [least, most] s it
+## darts at FLY_BURST_SPEED for FLY_BURST_TIME s.
+const FLY_SPEED_MIN := 80.0
+const FLY_SPEED_MAX := 140.0
+const FLY_BURST_SPEED := 180.0
+const FLY_BURST_TIME := 1.5
+const FLY_BURST_GAP := [2.0, 6.0]
 const SPAWN_EVENTS := [
 	{"name": "Bug swarm", "at": 60.0, "every": 120.0, "mobs": {"crawler": 6}, "grow": {"crawler": 4},
 		"toast": "Something skitters in the dark... a swarm!"},
 	{"name": "Wolf pack", "at": 150.0, "every": 180.0, "mobs": {"hound": 3}, "grow": {"hound": 2}, "toast": ""},
+	# Bristle Flies only come in swarms (Fly swarms table on the Spawning tab):
+	# ten set times, then from 30:00 a swarm every 2:15 that grows each time
+	{"name": "Fly swarm 1", "at": 240.0, "every": 0.0, "mobs": {"fly": 2}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 2", "at": 390.0, "every": 0.0, "mobs": {"fly": 2}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 3", "at": 540.0, "every": 0.0, "mobs": {"fly": 3}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 4", "at": 690.0, "every": 0.0, "mobs": {"fly": 3}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 5", "at": 840.0, "every": 0.0, "mobs": {"fly": 3}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 6", "at": 990.0, "every": 0.0, "mobs": {"fly": 4}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 7", "at": 1140.0, "every": 0.0, "mobs": {"fly": 4}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 8", "at": 1290.0, "every": 0.0, "mobs": {"fly": 4}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 9", "at": 1440.0, "every": 0.0, "mobs": {"fly": 5}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 10", "at": 1620.0, "every": 0.0, "mobs": {"fly": 5}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarms after 30:00", "at": 1935.0, "every": 135.0, "mobs": {"fly": 5}, "grow": {"fly": 1}, "toast": FLY_TOAST},
 	# Bosses (Bosses tab of the design sheet)
 	{"name": "Night Horror", "at": 180.0, "every": 240.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},

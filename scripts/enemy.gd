@@ -26,6 +26,11 @@ const TYPES := {
 	"brute": {"hp": 120.0, "speed": 122.5, "vary": 0.1, "dmg": 18.0, "r": 24.0, "xp": 12,
 		"orb": 0.1, "food": 0.05, "kit": 0.01, "item": 0.0, "magnet": 0.02, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
+	# Bristle Fly: only comes in swarms (SPAWN_EVENTS). Its speed is set by
+	# GameData.FLY_* (drifting up and down, with bursts); "speed" is unused.
+	"fly": {"hp": 60.0, "speed": 110.0, "vary": 0.0, "dmg": 25.0, "r": 19.0, "xp": 8,
+		"orb": 0.04, "food": 0.015, "kit": 0.005, "item": 0.0, "magnet": 0.01, "h": 44.0,
+		"eye": Color(1.0, 0.35, 0.2), "eyes": [Vector2(31, -51), Vector2(36, -46)], "eye_size": 2.4},
 	# Marble Sentinel: guards a Moonsilver in the Moonlit rocks (see
 	# GameData.SENTINEL_*). "speed" is its patrol walk, "chase" its speed
 	# when it comes for you. Marble: takes a quarter of the knockback.
@@ -39,7 +44,7 @@ const TYPES := {
 }
 
 ## Names shown on the death screen's recap of what hit you.
-const NAMES := {"crawler": "Bug", "hound": "Wolf", "brute": "Brute", "horror": "Night Horror", "sentinel": "Marble Sentinel"}
+const NAMES := {"crawler": "Bug", "hound": "Wolf", "brute": "Brute", "horror": "Night Horror", "sentinel": "Marble Sentinel", "fly": "Bristle Fly"}
 
 const BODY := Color(0.14, 0.12, 0.14)
 
@@ -100,6 +105,11 @@ var patrol_to := Vector2.INF
 var patrol_wait := 0.0
 var patrol_t := 0.0
 var charge_cd := 0.0
+# Bristle Fly: its speed now and its bursts
+var fly_t := 0.0
+var fly_phase := Vector2.ZERO
+var burst_t := 0.0
+var burst_cd := 0.0
 var charge_fx: Node = null         # its Charge going on now (HorrorMechanics.ChargeFx)
 
 
@@ -119,6 +129,9 @@ func setup(k: String, hp_scale: float) -> void:
 	xp_value = d["xp"]
 	seed_off = randi() % 1000
 	anim_t = randf() * TAU
+	if k == "fly":
+		fly_phase = Vector2(randf() * TAU, randf() * TAU)
+		burst_cd = randf_range(GameData.FLY_BURST_GAP[0], GameData.FLY_BURST_GAP[1])
 	blink_t = randf_range(1.0, 5.0)
 
 
@@ -156,6 +169,8 @@ func _process(delta: float) -> void:
 	_update_effects(delta)
 	if dead:
 		return
+	if kind == "fly":
+		speed = _fly_speed(delta)
 	var spd := speed * (1.0 - slow_amt if slow_t > 0.0 else 1.0)
 	if shadow_t > 0.0:
 		shadow_t -= delta
@@ -253,6 +268,23 @@ func _process(delta: float) -> void:
 	# by their Moonsilver: Main puts them away instead)
 	if dist > 1900.0 and home == Vector2.INF:
 		main.relocate_enemy(self)
+
+
+## Bristle Fly: drifts between FLY_SPEED_MIN and FLY_SPEED_MAX all the
+## time, never steady, and now and then darts at FLY_BURST_SPEED.
+func _fly_speed(delta: float) -> float:
+	fly_t += delta
+	if burst_t > 0.0:
+		burst_t -= delta
+		return GameData.FLY_BURST_SPEED
+	burst_cd -= delta
+	if burst_cd <= 0.0:
+		burst_t = GameData.FLY_BURST_TIME
+		burst_cd = GameData.FLY_BURST_TIME + randf_range(GameData.FLY_BURST_GAP[0], GameData.FLY_BURST_GAP[1])
+		return GameData.FLY_BURST_SPEED
+	# Two waves at odd speeds, so it speeds up and slows down without a pattern
+	var w := 0.5 + 0.3 * sin(fly_t * 1.9 + fly_phase.x) + 0.2 * sin(fly_t * 4.7 + fly_phase.y)
+	return lerpf(GameData.FLY_SPEED_MIN, GameData.FLY_SPEED_MAX, clampf(w, 0.0, 1.0))
 
 
 ## Marble Sentinel: while it's after you, now and then it charges
@@ -412,7 +444,7 @@ const BOIL_FRAMES := 3
 const ANIM_FRAMES := 8
 const BAKE_SCALE := 2.0  # pictures are drawn at twice the size so they stay sharp
 ## Picture box for each kind: half width, top, bottom (px, feet at 0).
-const BOX := {"crawler": [36.0, -34.0, 10.0], "hound": [40.0, -48.0, 10.0], "brute": [42.0, -66.0, 12.0], "horror": [56.0, -128.0, 16.0], "sentinel": [34.0, -86.0, 10.0]}
+const BOX := {"crawler": [36.0, -34.0, 10.0], "hound": [40.0, -48.0, 10.0], "brute": [42.0, -66.0, 12.0], "horror": [56.0, -128.0, 16.0], "sentinel": [34.0, -86.0, 10.0], "fly": [64.0, -90.0, 12.0]}
 static var frames := {}  # kind -> Array of textures
 
 
@@ -462,6 +494,7 @@ static func draw_kind(ci: CanvasItem, k: String, r: float, s: int, ph: float) ->
 		"brute": _draw_brute(ci, s, ph)
 		"horror": _draw_horror(ci, s, ph)
 		"sentinel": _draw_sentinel(ci, s, ph)
+		"fly": _draw_fly(ci, s, ph)
 
 
 func _frame() -> int:
@@ -536,6 +569,54 @@ static func _draw_brute(ci: CanvasItem, s: int, ph: float) -> void:
 	Scribble.shape(ci, Scribble.ellipse(Vector2(14, -45 - bob), 9, 8, 10, s + 5, 0.1), BODY, s + 6, 2.5)
 	Scribble.stroke(ci, Vector2(14, -36), Vector2(24 + sw, -4), s + 7, 6.0, Scribble.INK)
 	Scribble.line(ci, PackedVector2Array([Vector2(12, -40 - bob), Vector2(15, -38 - bob), Vector2(18, -40 - bob), Vector2(21, -38 - bob)]), s + 8, 1.4, Color(0.6, 0.55, 0.45))
+
+
+## Bristle Fly: a big hairy fly hovering above the ground, with small
+## buzzing wings, dangling legs and bristles all over.
+static func _draw_fly(ci: CanvasItem, s: int, ph: float) -> void:
+	ci.draw_set_transform(Vector2.ZERO, 0, Vector2(FLY_SCALE, FLY_SCALE))  # drawn small, shown big
+	var bob := sin(ph * 2.0) * 2.5
+	var hair := Color(0.32, 0.26, 0.2)
+	# Dangling legs, under the thorax
+	for i in 3:
+		var x := -2.0 + i * 6.0
+		var sw := sin(ph * 2.0 + i) * 2.0
+		Scribble.line(ci, PackedVector2Array([Vector2(x, -21 + bob), Vector2(x - 2 + sw, -13 + bob), Vector2(x + sw, -7 + bob)]), s + i, 1.4)
+	# The back section (abdomen) is the biggest part; the thorax in front is smaller
+	var abd := Vector2(-13, -30 + bob)
+	var thx := Vector2(7, -32 + bob)
+	Scribble.shape(ci, Scribble.ellipse(abd, 20, 14, 14, s, 0.12), BODY, s + 4, 2.4)
+	Scribble.shape(ci, Scribble.ellipse(thx, 11.5, 10.5, 12, s + 5, 0.12), BODY, s + 6, 2.2)
+	for i in 4:  # stripes across the abdomen
+		var x := -27.0 + i * 7.0
+		Scribble.stroke(ci, Vector2(x, abd.y - 11), Vector2(x + 1, abd.y + 11), s + 7 + i, 1.3, Color(0.25, 0.2, 0.16))
+	# Bristles sticking out all round
+	for i in 20:
+		var a := TAU * i / 20.0
+		var c := abd if cos(a) < 0.3 else thx
+		var rx := 20.0 if c == abd else 11.5
+		var ry := 14.0 if c == abd else 10.5
+		var at := c + Vector2(cos(a) * rx, sin(a) * ry)
+		var out := at + Vector2(cos(a), sin(a)) * (4.0 + float((s + i * 7) % 3))
+		Scribble.stroke(ci, at, out, s + 20 + i, 1.0, hair)
+	# Head, with the eyes (the glowing eyes sit on top of these)
+	Scribble.shape(ci, Scribble.ellipse(Vector2(21, -32 + bob), 7, 6.5, 10, s + 8, 0.1), BODY, s + 9, 1.8)
+	Scribble.stroke(ci, Vector2(26, -29 + bob), Vector2(30, -24 + bob), s + 10, 1.4)  # mouthparts
+	# Two small wings from the top of the thorax, spread in a V, buzzing
+	var root := thx + Vector2(-2, -9)
+	var flap := sin(ph * 8.0) * 0.25
+	for ang in [-2.25, -1.45]:  # one swept back, one held up
+		var d := Vector2.from_angle(ang + flap)
+		var mid := root + d * 9.0
+		var wing := PackedVector2Array()
+		for k in 10:
+			var t := TAU * k / 10.0
+			wing.append(mid + d * cos(t) * 9.0 + d.orthogonal() * sin(t) * 4.0)
+		ci.draw_colored_polygon(wing, Color(0.75, 0.8, 0.85, 0.4))
+		Scribble.line(ci, wing + PackedVector2Array([wing[0]]), s + 31, 0.8, Color(0.85, 0.9, 0.95, 0.7), 0.2)
+		ci.draw_line(root, root + d * 16.0, Color(0.6, 0.65, 0.7, 0.6), 0.8)  # the wing's vein
+	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+const FLY_SCALE := 1.5
 
 
 ## Marble Sentinel: a pale marble figure, two legs and two arms, its torso

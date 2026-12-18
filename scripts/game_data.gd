@@ -13,9 +13,9 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
-const XP_BASE := 1.0
-const XP_PER_LEVEL := 1.5
-const XP_CURVE := 3.7
+const XP_BASE := 2.0
+const XP_PER_LEVEL := 2.0
+const XP_CURVE := 3.2
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -634,12 +634,12 @@ const SKILLS := {
 	"orbit": {
 		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
 		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
-		"base": {"damage": 16.0, "count": 2, "spin": 2.6, "knockback": 80.0},
+		"base": {"damage": 15.0, "count": 2, "spin": 2.6, "knockback": 10.0},
 		"upgrades": [
-			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
+			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 5, "hi": 10},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
-			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 9, "hi": 14},
-			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 9, "hi": 14},
+			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 5, "hi": 10},
+			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 5, "hi": 12},
 		],
 	},
 	"backstab": {

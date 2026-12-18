@@ -91,6 +91,7 @@ var sep := Vector2.ZERO          # push away from crowding monsters, worked out 
 const SEP_EVERY := 3
 var path_check_t := randf() * 0.25  # time to the next "can I see the player?" check
 var use_path := false               # something is in the way: follow the path map
+var stuck_t := 0.0                  # how long it's been pinned against trees or rocks
 var casting := false                # a boss standing still while it uses a mechanic
 var no_contact := false             # a boss mechanic deals its own hit instead (Charge)
 var shadow_t := 0.0                 # inside a Night Horror's Shadow Cloak: counts as in the dark
@@ -226,7 +227,10 @@ func _process(delta: float) -> void:
 	if casting:
 		move = Vector2.ZERO
 	knock = knock.move_toward(Vector2.ZERO, KNOCK_SLOW * delta)
-	position = MapLayout.resolve(position + (move + knock) * delta, radius)
+	var before := position
+	var step := (move + knock) * delta
+	position = MapLayout.resolve(position + step, radius)
+	_check_stuck(delta, step.length(), position.distance_to(before), p)
 
 	if absf(dir.x) > 0.2 and not casting:
 		facing = signf(dir.x)
@@ -268,6 +272,39 @@ func _process(delta: float) -> void:
 	# Monsters left far behind are moved back near the player (Sentinels stay
 	# by their Moonsilver: Main puts them away instead)
 	if dist > 1900.0 and home == Vector2.INF:
+		main.relocate_enemy(self)
+
+
+## A monster pinned against trees or rocks (trying to move but hardly
+## getting anywhere) for STUCK_TIME s hops to the nearest open spot it fits
+## in with a clear way to you: a big one can end up in a pocket between lone
+## rocks whose gaps are too narrow for it. No such spot near? Moved back
+## near you like a monster left behind.
+const STUCK_TIME := 1.5
+const STUCK_SEARCH := 480.0
+
+func _check_stuck(delta: float, wanted: float, moved: float, p: Player) -> void:
+	if casting or wanted < 0.3 or moved >= wanted * 0.25:
+		stuck_t = maxf(0.0, stuck_t - delta * 2.0)
+		return
+	stuck_t += delta
+	if stuck_t < STUCK_TIME:
+		return
+	stuck_t = 0.0
+	var area := MapLayout.area_at(position)
+	var r := radius + 16.0
+	while r <= STUCK_SEARCH:
+		for k in 16:
+			var spot := position + Vector2.from_angle(TAU * k / 16.0) * r
+			if not MapLayout.is_open(spot, radius + 4.0):
+				continue
+			if home != Vector2.INF and MapLayout.area_at(spot) != area:
+				continue  # a Marble Sentinel stays in its Moonlit rocks
+			if MapLayout.segment_clear(spot, p.position, radius):
+				position = spot
+				return
+		r += 24.0
+	if home == Vector2.INF:
 		main.relocate_enemy(self)
 
 

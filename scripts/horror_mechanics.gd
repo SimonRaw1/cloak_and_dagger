@@ -580,7 +580,10 @@ class ChargeFx extends Node2D:
 				running = false
 				queue_free()
 				return
-			var got: Vector2 = MapLayout.resolve(want, boss.radius)
+			# Stops dead at the first tree or rock it touches. (Sliding along
+			# them at charge speed could squeeze it into a pocket between
+			# lone rocks that it can't walk back out of.)
+			var got: Vector2 = MapLayout.resolve(want, boss.radius) if MapLayout.is_open(want, boss.radius) else boss.position
 			run += step
 			boss.position = got
 			if randf() < 0.6:

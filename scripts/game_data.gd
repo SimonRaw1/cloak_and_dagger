@@ -653,7 +653,7 @@ const SKILLS := {
 	},
 	"poison": {
 		"name": "Poison Darts", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
-		"desc": "Fire a dart that poisons the strongest monster in your light that isn't poisoned yet, for 4 seconds.",
+		"desc": "Fire a dart that flies after the monster with the highest max health in your light that isn't poisoned yet, and poisons it for 4 seconds.",
 		"base": {"damage": 9.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
 			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},

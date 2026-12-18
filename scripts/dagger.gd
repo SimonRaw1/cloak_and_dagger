@@ -16,20 +16,30 @@ var poison_dps := 0.0
 var poison_dur := 0.0
 var poison_spread := false
 var hit := {}
+## Poison Darts: the monster it was thrown at. It steers after it and passes
+## through any other monster on the way; if its target dies first it hits
+## whatever it meets, like a normal dart.
+var target: Enemy = null
 ## Shared by every dagger of one cast: {"id": sound, "played": bool}. The
 ## first of them to hit a monster plays the sound; the rest stay quiet.
 var cast_sound: Dictionary = {}
 
 
 func _process(delta: float) -> void:
+	if target != null and (not is_instance_valid(target) or target.dead):
+		target = null
+	if target != null:
+		var to_t := target.position - position
+		dir = to_t / maxf(to_t.length(), 0.001)
+		queue_redraw()
 	position += dir * speed * delta
 	life -= delta
 	if life <= 0.0:
 		queue_free()
 		return
-	for e in main.query_enemies(position, 10.0):
+	for e in main.query_enemies(position, 10.0 if target == null else target.radius + 6.0):
 		var id: int = e.get_instance_id()
-		if hit.has(id):
+		if hit.has(id) or (target != null and e != target):
 			continue
 		hit[id] = true
 		if poison_dps > 0.0:

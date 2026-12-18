@@ -425,21 +425,27 @@ func _poison(delta: float) -> void:
 	timers["poison"] = maxf(0.2, _cd(s))
 	cd_full["poison"] = timers["poison"]
 	_after_cast("poison")
-	# Monsters that aren't poisoned yet first, strongest of those first
-	# (bosses, then the highest max health); once every monster in light is
-	# poisoned, the strongest of them. Extra darts go to the next in line.
+	# The highest max health monster in your light (bosses first) that isn't
+	# poisoned yet, then the next highest; one with a dart already on its way
+	# counts as poisoned. Once every monster in light is poisoned, the
+	# strongest of them. Extra darts go to the next in line. Each dart flies
+	# after its own monster and passes through the others.
 	_sort_strongest(targets)
-	var fresh := targets.filter(func(e): return e.poison_t <= 0.0)
-	var poisoned := targets.filter(func(e): return e.poison_t > 0.0)
+	var now: float = main.elapsed
+	var fresh := targets.filter(func(e): return e.poison_t <= 0.0 and e.dart_due < now)
+	var poisoned := targets.filter(func(e): return not (e.poison_t <= 0.0 and e.dart_due < now))
 	targets = fresh + poisoned
 	var reach := player.light_reach()
 	var sound := {"id": "poison_hit", "played": false}  # one hit sound per cast
 	for i in mini(int(s["count"]), targets.size()):
 		var t: Enemy = targets[i]
-		_throw((t.position - player.position).normalized(), {
-			"damage": 0.0, "style": "dart", "speed": 620.0, "life": reach / 620.0 + 0.25,
+		var flight := t.position.distance_to(player.position) / 620.0
+		t.dart_due = now + flight + 0.1
+		var d := _throw((t.position - player.position).normalized(), {
+			"damage": 0.0, "style": "dart", "speed": 620.0, "life": reach / 620.0 + 0.6,
 			"poison_dps": float(s["damage"]) * player.dagger_mult, "poison_dur": s["duration"],
 			"poison_spread": int(s["spread"]) > 0, "cast_sound": sound})
+		d.target = t
 
 
 func _fan(delta: float) -> void:

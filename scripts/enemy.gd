@@ -75,6 +75,7 @@ var poison_dps := 0.0
 var poison_t := 0.0
 var poison_dur := 0.0
 var poison_spread := false
+var dart_due := -1.0  # Poison Darts: a dart is on its way and lands about then (Main.elapsed)
 var burn_dps := 0.0
 var burn_t := 0.0
 var burn_spread := false

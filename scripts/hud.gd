@@ -44,6 +44,9 @@ var choices: Array = []
 var pause_panel: Control
 var over_panel: Control
 var over_label: Label
+var over_title: Label
+var over_recap: GridContainer
+var over_recap_head: Label
 var pulse := 0.0
 var cd_icons := {}  # spell id ("ult" for the ultimate) -> its icon in the bottom-left bar
 
@@ -920,7 +923,32 @@ func _build_game_over(root: Control) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 20)
 	center.add_child(v)
-	over_label = _label(28)
+	over_title = _label(28)
+	over_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(over_title)
+	# What hit you in the last few seconds: one row per source
+	var recap_bg := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.06, 0.06, 0.85)
+	sb.border_color = Color(0.45, 0.15, 0.12)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(14)
+	recap_bg.add_theme_stylebox_override("panel", sb)
+	recap_bg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(recap_bg)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 10)
+	recap_bg.add_child(rv)
+	over_recap_head = _label(18)
+	over_recap_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rv.add_child(over_recap_head)
+	over_recap = GridContainer.new()
+	over_recap.columns = 4
+	over_recap.add_theme_constant_override("h_separation", 16)
+	over_recap.add_theme_constant_override("v_separation", 6)
+	rv.add_child(over_recap)
+	over_label = _label(22)
 	over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(over_label)
 	var b := Button.new()
@@ -940,10 +968,55 @@ func _build_game_over(root: Control) -> void:
 func show_game_over() -> void:
 	var p: Player = main.player
 	var secs := int(main.elapsed)
-	over_label.text = "The darkness took you.\n\nSurvived %d:%02d     Level %d     %d monsters slain" % [secs / 60, secs % 60, p.level, p.kills]
+	var killer := p.killed_by if p.killed_by != "" else "The darkness"
+	over_title.text = "You died.\nKilled by %s" % _with_article(killer)
+	_fill_recap(p)
+	over_label.text = "Survived %d:%02d     Level %d     %d monsters slain" % [secs / 60, secs % 60, p.level, p.kills]
 	var got := Stash.run_text()
 	over_label.text += "\n\nKept for crafting:\n" + (got if got != "" else "nothing this time")
 	over_panel.visible = true
+
+
+## The death screen's recap: damage taken in the last few seconds, per source.
+func _fill_recap(p: Player) -> void:
+	for c in over_recap.get_children():
+		c.queue_free()
+	var rows: Array = p.damage_recap()
+	var total := 0.0
+	for row in rows:
+		total += row["amount"]
+	over_recap_head.text = "Damage taken in the last %d seconds: %d" % [int(Player.RECAP_SECONDS), roundi(total)]
+	if rows.is_empty():
+		return
+	var top: float = maxf(rows[0]["amount"], 1.0)
+	for row in rows:
+		var killer: bool = row["source"] == p.killed_by
+		var name_l := _label(17, row["source"] + ("  (final blow)" if killer else ""))
+		if killer:
+			name_l.add_theme_color_override("font_color", Color(1.0, 0.5, 0.4))
+		over_recap.add_child(name_l)
+		var bar_box := Control.new()
+		bar_box.custom_minimum_size = Vector2(180, 14)
+		bar_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var bar := ColorRect.new()
+		bar.color = Color(0.75, 0.2, 0.15) if killer else Color(0.55, 0.22, 0.18)
+		bar.size = Vector2(maxf(3.0, 180.0 * row["amount"] / top), 14)
+		bar_box.add_child(bar)
+		over_recap.add_child(bar_box)
+		var hits: int = row["hits"]
+		over_recap.add_child(_label(17, "%d hit%s" % [hits, "" if hits == 1 else "s"] if hits > 0 else "over time"))
+		var amt := _label(17, str(roundi(row["amount"])))
+		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		amt.custom_minimum_size = Vector2(44, 0)
+		over_recap.add_child(amt)
+
+
+func _with_article(source: String) -> String:
+	if source.begins_with("The ") or source.begins_with("Night Horror's"):
+		return ("the " + source.substr(4)) if source.begins_with("The ") else "the " + source
+	if source == source.to_lower():
+		return source
+	return ("an " if source[0] in "AEIOU" else "a ") + source
 
 
 func _restart() -> void:

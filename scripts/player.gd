@@ -15,6 +15,12 @@ var radius := 13.0
 var invuln := 0.0
 var hurt_flash := 0.0
 var dead := false
+## Every bit of damage taken in the last few seconds, for the death screen:
+## [time, source, amount, hits]. Steady damage (the dark, flames) from one
+## source is merged into one entry per quarter second.
+const RECAP_SECONDS := 5.0
+var damage_log: Array = []
+var killed_by := ""
 var armour := 1.0        # share of monster damage you take
 var dodge := 0.0         # chance to dodge a monster's hit
 var food_mult := 1.0
@@ -370,7 +376,7 @@ func _update_darkness(delta: float) -> void:
 	in_darkness = not main.is_point_lit(position)
 	if in_darkness:
 		dark_time += delta
-		hurt(GameData.dark_dps(main.elapsed, dark_time) * dark_mult * delta)
+		hurt(GameData.dark_dps(main.elapsed, dark_time) * dark_mult * delta, "The darkness")
 	else:
 		dark_time = 0.0
 		hp = minf(max_hp, hp + regen * delta)
@@ -378,7 +384,7 @@ func _update_darkness(delta: float) -> void:
 
 ## Damage from a monster touching you. Short invulnerability afterwards.
 ## Returns true if the hit landed (not blocked by a moment of safety or dodged).
-func take_hit(amount: float, from: Node = null) -> bool:
+func take_hit(amount: float, from: Node = null, source := "") -> bool:
 	if invuln > 0.0 or step_immune > 0.0 or dead:
 		return false
 	invuln = 0.75
@@ -388,7 +394,9 @@ func take_hit(amount: float, from: Node = null) -> bool:
 	hurt_flash = 0.2
 	hit_speed_t = 1.5
 	main.sfx.play("player_hit")
-	hurt(amount * armour)
+	if source == "":
+		source = Enemy.NAMES.get(from.kind, "a monster") if from is Enemy else "something"
+	hurt(amount * armour, source, true)
 	skill_runner.on_player_hit()
 	# Light Armour: the monster that hit you catches fire
 	if burn_attackers > 0.0 and from is Enemy and not from.dead:
@@ -397,14 +405,43 @@ func take_hit(amount: float, from: Node = null) -> bool:
 
 
 ## Raw damage with no invulnerability (used by darkness).
-func hurt(amount: float) -> void:
+func hurt(amount: float, source := "something", hit := false) -> void:
 	if dead or step_immune > 0.0:
 		return
+	_log_damage(minf(amount, hp), source, hit)
 	hp -= amount
 	if hp <= 0.0:
 		hp = 0.0
 		dead = true
+		killed_by = source
 		main.game_over()
+
+
+func _log_damage(amount: float, source: String, hit: bool) -> void:
+	var now: float = main.elapsed
+	var last: Array = damage_log.back() if not damage_log.is_empty() else []
+	if not hit and not last.is_empty() and last[1] == source and last[3] == 0 and now - last[0] < 0.25:
+		last[2] += amount
+	else:
+		damage_log.append([now, source, amount, 1 if hit else 0])
+	while not damage_log.is_empty() and now - damage_log[0][0] > RECAP_SECONDS:
+		damage_log.pop_front()
+
+
+## The last few seconds of damage, added up per source, most first:
+## [{"source", "amount", "hits"}].
+func damage_recap() -> Array:
+	var by: Dictionary = {}
+	for d in damage_log:
+		if main.elapsed - d[0] > RECAP_SECONDS:
+			continue
+		var r: Dictionary = by.get(d[1], {"source": d[1], "amount": 0.0, "hits": 0})
+		r["amount"] += d[2]
+		r["hits"] += d[3]
+		by[d[1]] = r
+	var out: Array = by.values()
+	out.sort_custom(func(a, b): return a["amount"] > b["amount"])
+	return out
 
 
 func add_xp(amount: int) -> void:

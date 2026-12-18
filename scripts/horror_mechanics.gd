@@ -345,7 +345,7 @@ class EyeBeam extends Node2D:
 		var p: Player = main.player
 		if hit_gap <= 0.0 and p.position.distance_to(hit_pos) < float(cfg["hit_radius"]) + p.radius:
 			hit_gap = 1.0
-			p.take_hit(float(cfg["hit_damage"]) * dmg_scale, boss)
+			p.take_hit(float(cfg["hit_damage"]) * dmg_scale, boss, "Night Horror's Eye Beams")
 
 	func _draw() -> void:
 		if not firing:
@@ -389,7 +389,7 @@ class BeamFlame extends Node2D:
 		var frame := Engine.get_process_frames()
 		if burned_frame != frame and p.position.distance_to(position) < 12.0 + p.radius:
 			burned_frame = frame
-			p.hurt(dps * delta * p.armour)
+			p.hurt(dps * delta * p.armour, "Night Horror's beam flames")
 			p.hurt_flash = maxf(p.hurt_flash, 0.05)
 		queue_redraw()
 
@@ -461,7 +461,7 @@ class Moon extends Node2D:
 			landed = true
 			var p: Player = main.player
 			if p.position.distance_to(position) < radius + p.radius * 0.5:
-				p.take_hit(damage, boss if is_instance_valid(boss) else null)
+				p.take_hit(damage, boss if is_instance_valid(boss) else null, "Night Horror's Moonfall")
 		if t >= tell + 0.45:
 			queue_free()
 			return
@@ -566,7 +566,7 @@ class ChargeFx extends Node2D:
 			var p: Player = main.player
 			if not hit_done and p.position.distance_to(boss.position) < boss.radius + p.radius + 4.0:
 				hit_done = true
-				if p.take_hit(damage, boss):
+				if p.take_hit(damage, boss, "Night Horror's Charge"):
 					p.stun_t = maxf(p.stun_t, float(cfg["stun"]))
 					var stars := StunStars.new()
 					stars.player = p

@@ -31,6 +31,9 @@ const TYPES := {
 		"eye": Color(1.0, 0.3, 0.85), "eyes": [Vector2(-10, -78), Vector2(2, -84), Vector2(14, -78)], "eye_size": 3.4},
 }
 
+## Names shown on the death screen's recap of what hit you.
+const NAMES := {"crawler": "Bug", "hound": "Wolf", "brute": "Brute", "horror": "Night Horror"}
+
 const BODY := Color(0.14, 0.12, 0.14)
 
 var main: Node

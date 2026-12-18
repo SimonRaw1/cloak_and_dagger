@@ -319,11 +319,8 @@ class EyeBeam extends Node2D:
 				hit_pos = hit_pos.move_toward(end, float(cfg["run_speed"]) * delta)
 				run_done = hit_pos.distance_to(end) < 1.0
 			else:
-				# Then after you, slowly, never further than its reach
+				# Then after you, slowly, for the rest of the beam, however far you run
 				hit_pos = hit_pos.move_toward(main.player.position, float(cfg["chase_speed"]) * delta)
-				var off := hit_pos - boss.position
-				if off.length() > float(cfg["max_range"]):
-					hit_pos = boss.position + off.normalized() * float(cfg["max_range"])
 			if absf(hit_pos.x - boss.position.x) > 4.0:
 				boss.facing = signf(hit_pos.x - boss.position.x)
 			_drop_flames()

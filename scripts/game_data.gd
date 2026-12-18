@@ -66,8 +66,9 @@ const BOSS_MECHANICS := {
 		# 2. Eye Beams: when you come within cast_range it stops and the beam's
 		# path line shows for `tell` seconds (your chance to step off it). Then a
 		# beam from all three eyes starts just in front of it, runs along the
-		# line at run_speed out to max_range, then chases you at chase_speed,
-		# leaving a path of purple flame.
+		# line at run_speed (never further than max_range), then chases you at
+		# chase_speed for the rest of the beam with no range limit, leaving a path
+		# of purple flame.
 		"eye_beams": {"cooldown": 20.0, "tell": 0.55, "duration": 6.0, "cast_range": 150.0, "max_range": 400.0,
 			"hit_damage": 40.0, "flame_dps": 15.0, "flame_life": 3.0, "run_speed": 2400.0, "chase_speed": 150.0,
 			"hit_radius": 16.0, "start_gap": 10.0, "overshoot": 60.0},

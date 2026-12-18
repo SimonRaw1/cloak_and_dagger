@@ -77,7 +77,7 @@ const BOSS_MECHANICS := {
 		# A purple circle (radius px) shows where for `tell` seconds, then it
 		# lands, hitting you for `damage` if you're still inside.
 		"moonfall": {"cooldown": 20.0, "duration": 6.0, "every": 0.5, "tell": 1.2, "damage": 45.0,
-			"radius": 40.0, "area": 300.0},
+			"radius": 40.0, "area": 250.0},
 		# 4. Charge: every `cooldown` s, when you're within `distance` px and the
 		# Eye Beams aren't firing, it rears back and scrapes the ground twice
 		# (`windup` s, a red lane on the ground shows its path), then charges `distance` px

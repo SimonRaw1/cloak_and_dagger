@@ -571,32 +571,34 @@ static func _draw_brute(ci: CanvasItem, s: int, ph: float) -> void:
 	Scribble.line(ci, PackedVector2Array([Vector2(12, -40 - bob), Vector2(15, -38 - bob), Vector2(18, -40 - bob), Vector2(21, -38 - bob)]), s + 8, 1.4, Color(0.6, 0.55, 0.45))
 
 
-## Bristle Fly: a big hairy fly hovering above the ground, with small
-## buzzing wings, dangling legs and bristles all over.
+## Bristle Fly: a big hairy fly hovering above the ground: a big, long
+## front section with two small buzzing wings, a small flat stub behind,
+## dangling legs and black bristles all over.
 static func _draw_fly(ci: CanvasItem, s: int, ph: float) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2(FLY_SCALE, FLY_SCALE))  # drawn small, shown big
 	var bob := sin(ph * 2.0) * 2.5
-	var hair := Color(0.32, 0.26, 0.2)
+	var hair := Color(0.03, 0.03, 0.03)  # black bristles
 	# Dangling legs, under the thorax
 	for i in 3:
 		var x := -2.0 + i * 6.0
 		var sw := sin(ph * 2.0 + i) * 2.0
 		Scribble.line(ci, PackedVector2Array([Vector2(x, -21 + bob), Vector2(x - 2 + sw, -13 + bob), Vector2(x + sw, -7 + bob)]), s + i, 1.4)
-	# The back section (abdomen) is the biggest part; the thorax in front is smaller
-	var abd := Vector2(-11, -31 + bob)
-	var thx := Vector2(7, -32 + bob)
-	Scribble.shape(ci, Scribble.ellipse(abd, 17, 16, 14, s, 0.12), BODY, s + 4, 2.4)
-	Scribble.shape(ci, Scribble.ellipse(thx, 11.5, 10.5, 12, s + 5, 0.12), BODY, s + 6, 2.2)
-	for i in 4:  # stripes across the abdomen
-		var x := -23.0 + i * 6.0
-		var hh := 15.0 * sqrt(maxf(0.0, 1.0 - pow((x - abd.x) / 17.0, 2.0))) - 2.0  # stays inside the rounder shape
+	# The front section (thorax) is the big, long part; the back section
+	# (abdomen) is a small, flat stub behind it
+	var abd := Vector2(-22, -31 + bob)
+	var thx := Vector2(0, -32 + bob)
+	Scribble.shape(ci, Scribble.ellipse(abd, 6.5, 7.0, 12, s, 0.12), BODY, s + 4, 2.2)
+	Scribble.shape(ci, Scribble.ellipse(thx, 21, 16, 14, s + 5, 0.12), BODY, s + 6, 2.4)
+	for i in 3:  # stripes across the abdomen
+		var x := abd.x - 3.5 + i * 3.5
+		var hh := 6.5 * sqrt(maxf(0.0, 1.0 - pow((x - abd.x) / 6.5, 2.0))) - 1.0  # stays inside the rounder shape
 		Scribble.stroke(ci, Vector2(x, abd.y - hh), Vector2(x + 1, abd.y + hh), s + 7 + i, 1.3, Color(0.25, 0.2, 0.16))
 	# Bristles sticking out all round
 	for i in 20:
 		var a := TAU * i / 20.0
-		var c := abd if cos(a) < 0.3 else thx
-		var rx := 17.0 if c == abd else 11.5
-		var ry := 16.0 if c == abd else 10.5
+		var c := abd if cos(a) < -0.7 else thx
+		var rx := 6.5 if c == abd else 21.0
+		var ry := 7.0 if c == abd else 16.0
 		var at := c + Vector2(cos(a) * rx, sin(a) * ry)
 		var out := at + Vector2(cos(a), sin(a)) * (4.0 + float((s + i * 7) % 3))
 		Scribble.stroke(ci, at, out, s + 20 + i, 1.0, hair)
@@ -604,7 +606,7 @@ static func _draw_fly(ci: CanvasItem, s: int, ph: float) -> void:
 	Scribble.shape(ci, Scribble.ellipse(Vector2(21, -32 + bob), 7, 6.5, 10, s + 8, 0.1), BODY, s + 9, 1.8)
 	Scribble.stroke(ci, Vector2(26, -29 + bob), Vector2(30, -24 + bob), s + 10, 1.4)  # mouthparts
 	# Two small wings from the top of the thorax, spread in a V, buzzing
-	var root := thx + Vector2(-2, -9)
+	var root := thx + Vector2(3, -14)
 	var flap := sin(ph * 8.0) * 0.25
 	for ang in [-2.25, -1.45]:  # one swept back, one held up
 		var d := Vector2.from_angle(ang + flap)

@@ -157,7 +157,12 @@ func _moonfall(delta: float) -> void:
 	if moon_next <= 0.0 and moons_left > 0 and not p.dead:
 		moon_next += float(m["every"])
 		moons_left -= 1
-		var at := p.position + Vector2.from_angle(randf() * TAU) * float(m["area"]) * sqrt(randf())
+		# Every other moon aims at where you'll be when it lands (if you keep
+		# going the same way), so running straight doesn't leave them all behind
+		var aim := p.position
+		if moons_left % 2 == 1:
+			aim += p.velocity * float(m["tell"])
+		var at := aim + Vector2.from_angle(randf() * TAU) * float(m["area"]) * sqrt(randf())
 		var moon := Moon.new()
 		moon.main = main
 		moon.boss = boss

@@ -42,9 +42,9 @@ const COMPONENT_PICKUP_RANGE := 90.0
 ## Monster health is set in Thrown Daggers hits at the start of a run
 ## (`hits` in Enemy.TYPES times the dagger's base damage).
 ## Every full minute adds health, faster the longer the run goes: 25% of
-## their starting health a minute, 40% a minute from 6:00, 60% from 15:00 and
-## 80% from 25:00 ([from minute, added each minute]). Bosses don't use this.
-const MONSTER_GROWTH := [[1, 0.25], [6, 0.4], [15, 0.6], [25, 0.8]]
+## their starting health a minute, 35% a minute from 6:00, 50% from 15:00 and
+## 60% from 25:00 ([from minute, added each minute]). Bosses don't use this.
+const MONSTER_GROWTH := [[1, 0.25], [6, 0.35], [15, 0.5], [25, 0.6]]
 ## Bosses get stronger with each one that comes instead, by more each time:
 ## the 2nd has 40% more health than the 1st, the 3rd 50% more than the 2nd,
 ## the 4th 60% more than the 3rd, and so on.
@@ -137,18 +137,18 @@ const SPAWN_WINDOWS := [
 	{"from": 420, "to": 480, "mobs": 11, "every": 2.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
 	{"from": 480, "to": 540, "mobs": 6, "every": 1.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
 	{"from": 540, "to": 600, "mobs": 8, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
-	{"from": 600, "to": 660, "mobs": 9, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 600, "to": 660, "mobs": 18, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 660, "to": 720, "mobs": 10, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 720, "to": 780, "mobs": 11, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 780, "to": 840, "mobs": 12, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 840, "to": 900, "mobs": 13, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 900, "to": 960, "mobs": 14, "every": 1.0, "mix": {"crawler": 35, "hound": 30, "brute": 35}},
-	{"from": 960, "to": 1020, "mobs": 15, "every": 1.0, "mix": {"crawler": 35, "hound": 30, "brute": 35}},
+	{"from": 960, "to": 1020, "mobs": 22, "every": 1.5, "mix": {"crawler": 35, "hound": 30, "brute": 35}},
 	{"from": 1020, "to": 1080, "mobs": 16, "every": 1.0, "mix": {"crawler": 35, "hound": 30, "brute": 35}},
 	{"from": 1080, "to": 1140, "mobs": 17, "every": 1.0, "mix": {"crawler": 35, "hound": 30, "brute": 35}},
 	{"from": 1140, "to": 1200, "mobs": 18, "every": 1.0, "mix": {"crawler": 35, "hound": 30, "brute": 35}},
 	{"from": 1200, "to": 1260, "mobs": 19, "every": 1.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
-	{"from": 1260, "to": 1320, "mobs": 20, "every": 1.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
+	{"from": 1260, "to": 1320, "mobs": 40, "every": 2.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
 	{"from": 1320, "to": 1380, "mobs": 21, "every": 1.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
 	{"from": 1380, "to": 1440, "mobs": 22, "every": 1.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
 	{"from": 1440, "to": 1500, "mobs": 23, "every": 1.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
@@ -163,9 +163,9 @@ const SPAWN_WINDOWS := [
 ##   at: first time (seconds); every: repeat gap (0 = once);
 ##   mobs: how many of each monster; grow: extra per repeat; toast: message shown.
 const SPAWN_EVENTS := [
-	{"name": "Bug swarm", "at": 60.0, "every": 60.0, "mobs": {"crawler": 12}, "grow": {"crawler": 4},
+	{"name": "Bug swarm", "at": 60.0, "every": 120.0, "mobs": {"crawler": 4}, "grow": {"crawler": 4},
 		"toast": "Something skitters in the dark... a swarm!"},
-	{"name": "Wolf pack", "at": 150.0, "every": 60.0, "mobs": {"hound": 5}, "grow": {"hound": 2}, "toast": ""},
+	{"name": "Wolf pack", "at": 150.0, "every": 180.0, "mobs": {"hound": 2}, "grow": {"hound": 2}, "toast": ""},
 	# Bosses (Bosses tab of the design sheet)
 	{"name": "Night Horror", "at": 180.0, "every": 180.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},
@@ -503,7 +503,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.25, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 200.0},
+		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.25, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 250.0},
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade", "wake"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
@@ -514,7 +514,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.25, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 250.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.25, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 280.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
@@ -524,7 +524,7 @@ const CLASSES := {
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 1.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 200.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "regen": 1.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 230.0},
 		"spells": [],
 	},
 }
@@ -576,7 +576,7 @@ const SKILLS := {
 	"orbit": {
 		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
 		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
-		"base": {"damage": 19.0, "count": 2, "spin": 2.6, "knockback": 80.0},
+		"base": {"damage": 17.0, "count": 2, "spin": 2.6, "knockback": 80.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
@@ -597,7 +597,7 @@ const SKILLS := {
 	"poison": {
 		"name": "Poison Darts", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
 		"desc": "Fire a dart that poisons the strongest monster in your light for 4 seconds.",
-		"base": {"damage": 8.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
+		"base": {"damage": 9.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
 			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "duration", "name": "Poison duration", "type": "pct", "stat": "duration", "lo": 9, "hi": 14},
@@ -610,7 +610,7 @@ const SKILLS := {
 	"fan": {
 		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
 		"desc": "Throw 6 knives out all around you.",
-		"base": {"damage": 20.0, "cooldown": 3.2, "count": 6, "pierce": 0, "radius": 260.0},
+		"base": {"damage": 22.0, "cooldown": 3.2, "count": 6, "pierce": 0, "radius": 260.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Knives", "type": "count", "stat": "count", "lo": 1, "hi": 2, "ulo": 3, "uhi": 3},
@@ -623,7 +623,7 @@ const SKILLS := {
 		"name": "Dagger Grenade", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
 		"desc": "Throw a grenade at the strongest monster in your light. It bursts into 20 tiny daggers that fly out 150 px, each hitting the first monster it meets.",
 		# damage: per dagger. count: daggers. radius: how far they fly (px).
-		"base": {"damage": 10.0, "cooldown": 5.0, "count": 20, "pierce": 0, "radius": 150.0},
+		"base": {"damage": 15.0, "cooldown": 4.5, "count": 20, "pierce": 0, "radius": 150.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "count", "name": "Daggers", "type": "count", "stat": "count", "lo": 3, "hi": 5, "ulo": 6, "uhi": 8},
@@ -634,10 +634,10 @@ const SKILLS := {
 	},
 	"wake": {
 		"name": "Razor Wake", "abbr": "RZW", "class": "rogue", "range": "area", "color": Color(0.7, 0.55, 0.45),
-		"desc": "Throw a spiked mat down behind you, across your path. Monsters walking over it take 9 damage a second. Lasts 4 seconds.",
+		"desc": "Throw a spiked mat down behind you, across your path. Monsters walking over it take 18 damage a second. Lasts 4 seconds.",
 		# damage: per second on the mat. length/width: the mat (px), both grown by Size.
 		# barbed: how much monsters on it are slowed (Legendary card).
-		"base": {"damage": 9.0, "cooldown": 5.5, "length": 110.0, "width": 30.0, "size": 1.0, "duration": 4.0, "barbed": 0.0},
+		"base": {"damage": 18.0, "cooldown": 5.0, "length": 110.0, "width": 30.0, "size": 1.0, "duration": 4.0, "barbed": 0.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 9, "hi": 14},
@@ -652,7 +652,7 @@ const SKILLS := {
 		"name": "Shadow Step", "abbr": "STP", "class": "rogue", "range": "area", "color": Color(0.4, 0.35, 0.6),
 		"desc": "Blink a short way in the direction you move, cutting monsters you pass through.",
 		# distance: how far you blink (px)
-		"base": {"damage": 18.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
+		"base": {"damage": 22.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},

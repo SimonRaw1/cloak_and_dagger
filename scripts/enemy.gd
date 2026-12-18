@@ -583,19 +583,20 @@ static func _draw_fly(ci: CanvasItem, s: int, ph: float) -> void:
 		var sw := sin(ph * 2.0 + i) * 2.0
 		Scribble.line(ci, PackedVector2Array([Vector2(x, -21 + bob), Vector2(x - 2 + sw, -13 + bob), Vector2(x + sw, -7 + bob)]), s + i, 1.4)
 	# The back section (abdomen) is the biggest part; the thorax in front is smaller
-	var abd := Vector2(-13, -30 + bob)
+	var abd := Vector2(-11, -31 + bob)
 	var thx := Vector2(7, -32 + bob)
-	Scribble.shape(ci, Scribble.ellipse(abd, 20, 14, 14, s, 0.12), BODY, s + 4, 2.4)
+	Scribble.shape(ci, Scribble.ellipse(abd, 17, 16, 14, s, 0.12), BODY, s + 4, 2.4)
 	Scribble.shape(ci, Scribble.ellipse(thx, 11.5, 10.5, 12, s + 5, 0.12), BODY, s + 6, 2.2)
 	for i in 4:  # stripes across the abdomen
-		var x := -27.0 + i * 7.0
-		Scribble.stroke(ci, Vector2(x, abd.y - 11), Vector2(x + 1, abd.y + 11), s + 7 + i, 1.3, Color(0.25, 0.2, 0.16))
+		var x := -23.0 + i * 6.0
+		var hh := 15.0 * sqrt(maxf(0.0, 1.0 - pow((x - abd.x) / 17.0, 2.0))) - 2.0  # stays inside the rounder shape
+		Scribble.stroke(ci, Vector2(x, abd.y - hh), Vector2(x + 1, abd.y + hh), s + 7 + i, 1.3, Color(0.25, 0.2, 0.16))
 	# Bristles sticking out all round
 	for i in 20:
 		var a := TAU * i / 20.0
 		var c := abd if cos(a) < 0.3 else thx
-		var rx := 20.0 if c == abd else 11.5
-		var ry := 14.0 if c == abd else 10.5
+		var rx := 17.0 if c == abd else 11.5
+		var ry := 16.0 if c == abd else 10.5
 		var at := c + Vector2(cos(a) * rx, sin(a) * ry)
 		var out := at + Vector2(cos(a), sin(a)) * (4.0 + float((s + i * 7) % 3))
 		Scribble.stroke(ci, at, out, s + 20 + i, 1.0, hair)

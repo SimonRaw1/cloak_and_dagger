@@ -13,9 +13,9 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
-const XP_BASE := 2.0
-const XP_PER_LEVEL := 4.2
-const XP_CURVE := 3.2
+const XP_BASE := 1.0
+const XP_PER_LEVEL := 1.5
+const XP_CURVE := 3.7
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -30,8 +30,8 @@ const PLAYER_BASE_SPEED := 165.0
 ## speed, whatever boots, crafted bonuses, Shadow Frenzy and so on add up to
 ## (0.6 = +60%). Faster than that, the map can't load ahead of you.
 const MAX_SPEED_BONUS := 0.6
-## Starting pickup range: 10% shorter than the starting torch light's radius.
-const BASE_PICKUP_RANGE := TORCH_BASE_RADIUS * 0.9
+## Starting pickup range (px) for every class: 243 (it was 270, 10% shorter).
+const BASE_PICKUP_RANGE := 243.0
 ## Item chests open when you come within this many px of them (they don't fly to you).
 const CHEST_PICKUP_RANGE := 80.0
 ## Crafting components start sliding to you from this far (like XP gems);
@@ -62,7 +62,7 @@ const BOSS_MECHANICS := {
 		# 1. Shadow Cloak: a pool of shadow round the Horror. Other monsters in it
 		# count as in the dark (light-only spells can't target them, even in
 		# torch or campfire light) and move faster.
-		"shadow_cloak": {"first": 15.0, "cooldown": 25.0, "duration": 4.0, "radius": 150.0, "speed_bonus": 0.05},
+		"shadow_cloak": {"first": 15.0, "cooldown": 25.0, "duration": 4.0, "radius": 150.0, "speed_bonus": 0.10},
 		# 2. Eye Beams: when you come within cast_range it stops and the beam's
 		# path line shows for `tell` seconds (your chance to step off it). Then a
 		# beam from all three eyes starts just in front of it, runs along the
@@ -76,7 +76,7 @@ const BOSS_MECHANICS := {
 		# falling every `every` seconds on a random spot within `area` px of you.
 		# A purple circle (radius px) shows where for `tell` seconds, then it
 		# lands, hitting you for `damage` if you're still inside.
-		"moonfall": {"cooldown": 20.0, "duration": 6.0, "every": 0.5, "tell": 1.5, "damage": 45.0,
+		"moonfall": {"cooldown": 20.0, "duration": 6.0, "every": 0.5, "tell": 1.2, "damage": 45.0,
 			"radius": 40.0, "area": 300.0},
 		# 4. Charge: every `cooldown` s, when you're within `distance` px and the
 		# Eye Beams aren't firing, it rears back and scrapes the ground twice
@@ -167,8 +167,8 @@ const FLY_TOAST := "A droning fills the dark... flies!"
 ## Bristle Fly speed (Enemy.TYPES "fly"): it drifts between FLY_SPEED_MIN and
 ## FLY_SPEED_MAX all the time, and every FLY_BURST_GAP [least, most] s it
 ## darts at FLY_BURST_SPEED for FLY_BURST_TIME s.
-const FLY_SPEED_MIN := 80.0
-const FLY_SPEED_MAX := 140.0
+const FLY_SPEED_MIN := 100.0
+const FLY_SPEED_MAX := 160.0
 const FLY_BURST_SPEED := 180.0
 const FLY_BURST_TIME := 1.5
 const FLY_BURST_GAP := [2.0, 6.0]
@@ -179,16 +179,16 @@ const SPAWN_EVENTS := [
 	# Bristle Flies only come in swarms (Fly swarms table on the Spawning tab):
 	# ten set times, then from 30:00 a swarm every 2:15 that grows each time
 	{"name": "Fly swarm 1", "at": 240.0, "every": 0.0, "mobs": {"fly": 1}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 2", "at": 300.0, "every": 0.0, "mobs": {"fly": 2}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 3", "at": 540.0, "every": 0.0, "mobs": {"fly": 4}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 4", "at": 720.0, "every": 0.0, "mobs": {"fly": 5}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 5", "at": 840.0, "every": 0.0, "mobs": {"fly": 2}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 6", "at": 960.0, "every": 0.0, "mobs": {"fly": 3}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 7", "at": 1260.0, "every": 0.0, "mobs": {"fly": 6}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 8", "at": 1380.0, "every": 0.0, "mobs": {"fly": 4}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 9", "at": 1560.0, "every": 0.0, "mobs": {"fly": 7}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarm 10", "at": 1680.0, "every": 0.0, "mobs": {"fly": 10}, "grow": {}, "toast": FLY_TOAST},
-	{"name": "Fly swarms after 30:00", "at": 1935.0, "every": 135.0, "mobs": {"fly": 8}, "grow": {"fly": 1}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 2", "at": 300.0, "every": 0.0, "mobs": {"fly": 3}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 3", "at": 540.0, "every": 0.0, "mobs": {"fly": 5}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 4", "at": 720.0, "every": 0.0, "mobs": {"fly": 6}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 5", "at": 840.0, "every": 0.0, "mobs": {"fly": 3}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 6", "at": 960.0, "every": 0.0, "mobs": {"fly": 4}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 7", "at": 1260.0, "every": 0.0, "mobs": {"fly": 7}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 8", "at": 1380.0, "every": 0.0, "mobs": {"fly": 5}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 9", "at": 1560.0, "every": 0.0, "mobs": {"fly": 8}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarm 10", "at": 1680.0, "every": 0.0, "mobs": {"fly": 11}, "grow": {}, "toast": FLY_TOAST},
+	{"name": "Fly swarms after 30:00", "at": 1935.0, "every": 135.0, "mobs": {"fly": 10}, "grow": {"fly": 1}, "toast": FLY_TOAST},
 	# Bosses (Bosses tab of the design sheet)
 	{"name": "Night Horror", "at": 180.0, "every": 240.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},
@@ -406,7 +406,7 @@ const MONSTER_COMPONENTS := {
 	"crawler": {"chitin": 0.0075},
 	"hound": {"fang": 0.01, "leather": 0.005},
 	"brute": {"bone": 0.05, "iron": 0.0075},
-	"horror": {"essence": 0.25},
+	"horror": {"essence": 0.5},
 	"sentinel": {"moonsilver": 1.0},
 }
 const CHEST_EMBER_CHANCE := 0.15  # chests with an Ember Stone lying beside them
@@ -802,7 +802,7 @@ const ULTIMATES := {
 	"toxic_cloud": {
 		"name": "Toxic Cloud", "abbr": "TOX", "class": "rogue", "range": "area", "color": Color(0.5, 0.85, 0.3),
 		"desc": "Release a poison cloud around you for 6 seconds. Monsters inside are poisoned for 30 damage a second.",
-		"base": {"damage": 30.0, "cooldown": 25.0, "duration": 6.0, "radius": 200.0},
+		"base": {"damage": 30.0, "cooldown": 22.0, "duration": 6.0, "radius": 200.0},
 		"upgrades": [
 			{"id": "damage", "name": "Poison damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 13},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},
@@ -924,7 +924,7 @@ const ITEMS := {
 		# monster that hits you takes, burning over 2 seconds.
 		"base": {"armour": 0.02, "burn": 0.0},
 		"upgrades": [
-			{"id": "armour", "name": "Armour", "type": "pct", "stat": "armour", "op": "add", "show": "armour", "lo": 5, "hi": 10},
+			{"id": "armour", "name": "Armour", "type": "pct", "stat": "armour", "op": "add", "show": "armour", "lo": 5, "hi": 8},
 			{"id": "burn", "name": "Burn attackers", "type": "unlock", "stat": "burn", "unlock": 6.0, "lo": 6, "hi": 11,
 				"text": "Monsters that hit you burn for 6 damage."},
 		],

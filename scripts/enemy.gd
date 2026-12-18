@@ -16,25 +16,25 @@ const TYPES := {
 	# kit, "item" item chest, "magnet" lodestone (pulls in every XP gem, health
 	# orb and food within GameData.MAGNET_RANGE). Flint and Steel multiplies
 	# the fire kit chance.
-	"crawler": {"hp": 14.0, "speed": 137.5, "vary": 0.0545, "dmg": 4.0, "r": 12.0, "xp": 2,
+	"crawler": {"hp": 14.0, "speed": 132.5, "vary": 0.0566, "dmg": 4.0, "r": 12.0, "xp": 2,
 		"orb": 0.02, "food": 0.005, "kit": 0.001, "item": 0.0, "magnet": 0.0, "h": 26.0,
 		"eye": Color(1.0, 0.25, 0.2), "eyes": [Vector2(7, -14), Vector2(11, -13)], "eye_size": 1.6},
 	# Wolves have one fixed speed (GameData.HOUND_SPEED), no random spread
 	"hound": {"hp": 18.0, "speed": 0.0, "dmg": 8.0, "r": 14.0, "xp": 6,
 		"orb": 0.04, "food": 0.015, "kit": 0.005, "item": 0.0, "magnet": 0.01, "h": 34.0,
 		"eye": Color(1.0, 0.85, 0.25), "eyes": [Vector2(19, -27), Vector2(23, -27)], "eye_size": 1.8},
-	"brute": {"hp": 120.0, "speed": 122.5, "vary": 0.1, "dmg": 18.0, "r": 24.0, "xp": 12,
+	"brute": {"hp": 120.0, "speed": 120.0, "vary": 0.125, "dmg": 18.0, "r": 24.0, "xp": 12,
 		"orb": 0.1, "food": 0.05, "kit": 0.01, "item": 0.0, "magnet": 0.02, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
 	# Bristle Fly: only comes in swarms (SPAWN_EVENTS). Its speed is set by
 	# GameData.FLY_* (drifting up and down, with bursts); "speed" is unused.
-	"fly": {"hp": 60.0, "speed": 110.0, "vary": 0.0, "dmg": 25.0, "r": 19.0, "xp": 8,
+	"fly": {"hp": 90.0, "speed": 110.0, "vary": 0.0, "dmg": 25.0, "r": 19.0, "xp": 8,
 		"orb": 0.04, "food": 0.015, "kit": 0.005, "item": 0.0, "magnet": 0.01, "h": 44.0,
 		"eye": Color(1.0, 0.35, 0.2), "eyes": [Vector2(31, -51), Vector2(36, -46)], "eye_size": 2.4},
 	# Marble Sentinel: guards a Moonsilver in the Moonlit rocks (see
 	# GameData.SENTINEL_*). "speed" is its patrol walk, "chase" its speed
 	# when it comes for you. Marble: takes a quarter of the knockback.
-	"sentinel": {"hp": 500.0, "speed": 55.0, "chase": 140.0, "vary": 0.05, "dmg": 25.0, "r": 18.0, "xp": 40,
+	"sentinel": {"hp": 500.0, "speed": 55.0, "chase": 145.0, "vary": 0.05, "dmg": 25.0, "r": 18.0, "xp": 40,
 		"orb": 0.5, "food": 0.25, "kit": 0.05, "item": 0.0, "magnet": 0.1, "h": 80.0,
 		"eye": Color(0.6, 0.85, 1.0), "eyes": [Vector2(1, -67), Vector2(6, -67)], "eye_size": 1.8},
 	# Bosses: their numbers are on the Bosses tab of the design sheet

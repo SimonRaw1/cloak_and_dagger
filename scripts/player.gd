@@ -241,7 +241,7 @@ func recalc() -> void:
 	speed_mult = _iv("boots", "speed", 1.0) * (1.0 + _cr("speed"))
 	dark_speed = _iv("boots", "dark_speed", 1.0)
 	hit_speed = _iv("boots", "hit_speed", 0.0)
-	dodge = _iv("foot", "dodge", 0.0)
+	dodge = _iv("shimmer", "dodge", 0.0)
 	var cs := class_stats()
 	var new_max := (float(cs["hp"]) + _iv("stew", "hp_bonus", 0.0) + _cr("hp")) * _iv("stew", "hp_mult", 1.0)
 	hp += maxf(0.0, new_max - max_hp)

@@ -5,7 +5,7 @@ extends Node2D
 ## components ("comp": lying beside debris, or dropped by monsters).
 
 var main: Node
-var kind := "gem"  # "gem", "kit", "meat", "orb" (health orb), "item" or "comp"
+var kind := "gem"  # "gem", "kit", "meat", "orb" (health orb), "magnet" (lodestone), "item" or "comp"
 var comp := ""     # components: which one (GameData.COMPONENTS)
 var value := 1
 var attracted := false
@@ -114,6 +114,13 @@ func _collect(p: Player) -> void:
 			var orb := p.max_hp * GameData.HEALTH_ORB_HEAL
 			p.hp = minf(p.max_hp, p.hp + orb)
 			main.hud.pickup_toast("+%d Health" % roundi(orb))
+		"magnet":
+			# Every XP gem, health orb and piece of food nearby flies to you
+			var r2 := GameData.MAGNET_RANGE * GameData.MAGNET_RANGE
+			for pk in main.pickups:
+				if pk != self and pk.kind in ["gem", "orb", "meat"] and pk.position.distance_squared_to(p.position) <= r2:
+					pk.attracted = true
+			main.hud.pickup_toast("Lodestone! Everything nearby flies to you")
 		"item":
 			if record != null:
 				main.chunks.mark_taken(record)
@@ -154,6 +161,12 @@ func _draw() -> void:
 			draw_line(Vector2(7, 0), Vector2(7, -13), Scribble.INK, 2.0)
 			_draw_lid(wood)
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		"magnet":  # a dark lodestone with a silver glint, iron filings clinging to it
+			draw_circle(Vector2(0, -8), 12.0, Color(0.6, 0.75, 1.0, 0.2))
+			Scribble.shape(self, PackedVector2Array([Vector2(-8, -2), Vector2(-9, -11), Vector2(-2, -16), Vector2(7, -14), Vector2(9, -5), Vector2(4, 0)]), Color(0.28, 0.3, 0.36), 9, 1.5, 0.4)
+			draw_line(Vector2(-3, -12), Vector2(3, -13), Color(0.85, 0.9, 1.0), 1.5)
+			for v in [Vector2(-10, -6), Vector2(10, -9), Vector2(-5, -17), Vector2(6, 1)]:
+				draw_line(v, v * 1.25 + Vector2(0, -1), Color(0.7, 0.72, 0.78), 1.0)
 		"orb":  # glowing red health orb
 			draw_circle(Vector2(0, -9), 9.0, Color(1.0, 0.2, 0.25, 0.25))
 			Scribble.shape(self, Scribble.ellipse(Vector2(0, -9), 6, 6, 10, 6, 0.05), Color(0.95, 0.2, 0.25), 7, 1.5, 0.3)

@@ -406,13 +406,13 @@ func _glyph(col: Color) -> void:
 			draw_arc(Vector2(0, 2), 14, 0, TAU, 24, Color(0.9, 0.97, 1.0), 2.5)
 			draw_line(Vector2(0, 2), Vector2(0, -8), Color(0.9, 0.97, 1.0), 2.5)
 			draw_line(Vector2(0, 2), Vector2(8, 6), Color(0.9, 0.97, 1.0), 2.5)
-		"foot":
-			# A lucky rabbit's foot on a cord
-			draw_line(Vector2(0, -34), Vector2(0, -16), Color(0.6, 0.45, 0.3), 3.0)
-			draw_rect(Rect2(-8, -18, 16, 8), Color(0.75, 0.65, 0.3))
-			draw_circle(Vector2(0, 4), 16, Color(0.9, 0.86, 0.78))
-			draw_circle(Vector2(-6, 22), 9, Color(0.9, 0.86, 0.78))
-			draw_circle(Vector2(7, 22), 9, Color(0.9, 0.86, 0.78))
+		"shimmer":
+			# A hooded cloak, half faded, with a shimmer down its edge
+			var cloak := PackedVector2Array([Vector2(0, -34), Vector2(16, -20), Vector2(24, 32), Vector2(-24, 32), Vector2(-16, -20)])
+			draw_colored_polygon(cloak, Color(0.45, 0.5, 0.75, 0.75))
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -26), Vector2(9, -16), Vector2(0, -8), Vector2(-9, -16)]), Color(0.08, 0.08, 0.14))
+			for i in 4:
+				_star(Vector2(14 - i * 3, -10 + i * 12), 4.0, Color(0.85, 0.95, 1.0, 0.9))
 		"pitch":
 			# A clay pot of pitch with flame on top
 			draw_colored_polygon(PackedVector2Array([Vector2(-22, -2), Vector2(22, -2), Vector2(16, 32), Vector2(-16, 32)]), Color(0.45, 0.28, 0.18))

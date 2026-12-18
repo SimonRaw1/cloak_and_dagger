@@ -231,6 +231,9 @@ const SOUNDS := {
 
 # Healing from drops (Monsters tab, Healing section)
 const HEALTH_ORB_HEAL := 0.05       # share of max health an orb heals
+## Lodestone (a rare monster drop): picking it up pulls every XP gem, health
+## orb and piece of food within this many px to you.
+const MAGNET_RANGE := 4000.0
 const FOOD_HEAL := 0.10             # share of max health a piece of food heals, before food healing bonuses
 
 # Torch
@@ -896,8 +899,8 @@ const ITEMS := {
 			{"id": "area", "name": "Radius", "type": "pct", "stat": "area", "lo": 5, "hi": 8},
 		],
 	},
-	"foot": {
-		"name": "Rabbit's Foot", "abbr": "RBT", "class": "any", "color": Color(0.85, 0.8, 0.7),
+	"shimmer": {
+		"name": "Shimmer Cloak", "abbr": "SHM", "class": "any", "color": Color(0.85, 0.8, 0.7),
 		"desc": "5% chance to dodge a monster's hit.",
 		# dodge: chance a monster's hit misses (0.05 = 5%)
 		"base": {"dodge": 0.05},

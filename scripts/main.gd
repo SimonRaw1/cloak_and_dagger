@@ -449,6 +449,8 @@ func on_enemy_killed(e: Enemy) -> void:
 		_drop("meat", 1, e.position + Vector2(-10, 0))
 	if rng.randf() < d["orb"]:
 		_drop("orb", 1, e.position + Vector2(0, -12))
+	if rng.randf() < d.get("magnet", 0.0):
+		_drop("magnet", 1, e.position + Vector2(0, 12))
 	if rng.randf() < d["item"] * player.chest_drop_mult:
 		_drop("item", 1, e.position + Vector2(0, 16))
 	# Crafting components (Crafting Components tab)

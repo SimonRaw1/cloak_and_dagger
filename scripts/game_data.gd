@@ -614,8 +614,8 @@ const SKILLS := {
 	},
 	"fan": {
 		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
-		"desc": "Throw 50 knives out all around you.",
-		"base": {"damage": 12.0, "cooldown": 4.5, "count": 50, "pierce": 0, "radius": 260.0},
+		"desc": "Throw 20 knives out all around you.",
+		"base": {"damage": 12.0, "cooldown": 4.5, "count": 20, "pierce": 0, "radius": 260.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},

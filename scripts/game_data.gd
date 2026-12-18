@@ -68,9 +68,9 @@ const BOSS_MECHANICS := {
 		# beam from all three eyes starts just in front of it, runs along the
 		# line at run_speed out to max_range, then chases you at chase_speed,
 		# leaving a path of purple flame.
-		"eye_beams": {"cooldown": 20.0, "tell": 0.45, "duration": 6.0, "cast_range": 150.0, "max_range": 400.0,
+		"eye_beams": {"cooldown": 20.0, "tell": 0.55, "duration": 6.0, "cast_range": 150.0, "max_range": 400.0,
 			"hit_damage": 40.0, "flame_dps": 15.0, "flame_life": 3.0, "run_speed": 2400.0, "chase_speed": 150.0,
-			"hit_radius": 16.0, "start_gap": 10.0},
+			"hit_radius": 16.0, "start_gap": 10.0, "overshoot": 60.0},
 		# 3. Moonfall: as soon as the Eye Beams start chasing you, a moon starts
 		# falling every `every` seconds on a random spot within `area` px of you.
 		# A purple circle (radius px) shows where for `tell` seconds, then it
@@ -133,12 +133,12 @@ const SPAWN_WINDOWS := [
 	{"from": 180, "to": 240, "mobs": 4, "every": 3.0, "mix": {"crawler": 65, "hound": 25, "brute": 10}},
 	{"from": 240, "to": 300, "mobs": 7, "every": 2.5, "mix": {"crawler": 60, "hound": 25, "brute": 15}},
 	{"from": 300, "to": 360, "mobs": 7, "every": 2.0, "mix": {"crawler": 65, "hound": 20, "brute": 15}},
-	{"from": 360, "to": 420, "mobs": 11, "every": 2.5, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
-	{"from": 420, "to": 480, "mobs": 11, "every": 2.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
-	{"from": 480, "to": 540, "mobs": 6, "every": 1.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
-	{"from": 540, "to": 600, "mobs": 8, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
-	{"from": 600, "to": 660, "mobs": 18, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
-	{"from": 660, "to": 720, "mobs": 10, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 360, "to": 420, "mobs": 8, "every": 2.5, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 420, "to": 480, "mobs": 12, "every": 3.0, "mix": {"crawler": 50, "hound": 25, "brute": 25}},
+	{"from": 480, "to": 540, "mobs": 8, "every": 1.5, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
+	{"from": 540, "to": 600, "mobs": 6, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 600, "to": 660, "mobs": 15, "every": 2.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 660, "to": 720, "mobs": 9, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 720, "to": 780, "mobs": 11, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 780, "to": 840, "mobs": 12, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
 	{"from": 840, "to": 900, "mobs": 13, "every": 1.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
@@ -163,11 +163,11 @@ const SPAWN_WINDOWS := [
 ##   at: first time (seconds); every: repeat gap (0 = once);
 ##   mobs: how many of each monster; grow: extra per repeat; toast: message shown.
 const SPAWN_EVENTS := [
-	{"name": "Bug swarm", "at": 60.0, "every": 120.0, "mobs": {"crawler": 4}, "grow": {"crawler": 4},
+	{"name": "Bug swarm", "at": 60.0, "every": 120.0, "mobs": {"crawler": 6}, "grow": {"crawler": 4},
 		"toast": "Something skitters in the dark... a swarm!"},
-	{"name": "Wolf pack", "at": 150.0, "every": 180.0, "mobs": {"hound": 2}, "grow": {"hound": 2}, "toast": ""},
+	{"name": "Wolf pack", "at": 150.0, "every": 180.0, "mobs": {"hound": 3}, "grow": {"hound": 2}, "toast": ""},
 	# Bosses (Bosses tab of the design sheet)
-	{"name": "Night Horror", "at": 180.0, "every": 180.0, "mobs": {"horror": 1}, "grow": {},
+	{"name": "Night Horror", "at": 180.0, "every": 240.0, "mobs": {"horror": 1}, "grow": {},
 		"toast": "A Night Horror has woken."},
 ]
 # Sound

@@ -244,8 +244,8 @@ class ShadowPool extends Node2D:
 
 
 ## One Eye Beams attack: the path line shows for a moment while its eyes flare,
-## then the beam starts just in front of it, runs out fast along the line, then
-## chases you, leaving flames.
+## then the beam starts just in front of it, runs out fast along the line to
+## just past where you were, then chases you, leaving flames.
 class EyeBeam extends Node2D:
 	var main: Node
 	var boss: Enemy
@@ -272,7 +272,10 @@ class EyeBeam extends Node2D:
 		dir = to_p.normalized() if to_p.length() > 1.0 else Vector2(boss.facing, 0)
 		boss.facing = signf(dir.x) if absf(dir.x) > 0.05 else boss.facing
 		start = boss.position + dir * float(cfg["start_gap"])
-		end = boss.position + dir * float(cfg["max_range"])
+		# The first line runs to just past where you are as it starts casting
+		# (never further than its reach), then the beam chases you from there
+		var reach := minf(to_p.length() + float(cfg["overshoot"]), float(cfg["max_range"]))
+		end = boss.position + dir * maxf(reach, float(cfg["start_gap"]) + 1.0)
 		hit_pos = start
 		# The path line goes on the floor layer with the flames: above the
 		# ground, under you, and added on as light so it shows in the dark too

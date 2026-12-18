@@ -811,26 +811,21 @@ const ITEMS := {
 	},
 	"pouch": {
 		"name": "Ember Pouch", "abbr": "PCH", "class": "any", "color": Color(0.8, 0.45, 0.3),
-		"desc": "Fires you place last 40% longer.",
-		"base": {"fire_time": 1.4, "fire_size": 1.0, "kit_chance": 1.0, "fire_heal": 0.0, "fire_aura": 0.0},
+		"desc": "Campfires heal you 0.5 health a second.",
+		# fire_heal: health a second near any lit fire
+		"base": {"fire_heal": 0.5},
 		"upgrades": [
-			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 15, "hi": 20},
-			{"id": "size", "name": "Placed fire size", "type": "pct", "stat": "fire_size", "lo": 14, "hi": 18},
-			{"id": "kits", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 15},
-			{"id": "heal", "name": "Healing at fires", "type": "unlock", "stat": "fire_heal", "unlock": 1.0, "lo": 20, "hi": 30,
-				"text": "Heal 1 health per second near any lit fire."},
+			{"id": "heal", "name": "Healing at fires", "type": "pct", "stat": "fire_heal", "lo": 4, "hi": 6},
 		],
 	},
 	"boots": {
-		"name": "Quiet Boots", "abbr": "BTS", "class": "any", "color": Color(0.55, 0.45, 0.35),
-		"desc": "Move 8% faster.",
-		"base": {"speed": 1.08, "dark_speed": 1.0, "hit_speed": 0.0, "dodge": 0.0},
+		"name": "Quick Boots", "abbr": "BTS", "class": "any", "color": Color(0.55, 0.45, 0.35),
+		"desc": "Move 5% faster.",
+		"base": {"speed": 1.05, "dark_speed": 1.0, "hit_speed": 0.0},
 		"upgrades": [
 			{"id": "speed", "name": "Move speed", "move": true, "type": "pct", "stat": "speed", "lo": 4, "hi": 6},
 			{"id": "hit", "name": "Speed after being hit", "move": true, "type": "unlock", "stat": "hit_speed", "unlock": 0.20, "op": "add", "show": "pct", "lo": 5, "hi": 10,
 				"text": "Move 20% faster for 1.5 seconds after you are hit."},
-			{"id": "dodge", "name": "Dodge chance", "type": "unlock", "stat": "dodge", "unlock": 0.05, "op": "add", "show": "pct", "lo": 8, "hi": 12,
-				"text": "5% chance to dodge a monster's hit."},
 		],
 	},
 	"stew": {
@@ -850,26 +845,22 @@ const ITEMS := {
 		"base": {"pickup": 1.1, "xp": 1.0, "pull": 1.0, "food_drop": 1.0, "chest_drop": 1.0, "chest_reveal": 0.0},
 		"upgrades": [
 			{"id": "range", "name": "Pickup range", "type": "pct", "stat": "pickup", "lo": 4, "hi": 6},
-			{"id": "food", "name": "More food drops", "type": "pct", "stat": "food_drop", "lo": 5, "hi": 10},
 		],
 	},
 	"flint": {
 		"name": "Flint and Steel", "abbr": "FLT", "class": "any", "color": Color(0.7, 0.7, 0.75),
 		"desc": "Gain a fire kit now. Fire kits drop 25% more often and take 20% less time to place.",
-		"base": {"kits": 1, "kit_chance": 1.25, "fire_time": 1.0, "place_time": 0.8, "fire_burn": 0.0},
+		"base": {"kits": 1, "kit_chance": 1.25, "place_time": 0.8},
 		"upgrades": [
 			{"id": "kits", "name": "Fire kits", "type": "count", "stat": "kits", "grant": "kits"},
 			{"id": "chance", "name": "More fire kit drops", "type": "pct", "stat": "kit_chance", "lo": 10, "hi": 15},
-			{"id": "time", "name": "Placed fire duration", "type": "pct", "stat": "fire_time", "lo": 10, "hi": 20},
-			{"id": "burn", "name": "Fire burns", "type": "unlock", "stat": "fire_burn", "unlock": 4.0, "lo": 5, "hi": 10,
-				"text": "Campfires you place deal 4 damage a second to monsters in their light."},
 			{"id": "place", "name": "Placing speed", "type": "pct", "stat": "place_time", "op": "faster", "lo": 12, "hi": 18},
 		],
 	},
 	"lantern": {
 		"name": "Glass Lantern", "abbr": "LTN", "class": "any", "color": Color(0.85, 0.9, 0.95),
-		"desc": "Your torch light stays full size until it is down to 70% fuel.",
-		"base": {"full_until": 0.7, "radius": 1.0, "burn_time": 1.0, "brightness": 1.0, "dark_resist": 1.0},
+		"desc": "Your torch light stays full size until it is down to 70% fuel, and your torch burns 10% longer.",
+		"base": {"full_until": 0.7, "radius": 1.0, "burn_time": 1.1, "brightness": 1.0, "dark_resist": 1.0},
 		"upgrades": [
 			{"id": "full", "name": "Stays full size until", "type": "pct", "stat": "full_until", "op": "sub", "show": "fuel", "lo": 8, "hi": 10},
 			{"id": "burn", "name": "Torch burn time", "type": "pct", "stat": "burn_time", "lo": 5, "hi": 7},
@@ -891,22 +882,46 @@ const ITEMS := {
 		"name": "Time Stone", "abbr": "TIM", "class": "any", "color": Color(0.45, 0.75, 0.95),
 		"desc": "All your cooldowns are 10% shorter.",
 		# cdr: cooldown reduction (0.1 = 10% shorter, at most 60%).
-		# double: chance an attack spell casts twice.
-		"base": {"cdr": 0.10, "double": 0.0},
+		"base": {"cdr": 0.10},
 		"upgrades": [
 			{"id": "cdr", "name": "Cooldown Reduction", "type": "pct", "stat": "cdr", "op": "add", "show": "pct", "lo": 4, "hi": 6},
-			{"id": "double", "name": "Double cast", "type": "unlock", "stat": "double", "unlock": 0.10, "op": "add", "show": "pct", "lo": 7, "hi": 9,
-				"text": "Your attack spells have a 10% chance to cast a second time."},
 		],
 	},
 	"amp": {
 		"name": "Amplifier Glass", "abbr": "AMP", "class": "any", "color": Color(0.75, 0.55, 0.95),
 		"desc": "The range/radius of all your area of effect abilities is 10% bigger.",
-		# area: radius of area spells. light: torch light radius.
-		"base": {"area": 1.1, "light": 1.0},
+		# area: radius of area spells.
+		"base": {"area": 1.1},
 		"upgrades": [
 			{"id": "area", "name": "Radius", "type": "pct", "stat": "area", "lo": 5, "hi": 8},
-			{"id": "light", "name": "Light radius", "type": "pct", "stat": "light", "lo": 4, "hi": 6},
+		],
+	},
+	"foot": {
+		"name": "Rabbit's Foot", "abbr": "RBT", "class": "any", "color": Color(0.85, 0.8, 0.7),
+		"desc": "5% chance to dodge a monster's hit.",
+		# dodge: chance a monster's hit misses (0.05 = 5%)
+		"base": {"dodge": 0.05},
+		"upgrades": [
+			{"id": "dodge", "name": "Dodge chance", "type": "pct", "stat": "dodge", "op": "add", "show": "pct", "lo": 4, "hi": 6},
+		],
+	},
+	"pitch": {
+		"name": "Pitch Pot", "abbr": "PIT", "class": "any", "color": Color(0.9, 0.45, 0.2),
+		"desc": "Campfires you place deal 10 damage a second to monsters in their light.",
+		# fire_burn: damage a second from fires you place
+		"base": {"fire_burn": 10.0},
+		"upgrades": [
+			{"id": "burn", "name": "Fire damage", "type": "pct", "stat": "fire_burn", "lo": 5, "hi": 10},
+		],
+	},
+	"mirror": {
+		"name": "Twin Mirror", "abbr": "TWN", "class": "any", "color": Color(0.7, 0.85, 0.95),
+		"desc": "Your attack spells have a 10% chance to cast a second time.",
+		# double: chance an attack spell (Thrown Daggers, Backstab, Poison
+		# Darts, Fan of Knives, Dagger Grenade) casts twice
+		"base": {"double": 0.10},
+		"upgrades": [
+			{"id": "double", "name": "Double cast", "type": "pct", "stat": "double", "op": "add", "show": "pct", "lo": 5, "hi": 8},
 		],
 	},
 	"whetstone": {

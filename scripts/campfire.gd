@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 					aura_tick = 0.5
 					for e in main.query_enemies(position, 90.0):
 						e.take_damage(main.player.fire_aura * 0.5, Vector2.ZERO)
-			# Flint and Steel "Fire burns": fires you place hurt monsters in their light
+			# Pitch Pot: fires you place hurt monsters in their light
 			if placed and main.player.fire_burn > 0.0:
 				burn_tick -= delta
 				if burn_tick <= 0.0:

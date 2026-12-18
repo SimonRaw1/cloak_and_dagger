@@ -406,6 +406,24 @@ func _glyph(col: Color) -> void:
 			draw_arc(Vector2(0, 2), 14, 0, TAU, 24, Color(0.9, 0.97, 1.0), 2.5)
 			draw_line(Vector2(0, 2), Vector2(0, -8), Color(0.9, 0.97, 1.0), 2.5)
 			draw_line(Vector2(0, 2), Vector2(8, 6), Color(0.9, 0.97, 1.0), 2.5)
+		"foot":
+			# A lucky rabbit's foot on a cord
+			draw_line(Vector2(0, -34), Vector2(0, -16), Color(0.6, 0.45, 0.3), 3.0)
+			draw_rect(Rect2(-8, -18, 16, 8), Color(0.75, 0.65, 0.3))
+			draw_circle(Vector2(0, 4), 16, Color(0.9, 0.86, 0.78))
+			draw_circle(Vector2(-6, 22), 9, Color(0.9, 0.86, 0.78))
+			draw_circle(Vector2(7, 22), 9, Color(0.9, 0.86, 0.78))
+		"pitch":
+			# A clay pot of pitch with flame on top
+			draw_colored_polygon(PackedVector2Array([Vector2(-22, -2), Vector2(22, -2), Vector2(16, 32), Vector2(-16, 32)]), Color(0.45, 0.28, 0.18))
+			draw_rect(Rect2(-24, -6, 48, 6), Color(0.2, 0.14, 0.1))
+			_flame(Vector2(0, -8), 1.1)
+		"mirror":
+			# Two hand mirrors side by side
+			for sx in [-14, 14]:
+				draw_line(Vector2(sx, 8), Vector2(sx, 34), Color(0.55, 0.45, 0.35), 5.0)
+				draw_circle(Vector2(sx, -8), 15, Color(0.75, 0.6, 0.35))
+				draw_circle(Vector2(sx, -8), 11, Color(0.75, 0.9, 1.0))
 		"amp":
 			# A lens sending out widening rings
 			for i in 3:

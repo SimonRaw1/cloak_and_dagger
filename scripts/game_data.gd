@@ -315,22 +315,22 @@ const DENSITY_SQUARE := 5000.0
 ## rare: kept away from the start (RARE_AREA_KEEP_OUT).
 ## grow: how much bigger than a normal area it pushes out (1 = normal size).
 const AREAS := [
-	{"name": "Clearing", "weight": 10.0, "fires": 3.0, "chests": [5.0, 7.0], "luck": 1.0, "blocked": 3.0,
+	{"name": "Clearing", "weight": 10.0, "fires": 3.0, "chests": [6.0, 8.0], "luck": 1.0, "blocked": 3.0,
 		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 30.0, "fires": 2.5, "chests": [4.0, 6.0], "luck": 0.8, "blocked": 6.0,
+	{"name": "Grassland", "weight": 30.0, "fires": 2.5, "chests": [5.0, 7.0], "luck": 0.8, "blocked": 6.0,
 		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 30.0, "fires": 2.0, "chests": [3.0, 4.0], "luck": 1.15, "blocked": 22.0,
+	{"name": "Deadwood", "weight": 30.0, "fires": 2.0, "chests": [4.0, 5.0], "luck": 1.25, "blocked": 22.0,
 		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 25.0, "fires": 1.5, "chests": [2.0, 4.0], "luck": 1.25, "blocked": 18.0,
+	{"name": "Rocky flats", "weight": 25.0, "fires": 1.5, "chests": [3.0, 5.0], "luck": 1.4, "blocked": 18.0,
 		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
 	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
 	# but moon beams (safe from the dark, though they don't refill your torch),
 	# rich chests and Moonsilver. Always extra large (about 1.9x a normal area).
-	{"name": "Moonlit rocks", "weight": 1.78, "rare": true, "grow": 1.6, "fires": 0.5, "chests": [1.0, 2.0], "luck": 2.2, "blocked": 16.0,
+	{"name": "Moonlit rocks", "weight": 1.78, "rare": true, "grow": 1.6, "fires": 0.5, "chests": [1.0, 3.0], "luck": 2.4, "blocked": 16.0,
 		"obstacle": "moon", "scatter": 90.0, "scatter_kind": "moon", "beams": 8.0, "tint": Color(0.2, 0.16, 0.32, 0.75)},
 	# Pale flagstones, piles of fallen stone and the broken walls of old
 	# buildings (ruin sites, see SITES). Few fires, but the best chests.
-	{"name": "Ruins", "weight": 7.73, "rare": true, "fires": 1.0, "chests": [1.0, 3.0], "luck": 1.6, "blocked": 8.0,
+	{"name": "Ruins", "weight": 7.73, "rare": true, "fires": 1.0, "chests": [2.0, 4.0], "luck": 1.8, "blocked": 8.0,
 		"obstacle": "rocks", "scatter": 60.0, "scatter_kind": "ruin", "tint": Color(0.44, 0.42, 0.38, 0.6)},
 ]
 const MOONBEAM_RADIUS := 150.0   # px of safe light under a moon beam

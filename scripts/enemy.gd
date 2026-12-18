@@ -16,7 +16,7 @@ const TYPES := {
 	# kit, "item" item chest, "magnet" lodestone (pulls in every XP gem, health
 	# orb and food within GameData.MAGNET_RANGE). Flint and Steel multiplies
 	# the fire kit chance.
-	"crawler": {"hp": 12.0, "speed": 137.5, "vary": 0.0545, "dmg": 4.0, "r": 12.0, "xp": 2,
+	"crawler": {"hp": 14.0, "speed": 137.5, "vary": 0.0545, "dmg": 4.0, "r": 12.0, "xp": 2,
 		"orb": 0.02, "food": 0.005, "kit": 0.001, "item": 0.0, "magnet": 0.0, "h": 26.0,
 		"eye": Color(1.0, 0.25, 0.2), "eyes": [Vector2(7, -14), Vector2(11, -13)], "eye_size": 1.6},
 	# Wolves have one fixed speed (GameData.HOUND_SPEED), no random spread

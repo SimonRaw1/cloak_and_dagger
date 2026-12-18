@@ -349,8 +349,10 @@ class EyeBeam extends Node2D:
 		hit_gap -= delta
 		var p: Player = main.player
 		if hit_gap <= 0.0 and p.position.distance_to(hit_pos) < float(cfg["hit_radius"]) + p.radius:
-			hit_gap = 1.0
-			p.take_hit(float(cfg["hit_damage"]) * dmg_scale, boss, "Night Horror's Eye Beams")
+			hit_gap = 1.0  # at most one hit a second, run or chase
+			# The first fast run out hits harder than the slow chase after it
+			var dmg := float(cfg["chase_damage"] if run_done else cfg["hit_damage"])
+			p.take_hit(dmg * dmg_scale, boss, "Night Horror's Eye Beams")
 
 	func _draw() -> void:
 		if not firing:

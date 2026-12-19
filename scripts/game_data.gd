@@ -13,9 +13,9 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
-const XP_BASE := 10.0
+const XP_BASE := 12.0
 const XP_PER_LEVEL := 2.0
-const XP_CURVE := 2.4
+const XP_CURVE := 2.5
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -317,13 +317,13 @@ const DENSITY_SQUARE := 5000.0
 ## rare: kept away from the start (RARE_AREA_KEEP_OUT).
 ## grow: how much bigger than a normal area it pushes out (1 = normal size).
 const AREAS := [
-	{"name": "Clearing", "weight": 10.0, "fires": 3.0, "chests": [6.0, 8.0], "luck": 1.0, "blocked": 3.0,
+	{"name": "Clearing", "weight": 10.0, "fires": 3.0, "chests": [7.0, 9.0], "luck": 1.0, "blocked": 3.0,
 		"obstacle": "forest", "scatter": 40.0, "scatter_kind": "forest", "tint": Color(0.36, 0.33, 0.22, 0.0)},
-	{"name": "Grassland", "weight": 30.0, "fires": 2.5, "chests": [5.0, 7.0], "luck": 0.8, "blocked": 6.0,
+	{"name": "Grassland", "weight": 30.0, "fires": 2.5, "chests": [6.0, 7.0], "luck": 0.8, "blocked": 6.0,
 		"obstacle": "forest", "scatter": 150.0, "scatter_kind": "forest", "tint": Color(0.3, 0.37, 0.17, 0.55)},
-	{"name": "Deadwood", "weight": 30.0, "fires": 2.0, "chests": [4.0, 5.0], "luck": 1.25, "blocked": 22.0,
+	{"name": "Deadwood", "weight": 30.0, "fires": 2.0, "chests": [5.0, 6.0], "luck": 1.25, "blocked": 22.0,
 		"obstacle": "dead", "scatter": 120.0, "scatter_kind": "dead", "tint": Color(0.17, 0.14, 0.1, 0.55)},
-	{"name": "Rocky flats", "weight": 25.0, "fires": 1.5, "chests": [3.0, 5.0], "luck": 1.4, "blocked": 18.0,
+	{"name": "Rocky flats", "weight": 25.0, "fires": 1.5, "chests": [4.0, 5.0], "luck": 1.4, "blocked": 18.0,
 		"obstacle": "rocks", "scatter": 120.0, "scatter_kind": "rocks", "tint": Color(0.33, 0.32, 0.3, 0.6)},
 	# Rare: dark purple rocks under sparkling moonlight. Hardly any campfires,
 	# but moon beams (safe from the dark, though they don't refill your torch),

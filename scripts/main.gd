@@ -30,6 +30,7 @@ var sfx: Sfx       # sound effects
 
 var elapsed := 0.0
 var spawn_timer := 1.5
+var spawn_carry := 0.0  # leftover part of a fractional steady spawn
 var mix_credit := {}  # keeps each window's monster mix exact (see _pick_kind)
 var spawn_backlog: Array = []  # monsters waiting for room under MAX_ENEMIES
 var event_next: Array = []     # next time for each GameData.SPAWN_EVENTS entry
@@ -346,9 +347,11 @@ func _spawn(delta: float) -> void:
 			spawn_timer = 1.0
 			break
 		spawn_timer += maxf(float(w["every"]), 0.05)
-		# A fraction (3.5 monsters) is a chance of one more, so it averages out
-		var mobs := float(w["mobs"])
-		var count := int(mobs) + (1 if randf() < mobs - floorf(mobs) else 0)
+		# A fraction (6.67 monsters) carries over to the next spawn, so the
+		# mobs per minute come out exact and the same every run
+		spawn_carry += float(w["mobs"])
+		var count := int(floorf(spawn_carry + 0.0001))
+		spawn_carry -= count
 		for k in count:
 			spawn_backlog.append(_pick_kind(w["mix"]))
 	# Timed spawn events

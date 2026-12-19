@@ -13,9 +13,9 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
-const XP_BASE := 2.0
+const XP_BASE := 10.0
 const XP_PER_LEVEL := 2.0
-const XP_CURVE := 3.2
+const XP_CURVE := 2.4
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6

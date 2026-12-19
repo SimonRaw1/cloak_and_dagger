@@ -38,7 +38,7 @@ const TYPES := {
 		"orb": 0.5, "food": 0.25, "kit": 0.05, "item": 0.0, "magnet": 0.1, "h": 80.0,
 		"eye": Color(0.6, 0.85, 1.0), "eyes": [Vector2(1, -67), Vector2(6, -67)], "eye_size": 1.8},
 	# Bosses: their numbers are on the Bosses tab of the design sheet
-	"horror": {"hp": 1300.0, "boss": true, "speed": 155.0, "vary": 0.0, "dmg": 20.0, "r": 40.0, "xp": 100,
+	"horror": {"hp": 1300.0, "boss": true, "speed": 155.0, "vary": 0.0, "dmg": 20.0, "r": 40.0, "xp": 300,
 		"orb": 1.0, "food": 1.0, "kit": 0.1, "item": 1.0, "magnet": 0.0, "h": 110.0,
 		"eye": Color(1.0, 0.3, 0.85), "eyes": [Vector2(-10, -78), Vector2(2, -84), Vector2(14, -78)], "eye_size": 3.4},
 }

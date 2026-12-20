@@ -23,7 +23,7 @@ const TYPES := {
 	"hound": {"hp": 18.0, "speed": 0.0, "dmg": 8.0, "r": 14.0, "xp": 6,
 		"orb": 0.04, "food": 0.015, "kit": 0.005, "item": 0.0, "magnet": 0.01, "h": 34.0,
 		"eye": Color(1.0, 0.85, 0.25), "eyes": [Vector2(19, -27), Vector2(23, -27)], "eye_size": 1.8},
-	"brute": {"hp": 120.0, "speed": 120.0, "vary": 0.125, "dmg": 18.0, "r": 24.0, "xp": 12,
+	"brute": {"hp": 120.0, "speed": 120.0, "vary": 0.125, "dmg": 16.0, "r": 24.0, "xp": 12,
 		"orb": 0.1, "food": 0.05, "kit": 0.01, "item": 0.0, "magnet": 0.02, "h": 60.0,
 		"eye": Color(0.7, 0.9, 1.0), "eyes": [Vector2(12, -47), Vector2(18, -46)], "eye_size": 2.4},
 	# Bristle Fly: only comes in swarms (SPAWN_EVENTS). Its speed is set by

@@ -13,7 +13,7 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
-const XP_BASE := 12.0
+const XP_BASE := 14.0
 const XP_PER_LEVEL := 2.0
 const XP_CURVE := 2.5
 const XP_LEVEL_MULT := 2.0
@@ -141,19 +141,19 @@ const SPAWN_WINDOWS := [
 	{"from": 420, "to": 480, "mobs": 20, "every": 5.0, "mix": {"crawler": 85, "hound": 10, "brute": 5}},
 	{"from": 480, "to": 540, "mobs": 18.67, "every": 3.5, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
 	{"from": 540, "to": 600, "mobs": 18, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 600, "to": 660, "mobs": 30, "every": 4.0, "mix": {"crawler": 60, "hound": 20, "brute": 20}},
-	{"from": 660, "to": 720, "mobs": 27, "every": 3.0, "mix": {"crawler": 40, "hound": 30, "brute": 30}},
+	{"from": 600, "to": 660, "mobs": 30, "every": 4.0, "mix": {"crawler": 60, "hound": 30, "brute": 10}},
+	{"from": 660, "to": 720, "mobs": 27, "every": 3.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
 	{"from": 720, "to": 780, "mobs": 33, "every": 3.0, "mix": {"crawler": 75, "hound": 25}},
 	{"from": 780, "to": 840, "mobs": 36, "every": 3.0, "mix": {"crawler": 50, "hound": 30, "brute": 20}},
 	{"from": 840, "to": 900, "mobs": 39, "every": 3.0, "mix": {"crawler": 70, "hound": 20, "brute": 10}},
-	{"from": 900, "to": 960, "mobs": 42, "every": 3.0, "mix": {"crawler": 35, "hound": 30, "brute": 35}},
+	{"from": 900, "to": 960, "mobs": 42, "every": 3.0, "mix": {"crawler": 35, "hound": 35, "brute": 30}},
 	{"from": 960, "to": 1020, "mobs": 51.33, "every": 3.5, "mix": {"crawler": 65, "hound": 30, "brute": 5}},
-	{"from": 1020, "to": 1080, "mobs": 48, "every": 3.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
+	{"from": 1020, "to": 1080, "mobs": 48, "every": 3.0, "mix": {"crawler": 40, "hound": 40, "brute": 20}},
 	{"from": 1080, "to": 1140, "mobs": 51, "every": 3.0, "mix": {"crawler": 50, "hound": 40, "brute": 10}},
 	{"from": 1140, "to": 1200, "mobs": 54, "every": 3.0, "mix": {"crawler": 55, "hound": 30, "brute": 15}},
 	{"from": 1200, "to": 1260, "mobs": 57, "every": 3.0, "mix": {"crawler": 30, "hound": 35, "brute": 35}},
 	{"from": 1260, "to": 1320, "mobs": 80, "every": 4.0, "mix": {"crawler": 60, "hound": 40}},
-	{"from": 1320, "to": 1380, "mobs": 63, "every": 3.0, "mix": {"crawler": 30, "hound": 25, "brute": 45}},
+	{"from": 1320, "to": 1380, "mobs": 63, "every": 3.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
 	{"from": 1380, "to": 1440, "mobs": 66, "every": 3.0, "mix": {"crawler": 55, "hound": 40, "brute": 5}},
 	{"from": 1440, "to": 1500, "mobs": 69, "every": 3.0, "mix": {"crawler": 50, "hound": 30, "brute": 20}},
 	{"from": 1500, "to": 1560, "mobs": 72, "every": 3.0, "mix": {"crawler": 30, "hound": 25, "brute": 45}},
@@ -641,7 +641,7 @@ const SKILLS := {
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 5, "hi": 10},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
 			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 5, "hi": 10},
-			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 5, "hi": 12},
+			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 10, "hi": 14},
 		],
 	},
 	"backstab": {
@@ -670,7 +670,7 @@ const SKILLS := {
 	"fan": {
 		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
 		"desc": "Throw 20 knives out all around you.",
-		"base": {"damage": 12.0, "cooldown": 4.0, "count": 20, "pierce": 0, "radius": 260.0},
+		"base": {"damage": 14.0, "cooldown": 4.0, "count": 20, "pierce": 0, "radius": 260.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 9, "hi": 14},
 			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},

@@ -26,7 +26,8 @@ code, in a scratchy hand-inked style, so you can swap in your own art later.
 | Pick a level-up card | 1-4 or click | D-pad + A |
 | Reroll level-up spells | R | Y |
 | Restart after dying | R | |
-| Back to the class menu | Pause screen or death screen: **Main menu** | |
+| Resume | Pause screen: **Resume** (or Esc / P again) | Start |
+| Back to the class menu | Death screen: **Main menu**. Pause screen: **Main menu** asks "Are you sure you want to end your current run?" first (**Yes, end run** / **No, keep playing**; Esc also backs out) | |
 
 The level-up screen shows each choice as a card: icon, rarity, name, and "New spell" or "Upgrade", with NEW in the corner for a spell you don't have yet. The card you point at lifts and glows in its rarity's colour. Along the bottom are the spells you have; hover one to see what it does and the upgrades it has. See `docs/level_up.png`.
 

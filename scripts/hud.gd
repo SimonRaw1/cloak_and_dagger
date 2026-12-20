@@ -42,6 +42,8 @@ var choice_title: Label
 var minimap: Minimap
 var choices: Array = []
 var pause_panel: Control
+var pause_buttons: Control   # Resume / Main menu
+var pause_confirm: Control   # "End your current run?" Yes / No
 var over_panel: Control
 var over_label: Label
 var over_title: Label
@@ -213,8 +215,10 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("restart"):
 			_restart()
 	elif Input.is_action_just_pressed("pause"):
-		pause_panel.visible = not pause_panel.visible
-		get_tree().paused = pause_panel.visible
+		if pause_panel.visible and pause_confirm.visible:
+			_pause_confirm(false)   # Esc on the "are you sure" backs out to the pause menu
+		else:
+			_set_paused(not pause_panel.visible)
 
 
 ## "+1 Twig (12)": what you picked up and how many you now have in all.
@@ -902,13 +906,47 @@ func _build_pause(root: Control) -> void:
 		+ RANGE_HELP)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
+	pause_buttons = VBoxContainer.new()
+	pause_buttons.add_theme_constant_override("separation", 12)
+	v.add_child(pause_buttons)
+	pause_buttons.add_child(_pause_button("Resume", func(): _set_paused(false)))
+	pause_buttons.add_child(_pause_button("Main menu", func(): _pause_confirm(true)))
+	# Asked before leaving: going to the menu ends the run
+	pause_confirm = VBoxContainer.new()
+	pause_confirm.add_theme_constant_override("separation", 12)
+	pause_confirm.visible = false
+	v.add_child(pause_confirm)
+	var q := _label(20, "Are you sure you want to end your current run?")
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_confirm.add_child(q)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pause_confirm.add_child(row)
+	row.add_child(_pause_button("Yes, end run", func(): main.go_to_menu()))
+	row.add_child(_pause_button("No, keep playing", func(): _pause_confirm(false)))
+
+
+func _pause_button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
-	b.text = "Main menu"
+	b.text = text
 	b.custom_minimum_size = Vector2(220, 46)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", 18)
-	b.pressed.connect(func(): main.go_to_menu())
-	v.add_child(b)
+	b.pressed.connect(on_press)
+	return b
+
+
+func _set_paused(on: bool) -> void:
+	pause_panel.visible = on
+	get_tree().paused = on
+	_pause_confirm(false)
+
+
+## Swaps the pause menu's buttons for the "end your current run?" question, or back.
+func _pause_confirm(on: bool) -> void:
+	pause_confirm.visible = on
+	pause_buttons.visible = not on
 
 
 func _build_game_over(root: Control) -> void:

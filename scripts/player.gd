@@ -158,6 +158,35 @@ func add_skill(id: String) -> void:
 	skills[id] = Upgrades.new_state(GameData.SKILLS[id])
 
 
+## Whether a spell type may go in the last spell slot (GameData.UTILITY_TYPES).
+static func is_utility(id: String) -> bool:
+	return GameData.SKILLS[id].get("type", "") in GameData.UTILITY_TYPES
+
+
+## Your spells by slot, "" for an empty one. The last slot holds the first
+## defence, movement or utility spell you learned; the rest fill the others.
+func spell_slots() -> Array:
+	var last := ""
+	var normal := []
+	for id in skills:
+		if last == "" and is_utility(id):
+			last = id
+		else:
+			normal.append(id)
+	while normal.size() < GameData.MAX_SKILL_SLOTS - 1:
+		normal.append("")
+	normal.append(last)
+	return normal
+
+
+## Whether there's a free slot this new spell can go in.
+func can_learn(id: String) -> bool:
+	var slots := spell_slots()
+	if is_utility(id) and slots.back() == "":
+		return true
+	return slots.slice(0, -1).has("")
+
+
 func add_item(id: String) -> void:
 	items[id] = Upgrades.new_state(GameData.ITEMS[id])
 	if id == "flint":

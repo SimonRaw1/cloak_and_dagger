@@ -616,7 +616,7 @@ func _item_choice_pool() -> Array:
 			var c := _upgrade_choice("item", id, def, player.items[id])
 			if not c.is_empty():
 				pool.append(c)
-		elif player.items.size() < player.max_items:
+		elif player.items.size() < player.max_items and not def.get("cut", false):
 			pool.append(_new_choice("item", id, def))
 	pool.shuffle()
 	var out := pool.slice(0, 3)
@@ -625,8 +625,8 @@ func _item_choice_pool() -> Array:
 	return out
 
 
-## Up to 3 random spell cards from your class (a new spell while a spell slot
-## is free, or an upgrade card for a spell you have). Restoking the torch is
+## Up to 3 random spell cards from your class (a new spell while a slot
+## it can go in is free, or an upgrade card for a spell you have). Restoking the torch is
 ## offered as a small button beside Reroll instead of a card.
 func _build_choices() -> Array:
 	var pool := []
@@ -636,7 +636,7 @@ func _build_choices() -> Array:
 			var c := _upgrade_choice("skill", id, def, player.skills[id])
 			if not c.is_empty():
 				pool.append(c)
-		elif player.skills.size() < GameData.MAX_SKILL_SLOTS:
+		elif player.can_learn(id):
 			pool.append(_new_choice("skill", id, def))
 	pool.shuffle()
 	var out := pool.slice(0, 3)

@@ -318,16 +318,19 @@ func refresh_slots() -> void:
 		c.queue_free()
 	for c in items_row.get_children():
 		c.queue_free()
-	var ids := p.skills.keys()
-	for i in GameData.MAX_SKILL_SLOTS:
-		if i < ids.size():
+	var ids := p.spell_slots()
+	for i in ids.size():
+		if i == ids.size() - 1:
+			skills_row.add_child(_slot_gap(UTILITY_GAP))
+		if ids[i] != "":
 			skills_row.add_child(_slot(ids[i], GameData.SKILLS[ids[i]], p.skills[ids[i]]))
 		else:
-			skills_row.add_child(_slot("", {}, {}))
+			var e := _slot("", {}, {})
+			if i == ids.size() - 1:
+				_utility_tip(e)
+			skills_row.add_child(e)
 	# After the spell slots: the Ultimate's own slot, edged in gold
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(8, 0)
-	skills_row.add_child(gap)
+	skills_row.add_child(_slot_gap(8))
 	if p.ultimate != "":
 		skills_row.add_child(_slot(p.ultimate, GameData.ULTIMATES[p.ultimate], p.ult_state, "ult"))
 	else:
@@ -338,6 +341,23 @@ func refresh_slots() -> void:
 			items_row.add_child(_slot(ids[i], GameData.ITEMS[ids[i]], p.items[ids[i]], "item"))
 		else:
 			items_row.add_child(_slot("", {}, {}, "item"))
+
+
+## Extra space before the last spell slot (defence, movement or utility only).
+const UTILITY_GAP := 5.0
+
+
+func _slot_gap(w: float) -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(w, 0)
+	return gap
+
+
+## The empty last spell slot says what can go in it when you point at it.
+func _utility_tip(ic: SpellIcon) -> void:
+	ic.set_tip({"title": "Empty slot", "lines": [["Only takes a defence, movement or utility spell.", Color(1.0, 0.82, 0.3)]]})
+	ic.mouse_entered.connect(_show_tip.bind(ic))
+	ic.mouse_exited.connect(_hide_tip)
 
 
 ## Cooldown shadows on the spell icons: the share of each cooldown left.
@@ -730,7 +750,7 @@ func _card(c: Dictionary, index: int) -> Button:
 	var foot := ""
 	match c["type"]:
 		"skill":
-			foot = "Takes a spell slot · %d/%d" % [p.skills.size() + 1, GameData.MAX_SKILL_SLOTS] if c.get("new", false) else "Improves a spell you know"
+			foot = _spell_slot_text(p, c["id"]) if c.get("new", false) else "Improves a spell you know"
 		"item":
 			foot = "Takes an item slot · %d/%d" % [p.items.size() + 1, p.max_items] if c.get("new", false) else "Improves an item you carry"
 		"ultimate":
@@ -814,6 +834,15 @@ func _rule() -> Control:
 	return wrap
 
 
+## Which slot a new spell would take, for the foot of its card.
+func _spell_slot_text(p: Player, id: String) -> String:
+	var slots := p.spell_slots()
+	if Player.is_utility(id) and slots.back() == "":
+		return "Takes your defence / movement / utility slot"
+	var normal := slots.slice(0, -1)
+	return "Takes a spell slot · %d/%d" % [normal.size() - normal.count("") + 1, normal.size()]
+
+
 func _card_label(sz: int, text: String, col: Color = Color.WHITE) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -831,16 +860,19 @@ func _fill_levelup_bar() -> void:
 		levelup_bar.remove_child(c)
 		c.queue_free()
 	var p: Player = main.player
-	var ids := p.skills.keys()
-	for i in GameData.MAX_SKILL_SLOTS:
-		if i < ids.size():
+	var ids := p.spell_slots()
+	for i in ids.size():
+		if i == ids.size() - 1:
+			levelup_bar.add_child(_slot_gap(UTILITY_GAP))
+		if ids[i] != "":
 			var d: Dictionary = GameData.SKILLS[ids[i]]
 			levelup_bar.add_child(_tip_icon(ids[i], d, SpellIcon.tooltip_for(d, p.skills[ids[i]], false), false))
 		else:
-			levelup_bar.add_child(SpellIcon.make("", {}, 40))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(6, 0)
-	levelup_bar.add_child(gap)
+			var blank := SpellIcon.make("", {}, 40)
+			if i == ids.size() - 1:
+				_utility_tip(blank)
+			levelup_bar.add_child(blank)
+	levelup_bar.add_child(_slot_gap(8))
 	if p.ultimate != "":
 		var ud: Dictionary = GameData.ULTIMATES[p.ultimate]
 		levelup_bar.add_child(_tip_icon(p.ultimate, ud, SpellIcon.tooltip_for(ud, p.ult_state, true), true))

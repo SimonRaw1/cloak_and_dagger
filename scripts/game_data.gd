@@ -4,8 +4,11 @@ extends RefCounted
 ## Change values here to rebalance the game.
 
 const DARKNESS := Color(0.10, 0.09, 0.13)  # how dark the unlit world is (0 = pitch black)
-const MAX_SKILL_SLOTS := 5         # normal spells; the Ultimate has its own 6th slot
-const MAX_ITEM_SLOTS := 6
+const MAX_SKILL_SLOTS := 5         # spells; the Ultimate has its own 6th slot
+## The last spell slot only takes spells of these types (each spell's "type").
+## Once it's taken, more of them can go in the normal slots like any other.
+const UTILITY_TYPES := ["Defence", "Movement", "Utility"]
+const MAX_ITEM_SLOTS := 5          # Second Satchel (crafting) adds a 6th
 const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their turn
 
 # Levels
@@ -13,9 +16,9 @@ const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
 ## Level 1 to 2 is XP_FIRST * XP_LEVEL_MULT instead.
 const XP_FIRST := 5.0
-const XP_BASE := 14.0
+const XP_BASE := 16.0
 const XP_PER_LEVEL := 2.0
-const XP_CURVE := 2.5
+const XP_CURVE := 2.3
 const XP_LEVEL_MULT := 2.0
 ## The level-up at this level offers 3 of your class's 6 ultimates instead of spells.
 const ULT_LEARN_LEVEL := 6
@@ -118,7 +121,7 @@ static func boss_hp_mult(n: int) -> float:
 	return mult
 ## Wolves (hounds) run at this one fixed speed, slower than every class, so
 ## you can just outrun them but not get round them easily from in front.
-const HOUND_SPEED := 155.0
+const HOUND_SPEED := 158.0
 ## Spawning is a fixed schedule: the same monsters at the same times every
 ## run, however fast you kill. (The Spawning tab of the design sheet.)
 ##
@@ -170,7 +173,7 @@ const FLY_TOAST := "A droning fills the dark... flies!"
 ## Bristle Fly speed (Enemy.TYPES "fly"): it drifts between FLY_SPEED_MIN and
 ## FLY_SPEED_MAX all the time, and every FLY_BURST_GAP [least, most] s it
 ## darts at FLY_BURST_SPEED for FLY_BURST_TIME s.
-const FLY_SPEED_MIN := 100.0
+const FLY_SPEED_MIN := 120.0
 const FLY_SPEED_MAX := 160.0
 const FLY_BURST_SPEED := 180.0
 const FLY_BURST_TIME := 1.5
@@ -622,11 +625,12 @@ const PCT_MULT := [1.0, 1.3, 1.7]
 #   unlock:    the first card turns the effect on at "unlock" (and says
 #              "text"); after that it is a pct upgrade
 #   legendary: only on Legendary cards, and only once
+# "type" is the sheet's Type column (see UTILITY_TYPES for the last slot).
 # "range" is "light" for direct attacks that only reach monsters in your
 # torch light, or "area" for spells that reach past it.
 const SKILLS := {
 	"dagger": {
-		"name": "Thrown Daggers", "abbr": "DGR", "class": "rogue", "range": "light", "color": Color(0.75, 0.78, 0.85),
+		"name": "Thrown Daggers", "type": "Projectile", "abbr": "DGR", "class": "rogue", "range": "light", "color": Color(0.75, 0.78, 0.85),
 		"desc": "Hurl a dagger at the nearest monster in your light.",
 		"base": {"damage": 12.0, "cooldown": 1.0, "count": 1, "pierce": 0},
 		"upgrades": [
@@ -637,18 +641,18 @@ const SKILLS := {
 		],
 	},
 	"orbit": {
-		"name": "Shadow Blades", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
+		"name": "Shadow Blades", "type": "Orbit", "abbr": "BLD", "class": "rogue", "range": "area", "color": Color(0.55, 0.45, 0.75),
 		"desc": "Two shadow blades circle you, cutting anything between you and their tips.",
 		"base": {"damage": 15.0, "count": 2, "spin": 2.6, "knockback": 10.0},
 		"upgrades": [
 			{"id": "damage", "name": "Damage", "type": "pct", "stat": "damage", "lo": 5, "hi": 10},
 			{"id": "count", "name": "Blades", "type": "count", "stat": "count"},
 			{"id": "spin", "name": "Spin speed", "type": "pct", "stat": "spin", "lo": 5, "hi": 10},
-			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 10, "hi": 14},
+			{"id": "knockback", "name": "Knockback", "type": "pct", "stat": "knockback", "lo": 15, "hi": 20},
 		],
 	},
 	"backstab": {
-		"name": "Backstab", "abbr": "BST", "class": "rogue", "range": "light", "color": Color(0.8, 0.3, 0.3),
+		"name": "Backstab", "type": "Melee", "abbr": "BST", "class": "rogue", "range": "light", "color": Color(0.8, 0.3, 0.3),
 		"desc": "Strike the strongest monster in your light from behind for heavy damage. Bosses first.",
 		"base": {"damage": 30.0, "cooldown": 3.0, "count": 1},
 		"upgrades": [
@@ -658,7 +662,7 @@ const SKILLS := {
 		],
 	},
 	"poison": {
-		"name": "Poison Darts", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
+		"name": "Poison Darts", "type": "Projectile", "abbr": "PSN", "class": "rogue", "range": "light", "color": Color(0.45, 0.8, 0.3),
 		"desc": "Fire a dart that flies after the monster with the highest max health in your light that isn't poisoned yet, and poisons it for 4 seconds.",
 		"base": {"damage": 10.0, "duration": 4.0, "cooldown": 1.2, "count": 1, "spread": 0},
 		"upgrades": [
@@ -671,7 +675,7 @@ const SKILLS := {
 		],
 	},
 	"fan": {
-		"name": "Fan of Knives", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
+		"name": "Fan of Knives", "type": "Area", "abbr": "FAN", "class": "rogue", "range": "area", "color": Color(0.7, 0.7, 0.6),
 		"desc": "Throw 20 knives out all around you.",
 		"base": {"damage": 14.0, "cooldown": 4.0, "count": 20, "pierce": 0, "radius": 260.0},
 		"upgrades": [
@@ -682,7 +686,7 @@ const SKILLS := {
 		],
 	},
 	"grenade": {
-		"name": "Dagger Grenade", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
+		"name": "Dagger Grenade", "type": "Projectile", "abbr": "GRN", "class": "rogue", "range": "light", "color": Color(0.8, 0.6, 0.35),
 		"desc": "Throw a grenade at the strongest monster in your light. It bursts into 20 tiny daggers that fly out 150 px, each hitting the first monster it meets.",
 		# damage: per dagger. count: daggers. radius: how far they fly (px).
 		"base": {"damage": 16.0, "cooldown": 5.5, "count": 20, "pierce": 0, "radius": 150.0},
@@ -695,7 +699,7 @@ const SKILLS := {
 		],
 	},
 	"wake": {
-		"name": "Razor Wake", "abbr": "RZW", "class": "rogue", "range": "area", "color": Color(0.7, 0.55, 0.45),
+		"name": "Razor Wake", "type": "Trap", "abbr": "RZW", "class": "rogue", "range": "area", "color": Color(0.7, 0.55, 0.45),
 		"desc": "Throw a spiked mat down behind you, across your path. Monsters walking over it take 18 damage a second. Lasts 4 seconds.",
 		# damage: per second on the mat. length/width: the mat (px), both grown by Size.
 		# barbed: how much monsters on it are slowed (Legendary card).
@@ -709,9 +713,8 @@ const SKILLS := {
 				"text": "Monsters on the mat are slowed by 30%."},
 		],
 	},
-	# CUT for now (not in the Rogue's spell list). Kept so it can come back.
 	"step": {
-		"name": "Shadow Step", "abbr": "STP", "class": "rogue", "range": "area", "color": Color(0.4, 0.35, 0.6),
+		"name": "Shadow Step", "type": "Movement", "abbr": "STP", "class": "rogue", "range": "area", "color": Color(0.4, 0.35, 0.6),
 		"desc": "Blink a short way in the direction you move, cutting monsters you pass through.",
 		# distance: how far you blink (px)
 		"base": {"damage": 22.0, "cooldown": 6.0, "distance": 187.0, "slow": 0.0, "trail": 0.0},
@@ -724,7 +727,7 @@ const SKILLS := {
 		],
 	},
 	"smoke": {
-		"name": "Smoke Bomb", "abbr": "SMK", "class": "rogue", "range": "area", "color": Color(0.6, 0.62, 0.66),
+		"name": "Smoke Bomb", "type": "Defence", "abbr": "SMK", "class": "rogue", "range": "area", "color": Color(0.6, 0.62, 0.66),
 		"desc": "When you are hit, drop smoke. Monsters inside lose track of you for 2 seconds and try to run out of it.",
 		"base": {"cooldown": 8.0, "duration": 2.0, "radius": 130.0, "flee": 1.0, "touch": 0.0},
 		"upgrades": [
@@ -738,7 +741,7 @@ const SKILLS := {
 		],
 	},
 	"cloak": {
-		"name": "Night Cloak", "abbr": "CLK", "class": "rogue", "range": "area", "color": Color(0.3, 0.3, 0.45),
+		"name": "Night Cloak", "type": "Defence", "abbr": "CLK", "class": "rogue", "range": "area", "color": Color(0.3, 0.3, 0.45),
 		"desc": "Every few seconds, vanish for 1 second. Monsters lose you and wander off, and your light is hidden. New attacks wait until you reappear; Shadow Blades and running spells carry on.",
 		"base": {"cooldown": 10.0, "duration": 1.0, "move": 1.0, "attack": 0},
 		"upgrades": [
@@ -847,10 +850,10 @@ const ULTIMATES := {
 
 # ----------------------------------------------------------------- items --
 # Passive items from chests. Same card system as spells. "class" is "any" or
-# the one class that can find it.
+# the one class that can find it. "cut": true keeps an item out of chests.
 const ITEMS := {
 	"oil": {
-		"name": "Whale Oil Flask", "abbr": "OIL", "class": "any", "color": Color(0.85, 0.7, 0.35),
+		"name": "Whale Oil Flask", "cut": true, "abbr": "OIL", "class": "any", "color": Color(0.85, 0.7, 0.35),
 		"desc": "Your torch burns 20% slower.",
 		"base": {"burn_time": 1.25, "max_fuel": 1.0, "kill_fuel": 0.0, "restoke": 1.0, "dark_resist": 1.0},
 		"upgrades": [

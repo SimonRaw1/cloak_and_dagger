@@ -49,6 +49,8 @@ func v(id: String) -> Dictionary:
 func active_left(id: String) -> float:
 	if id == "cloak":
 		return maxf(cloak_left, 0.0)
+	if id == "blur":
+		return player.blur_t
 	return 0.0
 
 
@@ -146,6 +148,7 @@ func _process(delta: float) -> void:
 			step_active = player.dashing
 		_step(sd)
 	if has("smoke"): timers["smoke"] = maxf(0.0, float(timers.get("smoke", 0.0)) - sd)
+	if has("blur"): timers["blur"] = maxf(0.0, float(timers.get("blur", 0.0)) - sd)
 	if has("cloak"): _cloak(sd)
 	if has("nova"): _nova(sd)
 	if has("bomb"): _bomb(sd)
@@ -595,6 +598,7 @@ func _step_cuts() -> void:
 
 ## Called by the player when a monster hits them.
 func on_player_hit() -> void:
+	_blur()
 	if not has("smoke") or float(timers.get("smoke", 0.0)) > 0.0:
 		return
 	var s := v("smoke")
@@ -609,6 +613,17 @@ func on_player_hit() -> void:
 	c.position = player.position
 	main.ground_fx.add_child(c)
 	main.sfx.play_fitted("smoke_bomb", float(s["duration"]))
+
+
+## Blur: monsters can't hit you for a moment after one does. The cooldown
+## starts at the hit.
+func _blur() -> void:
+	if not has("blur") or float(timers.get("blur", 0.0)) > 0.0:
+		return
+	var s := v("blur")
+	timers["blur"] = _cd(s)
+	cd_full["blur"] = timers["blur"]
+	player.blur_t = float(s["duration"])
 
 
 func _cloak(delta: float) -> void:

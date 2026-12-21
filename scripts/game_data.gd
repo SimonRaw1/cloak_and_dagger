@@ -568,7 +568,7 @@ const CLASSES := {
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
 		"stats": {"speed": 170.0, "hp": 100.0, "hp_per_level": 1.0, "regen": 0.25, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 250.0},
-		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade", "wake"],
+		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade", "wake", "blur"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
 	"firelighter": {
@@ -627,7 +627,7 @@ const PCT_MULT := [1.0, 1.3, 1.7]
 #   legendary: only on Legendary cards, and only once
 # "type" is the sheet's Type column (see UTILITY_TYPES for the last slot).
 # "range" is "light" for direct attacks that only reach monsters in your
-# torch light, or "area" for spells that reach past it.
+# torch light, "area" for spells that reach past it, or "self".
 const SKILLS := {
 	"dagger": {
 		"name": "Thrown Daggers", "type": "Projectile", "abbr": "DGR", "class": "rogue", "range": "light", "color": Color(0.75, 0.78, 0.85),
@@ -751,6 +751,15 @@ const SKILLS := {
 				"text": "Run 10% faster while hidden."},
 			{"id": "attack", "name": "Cloaked attack", "type": "legendary", "stat": "attack", "value": 1,
 				"text": "Your spells keep attacking while you are cloaked."},
+		],
+	},
+	"blur": {
+		"name": "Blur", "type": "Defence", "abbr": "BLR", "class": "rogue", "range": "self", "color": Color(0.45, 0.65, 0.85),
+		"desc": "After a monster hits you, become unhittable for 1 second. The darkness can still hurt you.",
+		"base": {"cooldown": 6.0, "duration": 1.0},
+		"upgrades": [
+			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 9, "hi": 14},
+			{"id": "cooldown", "name": "Cooldown Reduction", "type": "pct", "stat": "cooldown", "op": "less", "lo": 4, "hi": 9},
 		],
 	},
 	# Fire Lighter spells: kept for when that class opens up. Not offered yet.

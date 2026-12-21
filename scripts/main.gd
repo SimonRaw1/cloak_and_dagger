@@ -674,7 +674,7 @@ func _build_ult_upgrades() -> Array:
 func _new_choice(type: String, id: String, def: Dictionary) -> Dictionary:
 	var text: String = def["desc"]
 	if type == "skill":
-		text += "\n\n" + ("Range: your light" if def["range"] == "light" else "Range: area (past your light)")
+		text += "\n\n" + ("Range: your light" if def["range"] == "light" else "Range: yourself" if def["range"] == "self" else "Range: area (past your light)")
 	return {"type": type, "id": id, "new": true, "tag": "NEW SPELL" if type == "skill" else "NEW ITEM",
 		"title": def["name"], "text": text}
 

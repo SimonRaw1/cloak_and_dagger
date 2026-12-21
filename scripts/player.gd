@@ -112,6 +112,7 @@ var frenzy_move := 1.0  # Shadow Frenzy move speed while it's active
 # Shadow Step: a quick dash from dash_from to dash_to (dash_t counts up to DASH_TIME)
 const DASH_TIME := 0.43
 const DASH_SAFE_AFTER := 0.5  # no damage of any kind during the dash and this long after
+var blur_t := 0.0  # Blur: seconds left of being unhittable by monsters
 var step_immune := 0.0
 var dashing := false
 var stun_t := 0.0  # seconds left stunned: you can't move
@@ -351,10 +352,13 @@ func _process(delta: float) -> void:
 
 	invuln = maxf(0.0, invuln - delta)
 	step_immune = maxf(0.0, step_immune - delta)
+	blur_t = maxf(0.0, blur_t - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	modulate = Color(1.0, 0.35, 0.35) if hurt_flash > 0.0 else Color.WHITE
 	if cloaked:
 		modulate.a = 0.35
+	elif blur_t > 0.0:
+		modulate.a = 0.6
 
 	if sprite:
 		# One image, animated with code: hop, waddle and flip.
@@ -415,7 +419,7 @@ func _update_darkness(delta: float) -> void:
 ## Damage from a monster touching you. Short invulnerability afterwards.
 ## Returns true if the hit landed (not blocked by a moment of safety or dodged).
 func take_hit(amount: float, from: Node = null, source := "") -> bool:
-	if invuln > 0.0 or step_immune > 0.0 or dead:
+	if invuln > 0.0 or step_immune > 0.0 or blur_t > 0.0 or dead:
 		return false
 	invuln = 0.75
 	if dodge > 0.0 and randf() < dodge:
@@ -499,6 +503,8 @@ func _draw() -> void:
 		var k := clampf(main.placing_t / maxf(place_time, 0.01), 0.0, 1.0)
 		draw_arc(Vector2(0, -78), 11, 0, TAU, 24, Color(0, 0, 0, 0.55), 5.0)
 		draw_arc(Vector2(0, -78), 11, -PI / 2, -PI / 2 + TAU * k, 24, Color(1.0, 0.6, 0.2), 4.0)
+	if blur_t > 0.0:
+		_draw_blur()
 	if sprite:
 		return
 	var s: int = main.boil_seed * 7
@@ -547,9 +553,25 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
+## Blur: shaky pale-blue copies of you, sliding from side to side.
+func _draw_blur() -> void:
+	var fade := clampf(blur_t / 0.2, 0.0, 1.0)  # fades as it runs out
+	for i in 4:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var off := side * (9.0 + 8.0 * floorf(i / 2.0) + sin(flicker_t * 38.0 + i * 1.7) * 4.0)
+		var col := Color(0.55, 0.78, 1.0, (0.5 if i < 2 else 0.28) * fade)
+		draw_set_transform(Vector2(off, 0), 0, Vector2(facing, 1))
+		draw_colored_polygon(DashGhost.BODY, col)
+		draw_circle(Vector2(0, -45), 10.5, col)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+
 ## A fading purple silhouette of you (cloak and hood), left behind by Shadow Step.
 class DashGhost extends Node2D:
 	const LIFE := 0.28
+	const BODY: PackedVector2Array = [
+		Vector2(-13, -12), Vector2(-8, -8), Vector2(-4, -12), Vector2(0, -7), Vector2(4, -12),
+		Vector2(8, -8), Vector2(13, -12), Vector2(9, -36), Vector2(0, -42), Vector2(-9, -36)]
 	var facing := 1.0
 	var t := 0.0
 	func _process(delta: float) -> void:
@@ -561,7 +583,5 @@ class DashGhost extends Node2D:
 	func _draw() -> void:
 		var col := Color(0.42, 0.32, 0.78, 0.5 * (1.0 - t / LIFE))
 		draw_set_transform(Vector2.ZERO, 0, Vector2(facing, 1))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-13, -12), Vector2(-8, -8), Vector2(-4, -12), Vector2(0, -7), Vector2(4, -12),
-			Vector2(8, -8), Vector2(13, -12), Vector2(9, -36), Vector2(0, -42), Vector2(-9, -36)]), col)
+		draw_colored_polygon(BODY, col)
 		draw_circle(Vector2(0, -45), 10.5, col)

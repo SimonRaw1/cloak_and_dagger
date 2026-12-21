@@ -114,6 +114,8 @@ static func tooltip_for(p_def: Dictionary, state: Dictionary, is_ult: bool, is_i
 		lines.append(["Item - always active", Color(0.9, 0.9, 0.9)])
 	else:
 		var reach := "Reaches past your light" if p_def.get("range", "") == "area" else "Only in your light"
+		if p_def.get("range", "") == "self":
+			reach = "Only affects you"
 		lines.append([reach, Color(0.9, 0.9, 0.9)])
 		var cd := ""
 		if v.has("cooldown"):
@@ -307,6 +309,16 @@ func _glyph(col: Color) -> void:
 		"smoke":
 			_cloud(Vector2(0, 4), 1.1, Color(0.6, 0.6, 0.65))
 			_cloud(Vector2(4, -2), 0.7, Color(0.8, 0.8, 0.85))
+		"blur":
+			# Three hooded figures sliding apart, the middle one solid
+			for i in [-2, 2, -1, 1, 0]:
+				var c := Color(col.lightened(0.25), 1.0 if i == 0 else 0.45 if absi(i) == 1 else 0.22)
+				var o := Vector2(i * 13, 4)
+				draw_colored_polygon(PackedVector2Array([o + Vector2(0, -20), o + Vector2(13, -6), o + Vector2(18, 34), o + Vector2(-18, 34), o + Vector2(-13, -6)]), c)
+				draw_circle(o + Vector2(0, -20), 14, c)
+			draw_circle(Vector2(0, -15), 9, Color(0.03, 0.04, 0.08))
+			draw_circle(Vector2(-4, -16), 2, Color(0.9, 0.95, 1.0))
+			draw_circle(Vector2(4, -16), 2, Color(0.9, 0.95, 1.0))
 		"cloak":
 			var hood := PackedVector2Array([Vector2(0, -40), Vector2(30, -10), Vector2(36, 40), Vector2(-36, 40), Vector2(-30, -10)])
 			draw_colored_polygon(hood, Color(0.18, 0.18, 0.3))

@@ -733,7 +733,7 @@ func _card(c: Dictionary, index: int) -> Button:
 	elif def.has("desc"):
 		text = def["desc"]
 		if def.has("range"):
-			text += "\n\n[color=#a89f8c][font_size=13]%s[/font_size][/color]" % ("Only hits in your light" if def["range"] == "light" else "Reaches past your light")
+			text += "\n\n[color=#a89f8c][font_size=13]%s[/font_size][/color]" % ("Only hits in your light" if def["range"] == "light" else "Only affects you" if def["range"] == "self" else "Reaches past your light")
 	else:
 		text = c["text"]
 	if text.length() > 160:

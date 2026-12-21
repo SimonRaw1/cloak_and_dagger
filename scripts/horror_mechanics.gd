@@ -394,7 +394,7 @@ class BeamFlame extends Node2D:
 			return
 		var p: Player = main.player
 		var frame := Engine.get_process_frames()
-		if burned_frame != frame and p.position.distance_to(position) < 12.0 + p.radius:
+		if burned_frame != frame and p.blur_t <= 0.0 and p.position.distance_to(position) < 12.0 + p.radius:
 			burned_frame = frame
 			p.hurt(dps * delta * p.armour, "Night Horror's beam flames")
 			p.hurt_flash = maxf(p.hurt_flash, 0.05)

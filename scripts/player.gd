@@ -416,12 +416,18 @@ func _update_darkness(delta: float) -> void:
 		hp = minf(max_hp, hp + regen * delta)
 
 
-## Damage from a monster touching you. Short invulnerability afterwards.
+## A hit from a monster: its touch, or a boss's beam, moon or charge.
+## Afterwards nothing can hit you for HIT_SAFE_TIME, and that same monster
+## can't (with any attack) for SAME_MOB_HIT_GAP.
 ## Returns true if the hit landed (not blocked by a moment of safety or dodged).
 func take_hit(amount: float, from: Node = null, source := "") -> bool:
 	if invuln > 0.0 or step_immune > 0.0 or blur_t > 0.0 or dead:
 		return false
-	invuln = 0.75
+	if from is Enemy:
+		if main.elapsed < from.next_hit:
+			return false
+		from.next_hit = main.elapsed + GameData.SAME_MOB_HIT_GAP
+	invuln = GameData.HIT_SAFE_TIME
 	if dodge > 0.0 and randf() < dodge:
 		main.hud.toast("Dodged!")
 		return false

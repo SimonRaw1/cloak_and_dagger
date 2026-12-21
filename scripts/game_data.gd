@@ -11,6 +11,10 @@ const UTILITY_TYPES := ["Defence", "Movement", "Utility"]
 const MAX_ITEM_SLOTS := 5          # Second Satchel (crafting) adds a 6th
 const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their turn
 
+# Being hit
+const HIT_SAFE_TIME := 0.25        # seconds after any hit before another monster can hit you
+const SAME_MOB_HIT_GAP := 1.0      # seconds before the same monster can hit you again
+
 # Levels
 ## XP to go from level L to L+1 (the Levelling tab of the design sheet):
 ## (XP_BASE + XP_PER_LEVEL * L + L ^ XP_CURVE) * XP_LEVEL_MULT, rounded down.
@@ -755,7 +759,7 @@ const SKILLS := {
 	},
 	"blur": {
 		"name": "Blur", "type": "Defence", "abbr": "BLR", "class": "rogue", "range": "self", "color": Color(0.45, 0.65, 0.85),
-		"desc": "After a monster hits you, become unhittable for 1 second. The darkness can still hurt you.",
+		"desc": "After a monster hits you, become unhittable for the next 1 second. The darkness can still hurt you.",
 		"base": {"cooldown": 6.0, "duration": 1.0},
 		"upgrades": [
 			{"id": "duration", "name": "Duration", "type": "pct", "stat": "duration", "lo": 9, "hi": 14},

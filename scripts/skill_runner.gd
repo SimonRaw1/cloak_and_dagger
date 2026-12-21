@@ -616,14 +616,15 @@ func on_player_hit() -> void:
 
 
 ## Blur: monsters can't hit you for a moment after one does. The cooldown
-## starts at the hit.
+## starts at the hit; its duration starts once the short safety every hit
+## gives (HIT_SAFE_TIME) is over, so it always adds its full time.
 func _blur() -> void:
 	if not has("blur") or float(timers.get("blur", 0.0)) > 0.0:
 		return
 	var s := v("blur")
 	timers["blur"] = _cd(s)
 	cd_full["blur"] = timers["blur"]
-	player.blur_t = float(s["duration"])
+	player.blur_t = GameData.HIT_SAFE_TIME + float(s["duration"])
 
 
 func _cloak(delta: float) -> void:

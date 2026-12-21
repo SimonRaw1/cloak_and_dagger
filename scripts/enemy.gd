@@ -54,6 +54,7 @@ var hp := 10.0
 var max_hp := 10.0
 var speed := 90.0
 var damage := 6.0
+var next_hit := 0.0  # run time from which it can hit you again (GameData.SAME_MOB_HIT_GAP)
 var radius := 12.0
 var xp_value := 1
 var dead := false

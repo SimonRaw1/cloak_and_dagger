@@ -135,27 +135,27 @@ const SPAWN_WINDOWS := [
 	{"from": 60, "to": 120, "mobs": 10, "every": 5.0, "mix": {"crawler": 65, "hound": 35}},
 	{"from": 120, "to": 180, "mobs": 10, "every": 4.0, "mix": {"crawler": 65, "hound": 30, "brute": 5}},
 	{"from": 180, "to": 240, "mobs": 6.67, "every": 5.0, "mix": {"crawler": 65, "hound": 25, "brute": 10}},
-	{"from": 240, "to": 300, "mobs": 12.60, "every": 4.5, "mix": {"crawler": 60, "hound": 35, "brute": 5}},
+	{"from": 240, "to": 300, "mobs": 12.6, "every": 4.5, "mix": {"crawler": 60, "hound": 35, "brute": 5}},
 	{"from": 300, "to": 360, "mobs": 14, "every": 4.0, "mix": {"crawler": 75, "hound": 25}},
-	{"from": 360, "to": 420, "mobs": 14.40, "every": 4.5, "mix": {"crawler": 55, "hound": 25, "brute": 20}},
+	{"from": 360, "to": 420, "mobs": 14.4, "every": 4.5, "mix": {"crawler": 55, "hound": 30, "brute": 15}},
 	{"from": 420, "to": 480, "mobs": 20, "every": 5.0, "mix": {"crawler": 85, "hound": 10, "brute": 5}},
-	{"from": 480, "to": 540, "mobs": 18.67, "every": 3.5, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
-	{"from": 540, "to": 600, "mobs": 18, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
-	{"from": 600, "to": 660, "mobs": 30, "every": 4.0, "mix": {"crawler": 60, "hound": 30, "brute": 10}},
-	{"from": 660, "to": 720, "mobs": 27, "every": 3.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
-	{"from": 720, "to": 780, "mobs": 33, "every": 3.0, "mix": {"crawler": 75, "hound": 25}},
-	{"from": 780, "to": 840, "mobs": 36, "every": 3.0, "mix": {"crawler": 50, "hound": 30, "brute": 20}},
-	{"from": 840, "to": 900, "mobs": 39, "every": 3.0, "mix": {"crawler": 70, "hound": 20, "brute": 10}},
-	{"from": 900, "to": 960, "mobs": 42, "every": 3.0, "mix": {"crawler": 35, "hound": 35, "brute": 30}},
-	{"from": 960, "to": 1020, "mobs": 51.33, "every": 3.5, "mix": {"crawler": 65, "hound": 30, "brute": 5}},
-	{"from": 1020, "to": 1080, "mobs": 48, "every": 3.0, "mix": {"crawler": 40, "hound": 40, "brute": 20}},
-	{"from": 1080, "to": 1140, "mobs": 51, "every": 3.0, "mix": {"crawler": 50, "hound": 40, "brute": 10}},
-	{"from": 1140, "to": 1200, "mobs": 54, "every": 3.0, "mix": {"crawler": 55, "hound": 30, "brute": 15}},
-	{"from": 1200, "to": 1260, "mobs": 57, "every": 3.0, "mix": {"crawler": 30, "hound": 35, "brute": 35}},
-	{"from": 1260, "to": 1320, "mobs": 80, "every": 4.0, "mix": {"crawler": 60, "hound": 40}},
-	{"from": 1320, "to": 1380, "mobs": 63, "every": 3.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
-	{"from": 1380, "to": 1440, "mobs": 66, "every": 3.0, "mix": {"crawler": 55, "hound": 40, "brute": 5}},
-	{"from": 1440, "to": 1500, "mobs": 69, "every": 3.0, "mix": {"crawler": 50, "hound": 30, "brute": 20}},
+	{"from": 480, "to": 540, "mobs": 16, "every": 4.0, "mix": {"crawler": 50, "hound": 20, "brute": 30}},
+	{"from": 540, "to": 600, "mobs": 16, "every": 3.0, "mix": {"crawler": 65, "hound": 35}},
+	{"from": 600, "to": 660, "mobs": 25, "every": 4.0, "mix": {"crawler": 60, "hound": 35, "brute": 5}},
+	{"from": 660, "to": 720, "mobs": 24, "every": 3.0, "mix": {"crawler": 40, "hound": 35, "brute": 25}},
+	{"from": 720, "to": 780, "mobs": 27, "every": 3.0, "mix": {"crawler": 75, "hound": 25}},
+	{"from": 780, "to": 840, "mobs": 30, "every": 3.0, "mix": {"crawler": 50, "hound": 30, "brute": 20}},
+	{"from": 840, "to": 900, "mobs": 34, "every": 3.0, "mix": {"crawler": 70, "hound": 25, "brute": 5}},
+	{"from": 900, "to": 960, "mobs": 38, "every": 3.0, "mix": {"crawler": 35, "hound": 35, "brute": 30}},
+	{"from": 960, "to": 1020, "mobs": 90, "every": 6.0, "mix": {"crawler": 85, "hound": 15}},
+	{"from": 1020, "to": 1080, "mobs": 42, "every": 3.0, "mix": {"crawler": 40, "hound": 40, "brute": 20}},
+	{"from": 1080, "to": 1140, "mobs": 46, "every": 3.0, "mix": {"crawler": 50, "hound": 40, "brute": 10}},
+	{"from": 1140, "to": 1200, "mobs": 50, "every": 3.0, "mix": {"crawler": 55, "hound": 30, "brute": 15}},
+	{"from": 1200, "to": 1260, "mobs": 54, "every": 3.0, "mix": {"crawler": 30, "hound": 35, "brute": 35}},
+	{"from": 1260, "to": 1320, "mobs": 90, "every": 5.0, "mix": {"crawler": 60, "hound": 40}},
+	{"from": 1320, "to": 1380, "mobs": 58, "every": 3.0, "mix": {"crawler": 30, "hound": 30, "brute": 40}},
+	{"from": 1380, "to": 1440, "mobs": 62, "every": 3.0, "mix": {"crawler": 55, "hound": 40, "brute": 5}},
+	{"from": 1440, "to": 1500, "mobs": 67, "every": 3.0, "mix": {"crawler": 50, "hound": 30, "brute": 20}},
 	{"from": 1500, "to": 1560, "mobs": 72, "every": 3.0, "mix": {"crawler": 30, "hound": 25, "brute": 45}},
 	{"from": 1560, "to": 1620, "mobs": 75, "every": 3.0, "mix": {"crawler": 45, "hound": 40, "brute": 15}},
 	{"from": 1620, "to": 1680, "mobs": 78, "every": 3.0, "mix": {"crawler": 30, "hound": 25, "brute": 45}},
@@ -559,32 +559,35 @@ const CLASSES := {
 	"rogue": {
 		"name": "Rogue", "playable": true, "start": "dagger", "color": Color(0.62, 0.6, 0.75),
 		"desc": "Blades, poison and shadows. Strikes fast and slips away.",
-		# Base stats: speed (px/s), hp, regen (health/sec while in light),
+		# Base stats: speed (px/s), hp, hp_per_level (max health gained each
+		# level-up), regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 170.0, "hp": 100.0, "regen": 0.25, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 250.0},
+		"stats": {"speed": 170.0, "hp": 100.0, "hp_per_level": 1.0, "regen": 0.25, "armour": 5.0, "crit_chance": 10.0, "crit_damage": 160.0, "torch_radius": 250.0},
 		"spells": ["dagger", "orbit", "backstab", "poison", "fan", "step", "smoke", "cloak", "grenade", "wake"],
 		"ultimates": ["blade_storm", "assassinate", "nightfall", "toxic_cloud", "dagger_rain", "frenzy"],
 	},
 	"firelighter": {
 		"name": "Fire Lighter", "playable": false, "start": "nova", "color": Color(1.0, 0.55, 0.2),
 		"desc": "Fire that burns monsters and lights the dark.",
-		# Base stats: speed (px/s), hp, regen (health/sec while in light),
+		# Base stats: speed (px/s), hp, hp_per_level (max health gained each
+		# level-up), regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 0.25, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 280.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "hp_per_level": 1.0, "regen": 0.25, "armour": 0.0, "crit_chance": 0.0, "crit_damage": 150.0, "torch_radius": 280.0},
 		"spells": ["nova", "bomb"],
 	},
 	"survivalist": {
 		"name": "Survivalist", "playable": false, "start": "", "color": Color(0.5, 0.7, 0.4),
 		"desc": "Traps, beasts and living off the land.",
-		# Base stats: speed (px/s), hp, regen (health/sec while in light),
+		# Base stats: speed (px/s), hp, hp_per_level (max health gained each
+		# level-up), regen (health/sec while in light),
 		# armour (percent less damage from monsters), crit_chance (percent of
 		# spell hits that crit), crit_damage (a crit deals this percent of normal
 		# damage), torch_radius (how far the torch lights when full, px)
-		"stats": {"speed": 165.0, "hp": 100.0, "regen": 1.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 230.0},
+		"stats": {"speed": 165.0, "hp": 100.0, "hp_per_level": 1.0, "regen": 1.0, "armour": 20.0, "crit_chance": 5.0, "crit_damage": 150.0, "torch_radius": 230.0},
 		"spells": [],
 	},
 }
@@ -887,7 +890,7 @@ const ITEMS := {
 		"desc": "+10 max health, regenerate 0.25/sec while in light.",
 		"base": {"hp_bonus": 10.0, "hp_mult": 1.0, "regen": 0.25, "food": 1.0, "armour": 1.0, "dark_resist": 1.0},
 		"upgrades": [
-			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 2, "hi": 3},
+			{"id": "hp", "name": "Max health", "type": "pct", "stat": "hp_mult", "lo": 1, "hi": 2},
 			{"id": "regen", "name": "Regen in light", "type": "pct", "stat": "regen", "lo": 1, "hi": 2},
 			{"id": "food", "name": "Food healing", "type": "pct", "stat": "food", "lo": 1, "hi": 3},
 		],
@@ -927,7 +930,7 @@ const ITEMS := {
 		# monster that hits you takes, burning over 2 seconds.
 		"base": {"armour": 0.02, "burn": 0.0},
 		"upgrades": [
-			{"id": "armour", "name": "Armour", "type": "pct", "stat": "armour", "op": "add", "show": "armour", "lo": 5, "hi": 8},
+			{"id": "armour", "name": "Armour", "type": "pct", "stat": "armour", "op": "add", "show": "armour", "lo": 4, "hi": 6},
 			{"id": "burn", "name": "Burn attackers", "type": "unlock", "stat": "burn", "unlock": 6.0, "lo": 6, "hi": 11,
 				"text": "Monsters that hit you burn for 6 damage."},
 		],

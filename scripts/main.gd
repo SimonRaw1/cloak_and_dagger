@@ -124,6 +124,7 @@ func _debug_boss_start() -> void:
 	for lvl in range(2, GameData.DEBUG_BOSS_LEVEL + 1):
 		player.level = lvl
 		queue_level_up(lvl)
+	player.recalc()  # max health per level
 	var lv := player.level
 	player.xp_to_next = int((GameData.XP_BASE + GameData.XP_PER_LEVEL * lv + pow(lv, GameData.XP_CURVE)) * GameData.XP_LEVEL_MULT)
 	for i in GameData.DEBUG_BOSS_ITEMS:

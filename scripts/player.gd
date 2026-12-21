@@ -243,7 +243,8 @@ func recalc() -> void:
 	hit_speed = _iv("boots", "hit_speed", 0.0)
 	dodge = _iv("shimmer", "dodge", 0.0)
 	var cs := class_stats()
-	var new_max := (float(cs["hp"]) + _iv("stew", "hp_bonus", 0.0) + _cr("hp")) * _iv("stew", "hp_mult", 1.0)
+	var level_hp := float(cs.get("hp_per_level", 0.0)) * (level - 1)
+	var new_max := (float(cs["hp"]) + level_hp + _iv("stew", "hp_bonus", 0.0) + _cr("hp")) * _iv("stew", "hp_mult", 1.0)
 	hp += maxf(0.0, new_max - max_hp)
 	max_hp = new_max
 	hp = minf(hp, max_hp)
@@ -453,6 +454,7 @@ func add_xp(amount: int) -> void:
 		xp -= xp_to_next
 		level += 1
 		xp_to_next = int((GameData.XP_BASE + GameData.XP_PER_LEVEL * level + pow(level, GameData.XP_CURVE)) * GameData.XP_LEVEL_MULT)
+		recalc()  # the class's max health per level
 		main.queue_level_up(level)
 
 

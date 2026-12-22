@@ -316,12 +316,33 @@ const INSETS := {FOREST: [8.0, 22.0, 6.0], DEAD: [14.0, 22.0, 8.0], ROCKS: [3.0,
 
 
 ## A blocked cell's insets [left, right, top, bottom] given which of its
-## sides face open ground.
-static func insets_for(t: int, open_l: bool, open_r: bool, open_t: bool, open_b: bool) -> Array:
+## sides face open ground. `pinch` marks corners where this cell touches
+## another blocked cell only corner to corner (1 top-left, 2 top-right,
+## 4 bottom-left, 8 bottom-right): the two sides at that corner keep no
+## inset, so the two cells meet and close the gap. Otherwise you could
+## squeeze through it, but monsters can't follow (too big, and their path
+## map only goes side to side between cells).
+static func insets_for(t: int, open_l: bool, open_r: bool, open_t: bool, open_b: bool, pinch := 0) -> Array:
 	var ins = INSETS.get(t)
 	if ins == null:
 		return [0.0, 0.0, 0.0, 0.0]
-	return [ins[0] if open_l else 0.0, ins[0] if open_r else 0.0, ins[1] if open_t else 0.0, ins[2] if open_b else 0.0]
+	var l: float = ins[0] if open_l and pinch & 5 == 0 else 0.0
+	var r: float = ins[0] if open_r and pinch & 10 == 0 else 0.0
+	var tp: float = ins[1] if open_t and pinch & 3 == 0 else 0.0
+	var b: float = ins[2] if open_b and pinch & 12 == 0 else 0.0
+	return [l, r, tp, b]
+
+
+## Which corners of a cell are pinch points (see insets_for), from whether
+## its eight neighbours are blocked: [left, right, up, down, up-left,
+## up-right, down-left, down-right].
+static func pinch_mask(l: bool, r: bool, u: bool, d: bool, ul: bool, ur: bool, dl: bool, dr: bool) -> int:
+	var m := 0
+	if ul and not l and not u: m |= 1
+	if ur and not r and not u: m |= 2
+	if dl and not l and not d: m |= 4
+	if dr and not r and not d: m |= 8
+	return m
 
 
 ## The solid part of a blocked cell: its square, pulled in on the sides that
@@ -331,7 +352,12 @@ static func solid_rect(cx: int, cy: int) -> Rect2:
 	var t := cell_at(cx, cy) & 15
 	if not INSETS.has(t):
 		return r
-	var i := insets_for(t, not cell_blocked(cx - 1, cy), not cell_blocked(cx + 1, cy), not cell_blocked(cx, cy - 1), not cell_blocked(cx, cy + 1))
+	var bl := cell_blocked(cx - 1, cy)
+	var br := cell_blocked(cx + 1, cy)
+	var bu := cell_blocked(cx, cy - 1)
+	var bd := cell_blocked(cx, cy + 1)
+	var pinch := pinch_mask(bl, br, bu, bd, cell_blocked(cx - 1, cy - 1), cell_blocked(cx + 1, cy - 1), cell_blocked(cx - 1, cy + 1), cell_blocked(cx + 1, cy + 1))
+	var i := insets_for(t, not bl, not br, not bu, not bd, pinch)
 	return Rect2(r.position + Vector2(i[0], i[2]), r.size - Vector2(i[0] + i[1], i[2] + i[3]))
 
 

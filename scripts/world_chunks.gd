@@ -815,4 +815,9 @@ class ChunkGround:
 	func _ins(x: int, y: int, side: int) -> Array:
 		if x <= 0 or y <= 0 or x >= side - 1 or y >= side - 1:
 			return [0.0, 0.0, 0.0, 0.0]
-		return MapLayout.insets_for(cells[y * side + x] & 15, _open(x - 1, y, side), _open(x + 1, y, side), _open(x, y - 1, side), _open(x, y + 1, side))
+		var ol := _open(x - 1, y, side)
+		var o_r := _open(x + 1, y, side)
+		var ou := _open(x, y - 1, side)
+		var od := _open(x, y + 1, side)
+		var pinch := MapLayout.pinch_mask(not ol, not o_r, not ou, not od, not _open(x - 1, y - 1, side), not _open(x + 1, y - 1, side), not _open(x - 1, y + 1, side), not _open(x + 1, y + 1, side))
+		return MapLayout.insets_for(cells[y * side + x] & 15, ol, o_r, ou, od, pinch)

@@ -290,3 +290,15 @@ Godot_v4.8-stable_win64.exe --headless --path . --export-release "Windows Deskto
 ```
 
 Zip the .exe and send it. The `export` folder is kept out of git. The build includes the Epidemic Sound clips on this computer.
+
+### itch.io, with updates for testers
+
+Testers who install the game with the **itch app** get each new version automatically: the app updates the game while it's closed. `tools/itch_push.ps1` builds Windows and Linux and pushes them with [butler](https://itch.io/docs/butler/) to the `windows` and `linux` channels, tagged with the game's version (`application/config/version` in `project.godot`, shown in the title menu's bottom left corner).
+
+One-time setup: set `ITCH_TARGET` in `scripts/game_data.gd` to the page as `username/game-name`, put butler in `..\butler`, and run `..\butler\butler.exe login` once. Then, for each release:
+
+```
+.\tools\itch_push.ps1 1.4.5
+```
+
+That sets the version to 1.4.5, builds, and pushes (only the changed parts upload). Commit `project.godot` afterwards. When an exported build opens the title menu, it asks itch which version was pushed last; if it's newer, it shows **Update available** with **Quit to update** and **Later**. Offline, or with no `ITCH_TARGET`, it skips the check.

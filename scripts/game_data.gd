@@ -11,6 +11,19 @@ const UTILITY_TYPES := ["Defence", "Movement", "Utility"]
 const MAX_ITEM_SLOTS := 5          # Second Satchel (crafting) adds a 6th
 const MAX_ENEMIES := 350           # most alive at once; extra spawns wait their turn
 
+# itch.io
+## The game's itch.io page as "username/game-name" (from its address,
+## username.itch.io/game-name). On the title menu an exported build asks
+## itch which version was pushed last (tools/itch_push.ps1) and offers to
+## quit so the itch app can update it. Empty: no check.
+const ITCH_TARGET := ""
+
+
+## This build's version (project.godot, application/config/version).
+static func version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0"))
+
+
 # Being hit
 const HIT_SAFE_TIME := 0.25        # seconds after any hit before another monster can hit you
 const SAME_MOB_HIT_GAP := 1.0      # seconds before the same monster can hit you again

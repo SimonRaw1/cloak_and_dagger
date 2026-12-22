@@ -80,9 +80,94 @@ func _ready() -> void:
 	v.add_child(help)
 
 	_build_settings()
+	_build_version()
 
 	_select(GameData.selected_class if GameData.CLASSES[GameData.selected_class]["playable"] else "rogue")
 	start_button.grab_focus.call_deferred()
+
+
+# ------------------------------------------------------- version, update --
+static var update_checked := false  # once per time the game is opened
+
+
+## The version in the bottom left corner, and the update check.
+func _build_version() -> void:
+	var l := _label(14, "v" + GameData.version())
+	l.add_theme_color_override("font_color", Color(0.6, 0.57, 0.5))
+	l.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	l.position = Vector2(12, -30)
+	l.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(l)
+	# Only exported builds ask (not the editor), once per time the game is opened
+	if update_checked or GameData.ITCH_TARGET == "" or not OS.has_feature("template"):
+		return
+	update_checked = true
+	var channel := "windows" if OS.get_name() == "Windows" else "linux"
+	var req := HTTPRequest.new()
+	req.timeout = 8.0
+	add_child(req)
+	req.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+		req.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			return  # offline, or itch didn't answer: just play
+		var data = JSON.parse_string(body.get_string_from_utf8())
+		if data is Dictionary and data.has("latest") and _newer(str(data["latest"]), GameData.version()):
+			_show_update(str(data["latest"])))
+	req.request("https://itch.io/api/1/x/wharf/latest?target=%s&channel_name=%s" % [GameData.ITCH_TARGET.uri_encode(), channel])
+
+
+## True if version a is later than b ("1.4.10" > "1.4.9").
+static func _newer(a: String, b: String) -> bool:
+	var pa := a.split(".")
+	var pb := b.split(".")
+	for i in maxi(pa.size(), pb.size()):
+		var x := pa[i].to_int() if i < pa.size() else 0
+		var y := pb[i].to_int() if i < pb.size() else 0
+		if x != y:
+			return x > y
+	return false
+
+
+func _show_update(latest: String) -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(center)
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.11, 0.97)
+	sb.border_color = Color(1.0, 0.75, 0.45)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(24)
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	panel.add_child(box)
+	box.add_child(_label(26, "Update available"))
+	var msg := _label(17, "Version %s is out (you have %s).\nQuit, and the itch app will update the game.\nThen start it again from the itch app." % [latest, GameData.version()])
+	box.add_child(msg)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	var quit := Button.new()
+	quit.text = "Quit to update"
+	quit.custom_minimum_size = Vector2(200, 46)
+	quit.add_theme_font_size_override("font_size", 20)
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	row.add_child(quit)
+	var later := Button.new()
+	later.text = "Later"
+	later.custom_minimum_size = Vector2(140, 46)
+	later.add_theme_font_size_override("font_size", 20)
+	later.pressed.connect(func() -> void: dim.queue_free())
+	row.add_child(later)
+	quit.grab_focus.call_deferred()
 
 
 # ------------------------------------------------------------- settings --

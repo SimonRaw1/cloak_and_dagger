@@ -239,9 +239,8 @@ const SOUNDS := {
 	# at most one every 0.08 s and 2 at once.
 	"blade_hit": {"file": "res://sounds/blade_hit.wav", "volume_db": -22.0, "pitch_vary": 0.12,
 		"min_gap": 0.08, "max_voices": 2},
-	# Smoke Bomb: a burst, then a long hiss whose fade-out is fitted to end
-	# exactly when the smoke does. "head": seconds of burst before the hiss.
-	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -7.0, "pitch_vary": 0.04, "head": 0.75},
+	# Smoke Bomb dropping: a quick heavy swing into a thud (2 s, plays once)
+	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -7.0, "pitch_vary": 0.04},
 	# Night Horror's Eye Beams: an electric hum for as long as the beam fires.
 	# "start": skips the slow build-up at the start of the file so it's loud
 	# at once; it fades out over the last "fade" seconds of the beam.

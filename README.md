@@ -246,7 +246,7 @@ Poison Darts play a potion sound the same way: once per cast, when the first dar
 
 Shadow Blades play a quiet stab every time a blade cuts a monster. Because that happens so often, it plays at most once every 0.08 seconds and never more than 2 at once, and it never cuts off other sounds.
 
-Smoke Bomb plays a smoke grenade: the burst as it drops, then its long hiss, fitted so the hiss fades out exactly when the smoke clears (it skips ahead in the hiss for short smoke, and stretches it if the smoke ever lasts longer than the recording).
+Smoke Bomb plays a quick heavy swing into a thud as the smoke drops (2 seconds, once).
 
 Near a lit campfire you hear a quiet crackle that loops. It is loudest within 90 px of the fire and fades out by 320 px (`near` and `far` in `SOUNDS`).
 
@@ -273,7 +273,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/cloak_whoosh.wav` | Swooshes, Whoosh, Airy, Cloth, Movement 01 |
 | `sounds/cloak_end.wav` | Cloth, Movement, Various Jacket Movements |
 | `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact (only its first half, with a 0.02 s fade at the cut) |
-| `sounds/smoke_bomb.wav` | Explosions, Designed, Smoke Grenade |
+| `sounds/smoke_bomb.wav` | **Sonniss GDC 2026**: "SWSH_SWING IMPACTS Quick Heavy Weapon Swing To Thud Impact Var 01" (its first 2 s, a 0.15 s fade at the end, at about the old burst's loudness) |
 | `sounds/fire_crackle.wav` | Fire, Crackle, Burning In The Stove, Silent Fire 01 (made to loop) |
 | `sounds/torch_loop.wav` | **Sonniss #GameAudioGDC 2026 bundle** (not Epidemic Sound): "24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02". 13 s of its steady crackle (0:22 to 0:35), the last second faded into the start so it loops, brought down to 48 kHz 16-bit, at the old torch clip's loudness with only the sharpest pops softened. |
 | `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |

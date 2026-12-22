@@ -612,7 +612,7 @@ func on_player_hit() -> void:
 	c.touch = s["touch"]
 	c.position = player.position
 	main.ground_fx.add_child(c)
-	main.sfx.play_fitted("smoke_bomb", float(s["duration"]))
+	main.sfx.play("smoke_bomb")
 
 
 ## Blur: monsters can't hit you for a moment after one does. The cooldown

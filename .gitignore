@@ -3,8 +3,8 @@
 # Export output
 /export/
 *.tmp
-# Licensed sound files (Epidemic Sound): kept on this computer only, not shared
-# in the public repo. The game skips any sound whose file is missing.
+# Licensed sound files (Epidemic Sound, and Sonniss GDC bundle sounds as they
+# replace them): kept on this computer only, not shared in the public repo. The game skips any sound whose file is missing.
 sounds/dagger_hit.wav
 sounds/fan_knives.wav
 sounds/cloak_whoosh.wav

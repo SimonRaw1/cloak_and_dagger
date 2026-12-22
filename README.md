@@ -264,7 +264,7 @@ Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket mo
 
 A monster's hit landing on you plays a heavy thump, and Backstab plays a stab into flesh once per cast. Each clip had 9 separate hits in it, so it was cut into 9 takes and one is picked at random each time, so repeats don't sound the same (`"variants"` in `SOUNDS`).
 
-The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
+The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). They are being replaced one by one with sounds from the free Sonniss #GameAudioGDC 2026 bundle (marked in the table below): its licence allows them in the game, sold or free, with no credit, but not handing out the raw files, so those stay out of the repo too. Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
 
 | File | Epidemic Sound clip |
 |---|---|
@@ -275,7 +275,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact (only its first half, with a 0.02 s fade at the cut) |
 | `sounds/smoke_bomb.wav` | Explosions, Designed, Smoke Grenade |
 | `sounds/fire_crackle.wav` | Fire, Crackle, Burning In The Stove, Silent Fire 01 (made to loop) |
-| `sounds/torch_loop.wav` | Fire, Torch, Fire Up Torch, Flame, Detailed (the clip is under a second, so its flame part was blended into an 8-second loop) |
+| `sounds/torch_loop.wav` | **Sonniss #GameAudioGDC 2026 bundle** (not Epidemic Sound): "24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02". 13 s of its steady crackle (0:22 to 0:35), the last second faded into the start so it loops, brought down to 48 kHz 16-bit, at the old torch clip's loudness with only the sharpest pops softened. |
 | `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |
 | `sounds/player_hit_1.wav` to `_9.wav` | Weapons, Blunt, Police Baton, Attack, Hit, Impact (its 9 hits, each cut out on its own, at most 0.9 s, with a short fade at the end) |
 | `sounds/dagger_rain.wav` | Weapons, Knife, Knives, Large, Scrape Together, Bright (silence at the start trimmed; made louder) |

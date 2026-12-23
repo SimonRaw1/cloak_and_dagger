@@ -242,7 +242,7 @@ art/                   Put your PNGs here (see above)
 
 Thrown Daggers play a stab sound once per cast, when the first dagger hits a monster (casting 2 or more daggers still plays it once). Its pitch varies a little each time.
 
-Poison Darts play a potion sound the same way: once per cast, when the first dart hits, a little quieter than the dagger.
+Poison Darts play a short whoosh the same way: once per cast, when the first dart hits, a little quieter than the dagger.
 
 Shadow Blades play a quiet stab every time a blade cuts a monster. Because that happens so often, it plays at most once every 0.08 seconds and never more than 2 at once, and it never cuts off other sounds.
 
@@ -262,7 +262,7 @@ Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hun
 
 Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.
 
-A monster's hit landing on you plays a punch to the body, at a slightly different pitch each time. Backstab plays a stab into flesh once per cast. Its clip had 9 separate stabs in it, so it was cut into 9 takes and one is picked at random each time, so repeats don't sound the same (`"variants"` in `SOUNDS`).
+A monster's hit landing on you plays a punch to the body: one of 4, picked at random. Backstab plays a stab into flesh once per cast. Its clip had 9 separate stabs in it, so it was cut into 9 takes and one is picked at random each time, so repeats don't sound the same (`"variants"` in `SOUNDS`).
 
 The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). They are being replaced one by one with sounds from the free Sonniss #GameAudioGDC 2026 bundle (marked in the table below): its licence allows them in the game, sold or free, with no credit, but not handing out the raw files, so those stay out of the repo too. Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
 
@@ -276,8 +276,8 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/smoke_bomb.wav` | **Sonniss GDC 2026**: "SWSH_SWING IMPACTS Quick Heavy Weapon Swing To Thud Impact Var 01" (its first 2 s, a 0.15 s fade at the end, at about the old burst's loudness) |
 | `sounds/fire_crackle.wav` | Fire, Crackle, Burning In The Stove, Silent Fire 01 (made to loop) |
 | `sounds/torch_loop.wav` | **Sonniss #GameAudioGDC 2026 bundle** (not Epidemic Sound): "24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02". 13 s of its steady crackle (0:22 to 0:35), the last second faded into the start so it loops, brought down to 48 kHz 16-bit, at the old torch clip's loudness with only the sharpest pops softened. |
-| `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |
-| `sounds/player_hit.wav` | **Sonniss GDC 2026**: "FGHTImpt_4 x Punch, Body 02" (the first of its 4 punches, 0:00.15 to 0:01, at the old clips' loudness) |
+| `sounds/poison_hit.wav` | **Sonniss GDC 2026**: "Woosh Sweep Slide Infographics Basic" (its first 0.32 s, the rest is silence; at the old clip's loudness) |
+| `sounds/player_hit_1.wav` to `_4.wav` | **Sonniss GDC 2026**: "FGHTImpt_4 x Punch, Body 02" (its 4 punches, each cut out on its own, at most 0.85 s, all at the old clips' loudness) |
 | `sounds/dagger_rain.wav` | Weapons, Knife, Knives, Large, Scrape Together, Bright (silence at the start trimmed; made louder) |
 | `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (its 9 stabs, each cut out on its own, at most 0.9 s, with a short fade at the end) |
 

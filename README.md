@@ -217,6 +217,7 @@ scripts/
   stash.gd             Crafting components you own and upgrades you've crafted, saved between runs; crafting and undo
   camp.gd              The Camp screen (from the main menu): craft and undo upgrades
   settings.gd          Saved player settings (master volume)
+  ui_sound.gd          The click every button plays
   dagger.gd            Thrown daggers, knives and poison darts
   slash_fx.gd, blade_trail.gd, smoke_cloud.gd          Rogue spell effects
   ult_fx.gd            Dagger Rain, Toxic Cloud and Nightfall effects
@@ -239,6 +240,8 @@ art/                   Put your PNGs here (see above)
 ```
 
 ## Sound
+
+Every button plays a short click: menus, the Camp, level-up and chest cards, pause and game over (`ui_sound.gd`). The keys that pick a card, reroll, take the torch or restart click too.
 
 Thrown Daggers play a hard steel-on-stone hit once per cast, when the first dagger hits a monster (casting 2 or more daggers still plays it once). Its pitch varies a little each time.
 
@@ -264,11 +267,12 @@ Night Cloak plays a quick flip of cloth when you vanish and a short rustle of cl
 
 A monster's hit landing on you plays a punch to the body: one of 4, picked at random so repeats don't sound the same (`"variants"` in `SOUNDS`). Backstab plays a wet splat once per cast.
 
-The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). They are being replaced one by one with sounds from the free Sonniss #GameAudioGDC 2026 bundle (marked in the table below): its licence allows them in the game, sold or free, with no credit, but not handing out the raw files, so those stay out of the repo too. Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
+The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). They are being replaced one by one with sounds from the free Sonniss #GameAudioGDC 2024 and 2026 bundles (marked in the table below): its licence allows them in the game, sold or free, with no credit, but not handing out the raw files, so those stay out of the repo too. Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
 
-| File | Epidemic Sound clip |
+| File | Clip (Epidemic Sound unless it says Sonniss) |
 |---|---|
-| `sounds/dagger_hit.wav` | **Bluezone** BC0297 Stone Impact: "stone_impact_steel_bar_01_010" (at the old clip's loudness). **Licence still to be confirmed**: not from the Sonniss bundle |
+| `sounds/dagger_hit.wav` | **Bluezone** BC0297 Stone Impact: "stone_impact_steel_bar_01_010" (from the **Sonniss GDC 2024** bundle, at the old clip's loudness) |
+| `sounds/ui_click.wav` | **Sonniss GDC 2024**: "UI_Select_Plastic_05", Doex Studio Qantum UI (the first of its 3 clicks) |
 | `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |
 | `sounds/cloak_whoosh.wav` | **Sonniss GDC 2026**: "CLOTHFlp_Action Inventory Open Flip Cloth Canvas Bag Slide Light 02" (at the old clip's loudness) |
 | `sounds/cloak_end.wav` | **Sonniss GDC 2026**: "FOLYClth_ClothMovement29" from Foley T-Shirt (its first 0.3 s, a short fade at the end, at the old clip's loudness) |

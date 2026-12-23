@@ -600,6 +600,7 @@ func _focus_card(card: Button) -> void:
 func _restoke() -> void:
 	if not levelup_panel.visible or not restoke_button.visible:
 		return
+	UiSound.click()
 	_hide_tip()
 	levelup_panel.visible = false
 	main.choose({"type": "restoke", "id": ""})
@@ -607,6 +608,7 @@ func _restoke() -> void:
 
 func _reroll() -> void:
 	if levelup_panel.visible:
+		UiSound.click()
 		_hide_tip()
 		main.reroll()
 
@@ -914,6 +916,7 @@ func _hide_tip() -> void:
 func _pick(index: int) -> void:
 	if not levelup_panel.visible or index >= choices.size():
 		return
+	UiSound.click()
 	_hide_tip()
 	levelup_panel.visible = false
 	main.choose(choices[index])
@@ -1090,6 +1093,7 @@ func _with_article(source: String) -> String:
 
 
 func _restart() -> void:
+	UiSound.click()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 

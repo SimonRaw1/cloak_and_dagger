@@ -247,7 +247,7 @@ Thrown Daggers play a hard steel-on-stone hit once per cast, when the first dagg
 
 Poison Darts play a short whoosh the same way: once per cast, when the first dart hits, a little quieter than the dagger.
 
-Shadow Blades play a quiet stab every time a blade cuts a monster. Because that happens so often, it plays at most once every 0.08 seconds and never more than 2 at once, and it never cuts off other sounds.
+Shadow Blades play a quiet wet splat every time a blade cuts a monster: one of 10, picked at random. Because that happens so often, it plays at most once every 0.08 seconds and never more than 2 at once, and it never cuts off other sounds.
 
 Smoke Bomb plays a quick heavy swing into a thud as the smoke drops (2 seconds, once).
 
@@ -278,7 +278,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |
 | `sounds/cloak_whoosh.wav` | **Sonniss GDC 2026**: "CLOTHFlp_Action Inventory Open Flip Cloth Canvas Bag Slide Light 02" (at the old clip's loudness) |
 | `sounds/cloak_end.wav` | **Sonniss GDC 2026**: "FOLYClth_ClothMovement29" from Foley T-Shirt (its first 0.3 s, a short fade at the end, at the old clip's loudness) |
-| `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact (only its first half, with a 0.02 s fade at the cut) |
+| `sounds/blade_hit_1.wav` to `_10.wav` | **Sonniss GDC 2024**: "GOREFlsh_Flesh Drops on Floor 03", Justsoundeffects Gore Mini Pack (10 of its splats, each cut out on its own, 0.28 s, at about the old clip's loudness) |
 | `sounds/smoke_bomb.wav` | **Sonniss GDC 2026**: "SWSH_SWING IMPACTS Quick Heavy Weapon Swing To Thud Impact Var 01" (its first 2 s, a 0.15 s fade at the end, at about the old burst's loudness) |
 | `sounds/fire_crackle.wav` | **Sonniss GDC 2026**: the same campfire recording as the torch, a later part (1:07 to 1:33), made into a 24 s loop at the old clip's loudness |
 | `sounds/torch_loop.wav` | **Sonniss #GameAudioGDC 2026 bundle** (not Epidemic Sound): "24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02". 13 s of its steady crackle (0:22 to 0:35), the last second faded into the start so it loops, brought down to 48 kHz 16-bit, at the old torch clip's loudness with only the sharpest pops softened. |

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dy5x6rgxblj8t"
-path="res://.godot/imported/blade_hit.wav-77ccbbacfa9551ba07f5c4f90b2f905d.sample"
+uid="uid://t8csreewjbe6"
+path="res://.godot/imported/blade_hit_10.wav-6e457d6408be65a6e7d4ef6a6f7e1cb0.sample"
 
 [deps]
 
-source_file="res://sounds/blade_hit.wav"
-dest_files=["res://.godot/imported/blade_hit.wav-77ccbbacfa9551ba07f5c4f90b2f905d.sample"]
+source_file="res://sounds/blade_hit_10.wav"
+dest_files=["res://.godot/imported/blade_hit_10.wav-6e457d6408be65a6e7d4ef6a6f7e1cb0.sample"]
 
 [params]
 

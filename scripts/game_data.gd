@@ -238,8 +238,8 @@ const SOUNDS := {
 	# Once per Poison Darts cast, when its first dart hits
 	"poison_hit": {"file": "res://sounds/poison_hit.wav", "volume_db": -10.0, "pitch_vary": 0.08},
 	# Every time a Shadow Blade cuts a monster. It happens a lot, so it is quiet,
-	# at most one every 0.08 s and 2 at once.
-	"blade_hit": {"file": "res://sounds/blade_hit.wav", "volume_db": -22.0, "pitch_vary": 0.12,
+	# at most one every 0.08 s and 2 at once. A wet splat, one of 10 takes.
+	"blade_hit": {"file": "res://sounds/blade_hit_%d.wav", "variants": 10, "volume_db": -22.0, "pitch_vary": 0.12,
 		"min_gap": 0.08, "max_voices": 2},
 	# Smoke Bomb dropping: a quick heavy swing into a thud (2 s, plays once)
 	"smoke_bomb": {"file": "res://sounds/smoke_bomb.wav", "volume_db": -7.0, "pitch_vary": 0.04},

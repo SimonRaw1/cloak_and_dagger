@@ -59,7 +59,7 @@ func play(id: String) -> void:
 	if def.has("max_voices"):
 		var n := 0
 		for pl in _players:
-			if pl.playing and pl.stream == _streams[id]:
+			if pl.playing and pl.get_meta("id", "") == id:
 				n += 1
 		if n >= int(def["max_voices"]) and not def.get("steal_own", false):
 			return
@@ -196,7 +196,7 @@ func _play_one(id: String) -> void:
 	if def.get("steal_own", false):
 		var mine := []
 		for pl in _players:
-			if pl.playing and pl.stream == _streams[id]:
+			if pl.playing and pl.get_meta("id", "") == id:
 				mine.append(pl)
 		if mine.size() >= int(def.get("max_voices", VOICES)):
 			mine.sort_custom(func(x, y): return int(x.get_meta("t", 0)) < int(y.get_meta("t", 0)))
@@ -214,6 +214,7 @@ func _play_one(id: String) -> void:
 	_next = (_players.find(p) + 1) % VOICES
 	p.stream = _variants[id].pick_random() if _variants.has(id) else _streams[id]
 	p.set_meta("t", Time.get_ticks_msec())
+	p.set_meta("id", id)
 	p.volume_db = float(def.get("volume_db", 0.0)) + GameData.SFX_VOLUME_DB
 	var vary: float = def.get("pitch_vary", 0.0)
 	p.pitch_scale = randf_range(1.0 - vary, 1.0 + vary)

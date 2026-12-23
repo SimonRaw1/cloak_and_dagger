@@ -262,7 +262,7 @@ Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hun
 
 Night Cloak plays an airy cloth whoosh when you vanish and a rustle of jacket movement when you reappear.
 
-A monster's hit landing on you plays a heavy thump, and Backstab plays a stab into flesh once per cast. Each clip had 9 separate hits in it, so it was cut into 9 takes and one is picked at random each time, so repeats don't sound the same (`"variants"` in `SOUNDS`).
+A monster's hit landing on you plays a punch to the body, at a slightly different pitch each time. Backstab plays a stab into flesh once per cast. Its clip had 9 separate stabs in it, so it was cut into 9 takes and one is picked at random each time, so repeats don't sound the same (`"variants"` in `SOUNDS`).
 
 The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). They are being replaced one by one with sounds from the free Sonniss #GameAudioGDC 2026 bundle (marked in the table below): its licence allows them in the game, sold or free, with no credit, but not handing out the raw files, so those stay out of the repo too. Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
 
@@ -277,9 +277,9 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/fire_crackle.wav` | Fire, Crackle, Burning In The Stove, Silent Fire 01 (made to loop) |
 | `sounds/torch_loop.wav` | **Sonniss #GameAudioGDC 2026 bundle** (not Epidemic Sound): "24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02". 13 s of its steady crackle (0:22 to 0:35), the last second faded into the start so it loops, brought down to 48 kHz 16-bit, at the old torch clip's loudness with only the sharpest pops softened. |
 | `sounds/poison_hit.wav` | Magic, Misc, Potion Action, Pick Up, Use, Grab, Equip 01 |
-| `sounds/player_hit_1.wav` to `_9.wav` | Weapons, Blunt, Police Baton, Attack, Hit, Impact (its 9 hits, each cut out on its own, at most 0.9 s, with a short fade at the end) |
+| `sounds/player_hit.wav` | **Sonniss GDC 2026**: "FGHTImpt_4 x Punch, Body 02" (the first of its 4 punches, 0:00.15 to 0:01, at the old clips' loudness) |
 | `sounds/dagger_rain.wav` | Weapons, Knife, Knives, Large, Scrape Together, Bright (silence at the start trimmed; made louder) |
-| `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (cut the same way) |
+| `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (its 9 stabs, each cut out on its own, at most 0.9 s, with a short fade at the end) |
 
 ## Making a build to share
 

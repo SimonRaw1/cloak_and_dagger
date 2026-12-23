@@ -14,6 +14,7 @@ sounds/blade_hit.wav
 sounds/smoke_bomb.wav
 sounds/fire_crackle.wav
 sounds/torch_loop.wav
+sounds/player_hit.wav
 sounds/player_hit_*.wav
 sounds/backstab_*.wav
 sounds/dagger_rain.wav

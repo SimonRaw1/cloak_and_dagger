@@ -262,7 +262,7 @@ Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hun
 
 Night Cloak plays a quick flip of cloth when you vanish and a rustle of jacket movement when you reappear.
 
-A monster's hit landing on you plays a punch to the body: one of 4, picked at random. Backstab plays a stab into flesh once per cast. Its clip had 9 separate stabs in it, so it was cut into 9 takes and one is picked at random each time, so repeats don't sound the same (`"variants"` in `SOUNDS`).
+A monster's hit landing on you plays a punch to the body: one of 4, picked at random so repeats don't sound the same (`"variants"` in `SOUNDS`). Backstab plays a wet splat once per cast.
 
 The sounds come from Epidemic Sound and are licensed to the project owner, so the files are **not in this public repo** (see `.gitignore`). They are being replaced one by one with sounds from the free Sonniss #GameAudioGDC 2026 bundle (marked in the table below): its licence allows them in the game, sold or free, with no credit, but not handing out the raw files, so those stay out of the repo too. Without them the game runs silently. To add them on another computer, download them from Epidemic Sound with the owner's account, save each as uncompressed 16-bit PCM WAV, and put them in `sounds/`:
 
@@ -281,7 +281,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/eye_beam.wav` | **Sonniss GDC 2026**: "DSGNSynth_Scifi Loop Ship Reactor Synth Layer Layered Saw Buzz" (its first 12 s, at the old clip's loudness; plays from the start for as long as the beam fires) |
 | `sounds/chest_open.wav` | **Sonniss GDC 2026**: "MACHMech_Mechanism Counting Machine Interact Loose Container Short 01" (at the old clip's loudness) |
 | `sounds/dagger_rain.wav` | Weapons, Knife, Knives, Large, Scrape Together, Bright (silence at the start trimmed; made louder) |
-| `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (its 9 stabs, each cut out on its own, at most 0.9 s, with a short fade at the end) |
+| `sounds/backstab.wav` | **Sonniss GDC 2026**: "WOODImpt_Hit Blood Spill Splat Wood Impact Light Hit Squelch Small Thump 03" (at the old clips' loudness) |
 
 ## Making a build to share
 

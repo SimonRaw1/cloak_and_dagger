@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://pldokts5vs5d"
-path="res://.godot/imported/backstab_6.wav-32060ac18615531fe2d4914f40c6f524.sample"
+uid="uid://bvd7hfse0c5wy"
+path="res://.godot/imported/backstab.wav-8cc8822149172d977a989160a8e7a58e.sample"
 
 [deps]
 
-source_file="res://sounds/backstab_6.wav"
-dest_files=["res://.godot/imported/backstab_6.wav-32060ac18615531fe2d4914f40c6f524.sample"]
+source_file="res://sounds/backstab.wav"
+dest_files=["res://.godot/imported/backstab.wav-8cc8822149172d977a989160a8e7a58e.sample"]
 
 [params]
 

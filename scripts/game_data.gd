@@ -229,8 +229,8 @@ const SOUNDS := {
 	"chest_open": {"file": "res://sounds/chest_open.wav", "volume_db": -6.0, "pitch_vary": 0.04},
 	# A monster hitting you (a punch to the body; 4 takes, picked at random)
 	"player_hit": {"file": "res://sounds/player_hit_%d.wav", "variants": 4, "volume_db": -6.0, "pitch_vary": 0.06},
-	# Once per Backstab cast, as the blade goes in (9 takes, picked at random)
-	"backstab_hit": {"file": "res://sounds/backstab_%d.wav", "variants": 9, "volume_db": -6.0, "pitch_vary": 0.06},
+	# Once per Backstab cast, as the blade goes in (a wet splat)
+	"backstab_hit": {"file": "res://sounds/backstab.wav", "volume_db": -6.0, "pitch_vary": 0.06},
 	# Once per Thrown Daggers cast, when its first dagger hits a monster
 	"dagger_hit": {"file": "res://sounds/dagger_hit.wav", "volume_db": -10.0, "pitch_vary": 0.08},
 	# Once per Poison Darts cast, when its first dart hits

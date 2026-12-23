@@ -254,7 +254,7 @@ Your torch makes a very quiet flame sound all the time. It gets quieter as the f
 
 Blade Storm uses the same blade sound, quieter, on every volley (every 0.15 seconds) plus an overlapping copy, so it sounds like each blade flying out. It keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
 
-Dagger Rain plays a bright scrape of knives every time one of its daggers lands, plus (4 times in 5) an overlapping copy a few hundredths of a second later, so the whole rain rattles until the last dagger is down. Like Blade Storm, it keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
+Dagger Rain plays a quick scrape of a long blade every time one of its daggers lands, plus (4 times in 5) an overlapping copy a few hundredths of a second later, so the whole rain rattles until the last dagger is down. Like Blade Storm, it keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
 
 A chest plays a short mechanical clunk (`chest_open`) as its lid swings open.
 
@@ -280,7 +280,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/player_hit_1.wav` to `_4.wav` | **Sonniss GDC 2026**: "FGHTImpt_4 x Punch, Body 02" (its 4 punches, each cut out on its own, at most 0.85 s, all at the old clips' loudness) |
 | `sounds/eye_beam.wav` | **Sonniss GDC 2026**: "DSGNSynth_Scifi Loop Ship Reactor Synth Layer Layered Saw Buzz" (its first 12 s, at the old clip's loudness; plays from the start for as long as the beam fires) |
 | `sounds/chest_open.wav` | **Sonniss GDC 2026**: "MACHMech_Mechanism Counting Machine Interact Loose Container Short 01" (at the old clip's loudness) |
-| `sounds/dagger_rain.wav` | Weapons, Knife, Knives, Large, Scrape Together, Bright (silence at the start trimmed; made louder) |
+| `sounds/dagger_rain.wav` | **Sonniss GDC 2026**: "METLFric_SWING SCRAPE Swift Melee Weapon Swing With A Long Blade 14" (its first 0.45 s, the scrape itself, at the old clip's loudness) |
 | `sounds/backstab.wav` | **Sonniss GDC 2026**: "WOODImpt_Hit Blood Spill Splat Wood Impact Light Hit Squelch Small Thump 03" (at the old clips' loudness) |
 
 ## Making a build to share

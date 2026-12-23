@@ -171,7 +171,6 @@ func _moonfall(delta: float) -> void:
 		moon.tell = float(m["tell"])
 		moon.damage = float(m["damage"]) * dmg_scale
 		main.ground_fx.add_child(moon)
-		main.sfx.play("moonfall")
 
 
 # ------------------------------------------------------------- 4. Charge --
@@ -439,6 +438,7 @@ class Moon extends Node2D:
 	var damage := 50.0
 	var t := 0.0
 	var landed := false
+	var sounded := false
 	var body: MoonBody
 
 	func _ready() -> void:
@@ -464,6 +464,9 @@ class Moon extends Node2D:
 
 	func _process(delta: float) -> void:
 		t += delta
+		if not sounded and t >= tell - float(GameData.SOUNDS["moonfall"]["lead"]):
+			sounded = true
+			main.sfx.play("moonfall")  # its tock comes as the moon lands
 		if not landed and t >= tell:
 			landed = true
 			var p: Player = main.player

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://1g4kn0nmt8k3"
-path="res://.godot/imported/moonfall.wav-41177ca25c28794524c234355665a195.sample"
+uid="uid://dpg0xawe3o38u"
+path="res://.godot/imported/moonfall_5.wav-05a2b863ddbf900072126adafa0db398.sample"
 
 [deps]
 
-source_file="res://sounds/moonfall.wav"
-dest_files=["res://.godot/imported/moonfall.wav-41177ca25c28794524c234355665a195.sample"]
+source_file="res://sounds/moonfall_5.wav"
+dest_files=["res://.godot/imported/moonfall_5.wav-05a2b863ddbf900072126adafa0db398.sample"]
 
 [params]
 

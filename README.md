@@ -261,6 +261,8 @@ Dagger Rain plays a quick scrape of a long blade every time one of its daggers l
 
 A chest plays a short mechanical clunk (`chest_open`) as its lid swings open.
 
+The Night Horror's Moonfall plays a clock's tock as each moon lands. A moon lands every 0.5 seconds, so the attack ticks like a clock.
+
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
 Night Cloak plays a quick flip of cloth when you vanish and a short rustle of cloth when you reappear.
@@ -283,6 +285,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/poison_hit.wav` | **Sonniss GDC 2026**: "Woosh Sweep Slide Infographics Basic" (its first 0.32 s, the rest is silence; at the old clip's loudness) |
 | `sounds/player_hit_1.wav` to `_4.wav` | **Sonniss GDC 2026**: "FGHTImpt_4 x Punch, Body 02" (its 4 punches, each cut out on its own, at most 0.85 s, all at the old clips' loudness) |
 | `sounds/eye_beam.wav` | **Sonniss GDC 2026**: "DSGNSynth_Scifi Loop Ship Reactor Synth Layer Layered Saw Buzz" (its first 12 s, at the old clip's loudness; plays from the start for as long as the beam fires) |
+| `sounds/moonfall_1.wav` to `_9.wav` | **Sonniss GDC 2024**: "CLOCKTick_ClockMultiReverseReverb58", InMotionAudio Sinister Textures 3 (each tock cut out on its own, with 0.2 s of its swell before and 0.9 s of echo after) |
 | `sounds/chest_open.wav` | **Sonniss GDC 2026**: "MACHMech_Mechanism Counting Machine Interact Loose Container Short 01" (at the old clip's loudness) |
 | `sounds/dagger_rain.wav` | **Sonniss GDC 2026**: "METLFric_SWING SCRAPE Swift Melee Weapon Swing With A Long Blade 14" (its first 0.45 s, the scrape itself, at the old clip's loudness) |
 | `sounds/backstab.wav` | **Sonniss GDC 2026**: "WOODImpt_Hit Blood Spill Splat Wood Impact Light Hit Squelch Small Thump 03" (at the old clips' loudness) |

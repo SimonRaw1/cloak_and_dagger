@@ -256,7 +256,7 @@ Blade Storm uses the same blade sound, quieter, on every volley (every 0.15 seco
 
 Dagger Rain plays a bright scrape of knives every time one of its daggers lands, plus (4 times in 5) an overlapping copy a few hundredths of a second later, so the whole rain rattles until the last dagger is down. Like Blade Storm, it keeps at most 4 going at once and restarts its own oldest one rather than cutting off other sounds.
 
-A chest plays a metal clank (`chest_open`) as its lid swings open.
+A chest plays a short mechanical clunk (`chest_open`) as its lid swings open.
 
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
@@ -278,6 +278,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/torch_loop.wav` | **Sonniss #GameAudioGDC 2026 bundle** (not Epidemic Sound): "24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02". 13 s of its steady crackle (0:22 to 0:35), the last second faded into the start so it loops, brought down to 48 kHz 16-bit, at the old torch clip's loudness with only the sharpest pops softened. |
 | `sounds/poison_hit.wav` | **Sonniss GDC 2026**: "Woosh Sweep Slide Infographics Basic" (its first 0.32 s, the rest is silence; at the old clip's loudness) |
 | `sounds/player_hit_1.wav` to `_4.wav` | **Sonniss GDC 2026**: "FGHTImpt_4 x Punch, Body 02" (its 4 punches, each cut out on its own, at most 0.85 s, all at the old clips' loudness) |
+| `sounds/chest_open.wav` | **Sonniss GDC 2026**: "MACHMech_Mechanism Counting Machine Interact Loose Container Short 01" (at the old clip's loudness) |
 | `sounds/dagger_rain.wav` | Weapons, Knife, Knives, Large, Scrape Together, Bright (silence at the start trimmed; made louder) |
 | `sounds/backstab_1.wav` to `_9.wav` | Gore, Stab, Dagger, Attack, Hit Flesh, Impact (its 9 stabs, each cut out on its own, at most 0.9 s, with a short fade at the end) |
 

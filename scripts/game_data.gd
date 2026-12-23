@@ -225,7 +225,7 @@ const SFX_VOLUME_DB := -8.0
 ## after the one before. "variants": how many takes of it there are; then
 ## "file" has a %d (1, 2, 3...) and each play picks one at random.
 const SOUNDS := {
-	# A chest's lid swinging open (a metal clank), as you reach it
+	# A chest's lid swinging open (a short mechanical clunk), as you reach it
 	"chest_open": {"file": "res://sounds/chest_open.wav", "volume_db": -6.0, "pitch_vary": 0.04},
 	# A monster hitting you (a punch to the body; 4 takes, picked at random)
 	"player_hit": {"file": "res://sounds/player_hit_%d.wav", "variants": 4, "volume_db": -6.0, "pitch_vary": 0.06},

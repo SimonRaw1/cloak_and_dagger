@@ -240,7 +240,7 @@ art/                   Put your PNGs here (see above)
 
 ## Sound
 
-Thrown Daggers play a stab sound once per cast, when the first dagger hits a monster (casting 2 or more daggers still plays it once). Its pitch varies a little each time.
+Thrown Daggers play a hard steel-on-stone hit once per cast, when the first dagger hits a monster (casting 2 or more daggers still plays it once). Its pitch varies a little each time.
 
 Poison Darts play a short whoosh the same way: once per cast, when the first dart hits, a little quieter than the dagger.
 
@@ -268,7 +268,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 
 | File | Epidemic Sound clip |
 |---|---|
-| `sounds/dagger_hit.wav` | Kitchen Knife, Stab Body 07 |
+| `sounds/dagger_hit.wav` | **Bluezone** BC0297 Stone Impact: "stone_impact_steel_bar_01_010" (at the old clip's loudness). **Licence still to be confirmed**: not from the Sonniss bundle |
 | `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |
 | `sounds/cloak_whoosh.wav` | **Sonniss GDC 2026**: "CLOTHFlp_Action Inventory Open Flip Cloth Canvas Bag Slide Light 02" (at the old clip's loudness) |
 | `sounds/cloak_end.wav` | **Sonniss GDC 2026**: "FOLYClth_ClothMovement29" from Foley T-Shirt (its first 0.3 s, a short fade at the end, at the old clip's loudness) |

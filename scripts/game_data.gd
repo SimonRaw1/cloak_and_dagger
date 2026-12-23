@@ -267,7 +267,7 @@ const SOUNDS := {
 	# most one every 0.07 s and 4 going at once, restarting its own oldest.
 	"dagger_rain": {"file": "res://sounds/dagger_rain.wav", "volume_db": -12.0, "pitch_vary": 0.15,
 		"copies": 2, "copy_chance": 0.8, "gap": [0.03, 0.07], "min_gap": 0.07, "max_voices": 4, "steal_own": true},
-	# Night Cloak: an airy whoosh when you vanish...
+	# Night Cloak: a quick flip of cloth when you vanish...
 	"cloak_whoosh": {"file": "res://sounds/cloak_whoosh.wav", "volume_db": -2.0, "pitch_vary": 0.06},
 	# ...and a rustle of cloth when you reappear
 	"cloak_end": {"file": "res://sounds/cloak_end.wav", "volume_db": 0.0, "pitch_vary": 0.06},

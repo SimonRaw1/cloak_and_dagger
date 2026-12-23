@@ -260,7 +260,7 @@ A chest plays a short mechanical clunk (`chest_open`) as its lid swings open.
 
 Fan of Knives plays a blade sound as it's thrown: 4 overlapping copies a few hundredths of a second apart, each at a slightly different pitch, so it sounds like a flurry of knives.
 
-Night Cloak plays a quick flip of cloth when you vanish and a rustle of jacket movement when you reappear.
+Night Cloak plays a quick flip of cloth when you vanish and a short rustle of cloth when you reappear.
 
 A monster's hit landing on you plays a punch to the body: one of 4, picked at random so repeats don't sound the same (`"variants"` in `SOUNDS`). Backstab plays a wet splat once per cast.
 
@@ -271,7 +271,7 @@ The sounds come from Epidemic Sound and are licensed to the project owner, so th
 | `sounds/dagger_hit.wav` | Kitchen Knife, Stab Body 07 |
 | `sounds/fan_knives.wav` | Weapons, Knife, Sharpen Blade, Single |
 | `sounds/cloak_whoosh.wav` | **Sonniss GDC 2026**: "CLOTHFlp_Action Inventory Open Flip Cloth Canvas Bag Slide Light 02" (at the old clip's loudness) |
-| `sounds/cloak_end.wav` | Cloth, Movement, Various Jacket Movements |
+| `sounds/cloak_end.wav` | **Sonniss GDC 2026**: "FOLYClth_ClothMovement29" from Foley T-Shirt (its first 0.3 s, a short fade at the end, at the old clip's loudness) |
 | `sounds/blade_hit.wav` | Weapons, Knife, Dagger, Stab, Attack, Hit, Impact (only its first half, with a 0.02 s fade at the cut) |
 | `sounds/smoke_bomb.wav` | **Sonniss GDC 2026**: "SWSH_SWING IMPACTS Quick Heavy Weapon Swing To Thud Impact Var 01" (its first 2 s, a 0.15 s fade at the end, at about the old burst's loudness) |
 | `sounds/fire_crackle.wav` | **Sonniss GDC 2026**: the same campfire recording as the torch, a later part (1:07 to 1:33), made into a 24 s loop at the old clip's loudness |
